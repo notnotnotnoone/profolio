@@ -1,0 +1,90 @@
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import type { Project } from '../data/projects'
+import { formatShipped } from '../archive/Archive'
+import { LOGOS } from '../logos'
+import { LinkButton } from './LinkButton'
+import { Strip } from './Strip'
+import type { Theme } from './themes'
+import './panel.css'
+
+export type FlagshipPanelProps = {
+  project: Project
+  theme: Theme
+  index: 0 | 1 | 2
+  isOpen: boolean
+  hook: string
+  pitch: string
+  spec: Array<[string, string]>
+  stage: ReactNode
+  /** Completionist roadmap only */
+  extra?: ReactNode
+}
+
+function useFonts(href?: string) {
+  useEffect(() => {
+    if (!href || document.head.querySelector(`link[data-panel-fonts="${href}"]`)) return
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = href
+    link.dataset.panelFonts = href
+    document.head.appendChild(link)
+  }, [href])
+}
+
+export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, spec, stage, extra }: FlagshipPanelProps) {
+  useFonts(theme.fontsHref)
+  const Logo = LOGOS[project.id]
+  const style = theme.vars as CSSProperties
+
+  if (!isOpen) {
+    return (
+      <section className="panel panel--closed" data-theme-id={theme.id} style={style} aria-label={project.name}>
+        <Strip project={project} index={index} />
+      </section>
+    )
+  }
+
+  return (
+    <section className="panel" data-theme-id={theme.id} style={style} aria-label={project.name}>
+      <div className="panel-frame">
+        <div className="panel-spine" aria-hidden="true">
+          <span>{`${String(index + 1).padStart(2, '0')}`}</span>
+          <i />
+        </div>
+        <div className="panel-main">
+          <header className="panel-header">
+            <div className="panel-brand">
+              <Logo size={32} />
+              <h2>{project.name}</h2>
+              <time dateTime={project.shipped}>{formatShipped(project.shipped)}</time>
+            </div>
+            <LinkButton slot={project.primary} kind="primary" />
+            <LinkButton slot={project.repo} kind="repo" />
+          </header>
+          <div className="panel-body">
+            <div className="panel-pitch">
+              <p className="panel-hook">{hook}</p>
+              <p className="panel-text">{pitch}</p>
+              <dl className="panel-spec">
+                {spec.map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div className="panel-stage">
+              {stage}
+              {extra}
+            </div>
+          </div>
+          <footer className="panel-footer">
+            <span>{`${theme.id} · ${project.shipped}`}</span>
+            <span>← / →</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+  )
+}

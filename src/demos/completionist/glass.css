@@ -1,0 +1,46 @@
+/* Dark frosted glass list at the caret. Proportions follow the Completionist glass spike
+   (tip/glass-spike/glass.hlsl): rounded box, soft rim, subtle top highlight, dark tint, soft selection wash. */
+.cdemo { font-family: var(--sans); }
+.cdemo__hint { margin: 0 0 0.75rem; font-size: 0.85rem; color: var(--ink-soft); }
+.cdemo__hint kbd { font-family: var(--mono); font-size: 0.75rem; border: 1px solid var(--rule); padding: 0 0.3rem; }
+.cdemo__page { position: relative; }
+.cdemo__box {
+  display: block; width: 100%; box-sizing: border-box; resize: vertical;
+  padding: 1rem 1.1rem; font: 1.05rem/1.6 var(--sans); color: var(--ink);
+  background: #fffdf8; border: 1px solid var(--rule); border-radius: 6px; outline: none;
+}
+.cdemo__box:focus-visible { border-color: var(--ink); }
+
+.glass {
+  position: absolute; z-index: 5; margin-top: 1.9rem; min-width: 15rem;
+  padding: 0.5rem; border-radius: 14px;
+  background: linear-gradient(180deg, rgb(30 33 38 / 0.62), rgb(18 20 24 / 0.72));
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -1px 0 rgb(255 255 255 / 0.06),
+    0 14px 36px rgb(0 0 0 / 0.32);
+  color: #f2f3f5; font-size: 0.95rem;
+  animation: glass-in 120ms ease-out;
+}
+.glass__mast {
+  padding: 0.15rem 0.6rem 0.4rem; font-size: 0.68rem; letter-spacing: 0.04em;
+  color: rgb(242 243 245 / 0.55); font-family: var(--mono);
+}
+.glass__list { list-style: none; margin: 0; padding: 0; }
+.glass__row {
+  display: grid; grid-template-columns: 1fr 3.6rem; align-items: center; gap: 0.75rem; /* reserved Tab column */
+  padding: 0.38rem 0.6rem; border-radius: 9px; cursor: pointer;
+}
+.glass__row[aria-selected='true'] { background: rgb(255 255 255 / 0.14); }
+.glass__word b { font-weight: 650; }
+.glass__key { display: flex; justify-content: flex-end; }
+.glass__tab {
+  font: 0.68rem/1 var(--mono); padding: 0.28rem 0.5rem; border-radius: 6px;
+  color: rgb(242 243 245 / 0.85); border: 1px solid rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.08);
+}
+@keyframes glass-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .glass { animation: none; } }

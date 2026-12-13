@@ -1,18 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import recording from './recording.json'
+import type { Recording } from './types'
 
-type Recording = {
-  recordedAt: string
-  providers: string[]
-  events: Array<{
-    t: number
-    provider: string
-    model: string
-    outcome: 'ok' | 'fail' | 'rerouted'
-    from?: string
-    ms: number
-  }>
-}
 const rec = recording as Recording
 
 describe('flexrouter recording', () => {

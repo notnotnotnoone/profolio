@@ -1,0 +1,986 @@
+{
+ "project": "Completionist",
+ "updated": "2026-11-30",
+ "highways": [
+  {
+   "id": "engine",
+   "title": "Engine",
+   "blurb": "Python: words, phrases, learning, metrics"
+  },
+  {
+   "id": "tsf",
+   "title": "Text service",
+   "blurb": "C++ TSF DLL inside every app"
+  },
+  {
+   "id": "tooling",
+   "title": "Tooling",
+   "blurb": "Install, tests, docs and the repo"
+  },
+  {
+   "id": "browser",
+   "title": "Browser extension",
+   "blurb": "Chrome, over Native Messaging",
+   "opens": "3.0.0"
+  }
+ ],
+ "releases": [
+  {
+   "version": "0.0.1",
+   "status": "released",
+   "title": "Repository scaffold",
+   "date": "2026-09-29",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.2",
+   "status": "released",
+   "title": "Engine word completion",
+   "date": "2026-09-29",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.3",
+   "status": "released",
+   "title": "TSF spike",
+   "date": "2026-09-29",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 6
+  },
+  {
+   "version": "0.0.4",
+   "status": "released",
+   "title": "Roadmap pages",
+   "date": "2026-09-29",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.5",
+   "status": "released",
+   "title": "Text service, phrases and daily-driver polish",
+   "date": "2026-09-29",
+   "highways": [
+    "engine",
+    "tsf",
+    "tooling"
+   ],
+   "tasks": 0
+  },
+  {
+   "version": "0.0.6",
+   "status": "released",
+   "title": "OpenRouter phrases",
+   "date": "2026-09-29",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.7",
+   "status": "released",
+   "title": "Highway map and Completionist",
+   "date": "2026-09-29",
+   "highways": [
+    "engine",
+    "tsf",
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.8",
+   "status": "released",
+   "title": "Continue-only phrases",
+   "date": "2026-09-29",
+   "highways": [
+    "engine",
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.9",
+   "status": "released",
+   "title": "Stricter phrase prompt and the 0.5.0 to 2.0.0 plan",
+   "date": "2026-09-30",
+   "highways": [
+    "engine",
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.10",
+   "status": "released",
+   "title": "Groq default, key in the config",
+   "date": "2026-09-30",
+   "highways": [
+    "engine",
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.11",
+   "status": "released",
+   "title": "One-line launcher",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.12",
+   "status": "released",
+   "title": "Task board by release",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.13",
+   "status": "released",
+   "title": "Protocol codec",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.14",
+   "status": "released",
+   "title": "Word completer",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.15",
+   "status": "released",
+   "title": "Config and policy",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.16",
+   "status": "released",
+   "title": "Pipe server and probe",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.17",
+   "status": "released",
+   "title": "Engine and spike merged",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.18",
+   "status": "released",
+   "title": "Text service shell",
+   "date": "2026-09-30",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.19",
+   "status": "released",
+   "title": "Context reader",
+   "date": "2026-09-30",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.20",
+   "status": "released",
+   "title": "Popup state and key router",
+   "date": "2026-09-30",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.21",
+   "status": "released",
+   "title": "Engine client",
+   "date": "2026-09-30",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.22",
+   "status": "released",
+   "title": "TSF test harness",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.23",
+   "status": "released",
+   "title": "Popup at the caret",
+   "date": "2026-09-30",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.24",
+   "status": "released",
+   "title": "Keyboard icon and enable step",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.27",
+   "status": "released",
+   "title": "Highway map",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.28",
+   "status": "released",
+   "title": "Typer renamed",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.0.29",
+   "status": "released",
+   "title": "Roadmap easier to read",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.1.0",
+   "status": "released",
+   "title": "Words everywhere",
+   "date": "2026-09-30",
+   "highways": [],
+   "tasks": 0
+  },
+  {
+   "version": "0.1.1",
+   "status": "released",
+   "title": "N-gram builder",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.1.2",
+   "status": "released",
+   "title": "N-gram ranking",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.1.3",
+   "status": "released",
+   "title": "Vocabulary cleanup",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.1.4",
+   "status": "released",
+   "title": "Personal store",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.1.5",
+   "status": "released",
+   "title": "New words promoted",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.1.6",
+   "status": "released",
+   "title": "Accept events",
+   "date": "2026-09-30",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.2.0",
+   "status": "released",
+   "title": "Smarter words",
+   "date": "2026-09-30",
+   "highways": [],
+   "tasks": 0
+  },
+  {
+   "version": "0.2.3",
+   "status": "released",
+   "title": "Phrase provider",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.2.4",
+   "status": "released",
+   "title": "Anchored context window",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.2.6",
+   "status": "released",
+   "title": "Phrase scheduler",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.2.7",
+   "status": "released",
+   "title": "Phrase pushes",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.2.8",
+   "status": "released",
+   "title": "Phrase row",
+   "date": "2026-09-30",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.2.9",
+   "status": "released",
+   "title": "Ctrl+Space phrases",
+   "date": "2026-09-30",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.2.10",
+   "status": "released",
+   "title": "Fall back to words",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.2.12",
+   "status": "released",
+   "title": "Prefix-only phrases",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.3.0",
+   "status": "released",
+   "title": "Phrase suggestions",
+   "date": "2026-09-30",
+   "highways": [],
+   "tasks": 0
+  },
+  {
+   "version": "0.3.1",
+   "status": "released",
+   "title": "Tray and pause hotkey",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.3.2",
+   "status": "released",
+   "title": "Start at logon",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.3.3",
+   "status": "released",
+   "title": "Config hot reload",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.3.4",
+   "status": "released",
+   "title": "Install scripts",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.3.5",
+   "status": "released",
+   "title": "Metrics store",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.3.6",
+   "status": "released",
+   "title": "Stats summary",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.3.7",
+   "status": "released",
+   "title": "Engine logging",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.3.8",
+   "status": "released",
+   "title": "Resilience",
+   "date": "2026-09-30",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.4.0",
+   "status": "released",
+   "title": "Daily driver",
+   "date": "2026-09-30",
+   "highways": [],
+   "tasks": 0
+  },
+  {
+   "version": "0.4.1",
+   "status": "released",
+   "title": "Groundwork for smarter suggestions",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 4
+  },
+  {
+   "version": "0.4.2",
+   "status": "released",
+   "title": "Next words and chunks in the popup",
+   "date": "2026-09-30",
+   "highways": [
+    "engine",
+    "tsf"
+   ],
+   "tasks": 4
+  },
+  {
+   "version": "0.5.0",
+   "status": "released",
+   "title": "N-gram suggestions",
+   "date": "2026-09-30",
+   "highways": [],
+   "tasks": 0
+  },
+  {
+   "version": "0.5.2",
+   "status": "released",
+   "title": "Viewer page",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.5.3",
+   "status": "released",
+   "title": "Tray Open viewer",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.5.4",
+   "status": "released",
+   "title": "Viewer privacy tests",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.5.6",
+   "status": "released",
+   "title": "Local viewer server",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.5.7",
+   "status": "released",
+   "title": "Settings form",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.6.0",
+   "status": "released",
+   "title": "Personal viewer",
+   "date": "2026-09-30",
+   "highways": [],
+   "tasks": 0
+  },
+  {
+   "version": "0.6.1",
+   "status": "released",
+   "title": "Phrases in the viewer",
+   "date": "2026-09-30",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 2
+  },
+  {
+   "version": "0.6.2",
+   "status": "released",
+   "title": "Versions replace milestones",
+   "date": "2026-09-30",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.6.3",
+   "status": "released",
+   "title": "Fuzzy index over the vocabulary",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.6.4",
+   "status": "released",
+   "title": "Typo-tolerant ranking",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.6.5",
+   "status": "released",
+   "title": "Guessed letters marked in replies",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.6.6",
+   "status": "released",
+   "title": "Guessed letters drawn in amber",
+   "date": "2026-10-01",
+   "highways": [
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.6.7",
+   "status": "released",
+   "title": "Latency check with the fuzzy index on",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "0.7.0",
+   "status": "released",
+   "title": "Typo-tolerant words",
+   "date": "2026-10-01",
+   "highways": [],
+   "tasks": 0
+  },
+  {
+   "version": "0.7.1",
+   "status": "released",
+   "title": "Every task is a stop",
+   "date": "2026-10-01",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 0
+  },
+  {
+   "version": "0.7.2",
+   "status": "released",
+   "title": "Review fixes before 1.0",
+   "date": "2026-10-01",
+   "highways": [
+    "engine",
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.0.0",
+   "status": "released",
+   "title": "Autocomplete for everything you type",
+   "date": "2026-10-01",
+   "highways": [
+    "engine",
+    "tsf",
+    "tooling"
+   ],
+   "tasks": 0
+  },
+  {
+   "version": "1.0.1",
+   "status": "released",
+   "title": "Evergreen icon",
+   "date": "2026-10-01",
+   "highways": [
+    "engine",
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.0.2",
+   "status": "released",
+   "title": "Preferred Providers setting",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.0.3",
+   "status": "released",
+   "title": "Requests log",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.0.4",
+   "status": "released",
+   "title": "Advanced phrase settings",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.0.5",
+   "status": "released",
+   "title": "Reading the screen for replies",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.0.6",
+   "status": "released",
+   "title": "Screenshots in the Requests page",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.0",
+   "status": "released",
+   "title": "Reply-aware phrases",
+   "date": "2026-10-01",
+   "highways": [],
+   "tasks": 0
+  },
+  {
+   "version": "1.1.1",
+   "status": "released",
+   "title": "Expanded settings",
+   "date": "2026-10-01",
+   "highways": [
+    "engine",
+    "tsf"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.2",
+   "status": "released",
+   "title": "Current viewer icon",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.3",
+   "status": "released",
+   "title": "Clean personal words",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.4",
+   "status": "released",
+   "title": "Full request details",
+   "date": "2026-10-01",
+   "highways": [
+    "engine"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.5",
+   "status": "released",
+   "title": "Exact request events",
+   "date": "2026-10-01",
+   "highways": [
+    "engine",
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.6",
+   "status": "released",
+   "title": "Proportional map lanes",
+   "date": "2026-10-01",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.7",
+   "status": "released",
+   "title": "Agent roadmap brief",
+   "date": "2026-10-01",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.11",
+   "status": "released",
+   "title": "Cloud model OCR context",
+   "date": "2026-10-02",
+   "highways": [
+    "engine",
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.12",
+   "status": "released",
+   "title": "Prompt playground pack and reasoning control",
+   "date": "2026-10-02",
+   "highways": [
+    "engine",
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.13",
+   "status": "released",
+   "title": "Merge OCR-aware prompt playground",
+   "date": "2026-10-02",
+   "highways": [
+    "engine",
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "1.1.14",
+   "status": "released",
+   "title": "Roadmap brief detail levels",
+   "date": "2026-10-02",
+   "highways": [
+    "tooling"
+   ],
+   "tasks": 1
+  },
+  {
+   "version": "2.0.0",
+   "status": "released",
+   "title": "Desktop overhaul",
+   "date": "2026-10-05",
+   "highways": [
+    "engine",
+    "tsf",
+    "tooling"
+   ],
+   "tasks": 18
+  },
+  {
+   "version": "2.1.0",
+   "status": "released",
+   "title": "Tense-aware suggestions",
+   "date": "2026-10-05",
+   "highways": [
+    "engine",
+    "tsf",
+    "tooling"
+   ],
+   "tasks": 6
+  },
+  {
+   "version": "2.2.0",
+   "status": "next",
+   "title": "Glass popup that matches the prototype",
+   "highways": [
+    "tsf",
+    "tooling"
+   ],
+   "tasks": 0
+  },
+  {
+   "version": "3.0.0",
+   "status": "planned",
+   "title": "Autocomplete in the browser",
+   "highways": [
+    "engine",
+    "tsf",
+    "tooling",
+    "browser"
+   ],
+   "tasks": 0
+  }
+ ]
+}

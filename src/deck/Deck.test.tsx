@@ -31,4 +31,11 @@ describe('Deck', () => {
     fireEvent.click(screen.getByTestId('deck-col-1'))
     expect(dispatch).not.toHaveBeenCalled()
   })
+
+  it('only closed columns carry data-strip-index (input targets)', () => {
+    render(<Deck state={state} dispatch={() => {}} renderPanel={renderPanel} />)
+    expect(screen.getByTestId('deck-col-0')).toHaveAttribute('data-strip-index', '0')
+    expect(screen.getByTestId('deck-col-1')).not.toHaveAttribute('data-strip-index')
+    expect(screen.getByTestId('deck-col-2')).toHaveAttribute('data-strip-index', '2')
+  })
 })

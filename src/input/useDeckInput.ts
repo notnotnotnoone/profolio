@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DeckAction, DeckState, PanelIndex } from '../deck/deckState'
 import { classifyEntry, contains, wheelPush, type Sample } from './classify'
-import { DWELL_MS, SAMPLE_WINDOW_MS, SPLASH_MS, WHEEL_BREAK, WHEEL_IDLE_MS } from './constants'
+import { isPhone } from '../deck/usePhone'
+import { DWELL_MS, SAMPLE_WINDOW_MS, SPLASH_MS, SWIPE_MIN_PX, WHEEL_BREAK, WHEEL_IDLE_MS } from './constants'
 
 export type StripFeel = {
   strip: PanelIndex | null
@@ -103,6 +104,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
     }
 
     const onMouseMove = (e: MouseEvent) => {
+      if (isPhone()) return // no fling or bog on phones
       const t = now()
       pos = { x: e.clientX, y: e.clientY }
       samples.push({ ...pos, t })
@@ -167,6 +169,26 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       }
     }
 
+    // ---- phone swipe ----
+    let touchStart: { x: number; y: number; ok: boolean } | null = null
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0] ?? e.changedTouches[0]
+      touchStart =
+        t && e.touches.length <= 1 && isPhone()
+          ? { x: t.clientX, y: t.clientY, ok: !inScrollOwner(e.target) && !isEditable(e.target) }
+          : null
+    }
+    const onTouchEnd = (e: TouchEvent) => {
+      const start = touchStart
+      touchStart = null
+      const t = e.changedTouches[0]
+      if (!start || !start.ok || !t || stateRef.current.phase !== 'open') return
+      const dx = t.clientX - start.x
+      const dy = t.clientY - start.y
+      if (Math.abs(dx) <= SWIPE_MIN_PX || Math.abs(dx) <= Math.abs(dy)) return
+      dispatchRef.current({ type: dx < 0 ? 'NEXT' : 'PREV' })
+    }
+
     const onVisibility = () => {
       if (document.hidden) onLeaveWindow()
     }
@@ -177,6 +199,8 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
     window.addEventListener('blur', onLeaveWindow)
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       window.removeEventListener('mousemove', onMouseMove)
@@ -184,6 +208,8 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       window.removeEventListener('blur', onLeaveWindow)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchend', onTouchEnd)
       document.removeEventListener('visibilitychange', onVisibility)
       if (raf) cancelAnimationFrame(raf)
       clearTimeout(splashTimer)

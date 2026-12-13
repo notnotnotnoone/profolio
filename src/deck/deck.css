@@ -23,3 +23,56 @@
     transition: none;
   }
 }
+
+/* Phone: stacked cards. Boot = three equal bands; open = one tall card plus two slim ones. */
+@media (max-width: 767px) {
+  .deck {
+    flex-direction: column;
+    height: 90vh;
+    height: 90svh;
+  }
+  .deck-col {
+    min-width: 0;
+    min-height: 0;
+    transition: flex 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .deck[data-phase='boot'] .deck-col {
+    flex: 1 1 0;
+  }
+  .deck[data-phase='open'] .deck-col {
+    flex: 0 0 64px;
+  }
+  .deck[data-phase='open'] .deck-col[data-open='true'] {
+    flex: 1 1 0;
+    animation: deck-wipe 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Phone: the open panel is one scrolling column (pitch, then stage) with no spine. */
+@media (max-width: 767px) {
+  .deck-col[data-open='true'] .panel-spine { display: none; }
+  .deck-col[data-open='true'] .panel-header { height: auto; flex-wrap: wrap; padding: 10px var(--pad); }
+  .deck-col[data-open='true'] .link-btn { width: auto; padding: 0 14px; }
+  .deck-col[data-open='true'] .panel-body {
+    flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  }
+  .deck-col[data-open='true'] .panel-pitch {
+    flex: none; overflow: visible; border-right: 0; border-bottom: 1px solid var(--border);
+  }
+  .deck-col[data-open='true'] .panel-stage { flex: none; min-height: 60svh; }
+  /* closed cards: a horizontal bar, not a vertical strip */
+  .deck-col:not([data-open='true']) .strip { flex-direction: row; justify-content: flex-start; align-items: center; padding: 0 16px; gap: 12px; }
+  .deck-col:not([data-open='true']) .strip-name { flex: 1; writing-mode: horizontal-tb; transform: none; font-size: 1.2rem; }
+}
+
+/* The swirl becomes a plain wipe on phones. */
+@keyframes deck-wipe {
+  from { clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-col[data-open='true'] {
+    animation: none !important;
+  }
+}

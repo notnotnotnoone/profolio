@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Theme } from '../panel/themes'
 import { CompletionistDemo } from './completionist/CompletionistDemo'
+import { Roadmap } from './completionist/Roadmap'
 
 /** One playable stage per flagship. Demo tasks replace their placeholder here. */
 const placeholder = (label: string) => <div className="stage-placeholder">{label} demo</div>
@@ -12,4 +13,6 @@ export const STAGES: Record<Theme['id'], ReactNode> = {
 }
 
 /** Extra panel content (Completionist roadmap only). */
-export const EXTRAS: Partial<Record<Theme['id'], ReactNode>> = {}
+export const EXTRAS: Partial<Record<Theme['id'], ReactNode>> = {
+  completionist: <Roadmap />,
+}

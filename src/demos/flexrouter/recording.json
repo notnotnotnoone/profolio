@@ -1,0 +1,1706 @@
+{
+ "recordedAt": "2026-12-13T21:42:08+00:00",
+ "providers": [
+  "googleai",
+  "groq",
+  "llm7",
+  "mistral"
+ ],
+ "events": [
+  {
+   "t": 998,
+   "provider": "mistral",
+   "model": "ministral-3b-2512",
+   "outcome": "ok",
+   "ms": 532
+  },
+  {
+   "t": 2793,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 282
+  },
+  {
+   "t": 6233,
+   "provider": "googleai",
+   "model": "gemini-3.5-flash",
+   "outcome": "ok",
+   "ms": 1219
+  },
+  {
+   "t": 8167,
+   "provider": "googleai",
+   "model": "gemini-3.1-flash-lite",
+   "outcome": "ok",
+   "ms": 657
+  },
+  {
+   "t": 11590,
+   "provider": "llm7",
+   "model": "mistral-Nemo-Instruct-2407",
+   "outcome": "fail",
+   "ms": 796
+  },
+  {
+   "t": 11590,
+   "provider": "googleai",
+   "model": "gemini-3.5-flash-lite",
+   "outcome": "rerouted",
+   "ms": 1578,
+   "from": "llm7"
+  },
+  {
+   "t": 16873,
+   "provider": "googleai",
+   "model": "gemini-3-flash-preview",
+   "outcome": "ok",
+   "ms": 1828
+  },
+  {
+   "t": 17936,
+   "provider": "groq",
+   "model": "openai/gpt-oss-20b",
+   "outcome": "ok",
+   "ms": 422
+  },
+  {
+   "t": 22920,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 359
+  },
+  {
+   "t": 28319,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 437
+  },
+  {
+   "t": 28319,
+   "provider": "googleai",
+   "model": "gemini-3.8-flash",
+   "outcome": "rerouted",
+   "ms": 15796,
+   "from": "mistral"
+  },
+  {
+   "t": 31475,
+   "provider": "googleai",
+   "model": "gemma-4-26b-a4b-it",
+   "outcome": "ok",
+   "ms": 6469
+  },
+  {
+   "t": 32365,
+   "provider": "googleai",
+   "model": "gemma-4-26b-a4b-it",
+   "outcome": "ok",
+   "ms": 2344
+  },
+  {
+   "t": 35984,
+   "provider": "googleai",
+   "model": "gemini-3.6-flash",
+   "outcome": "ok",
+   "ms": 953
+  },
+  {
+   "t": 47381,
+   "provider": "googleai",
+   "model": "gemini-3.5-flash",
+   "outcome": "fail",
+   "ms": 828
+  },
+  {
+   "t": 47381,
+   "provider": "googleai",
+   "model": "gemini-3.7-flash",
+   "outcome": "rerouted",
+   "ms": 19827,
+   "from": "googleai"
+  },
+  {
+   "t": 49968,
+   "provider": "googleai",
+   "model": "gemini-3.8-flash",
+   "outcome": "ok",
+   "ms": 29953
+  },
+  {
+   "t": 51140,
+   "provider": "googleai",
+   "model": "gemini-3.6-flash",
+   "outcome": "ok",
+   "ms": 1155
+  },
+  {
+   "t": 63476,
+   "provider": "googleai",
+   "model": "gemma-4-31b-it",
+   "outcome": "ok",
+   "ms": 30953
+  },
+  {
+   "t": 63717,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 217
+  },
+  {
+   "t": 66115,
+   "provider": "googleai",
+   "model": "gemma-4-31b-it",
+   "outcome": "ok",
+   "ms": 14969
+  },
+  {
+   "t": 66339,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 203
+  },
+  {
+   "t": 66536,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 68893,
+   "provider": "googleai",
+   "model": "gemma-4-31b-it",
+   "outcome": "ok",
+   "ms": 21500
+  },
+  {
+   "t": 69312,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 390
+  },
+  {
+   "t": 69553,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 219
+  },
+  {
+   "t": 77042,
+   "provider": "googleai",
+   "model": "gemini-3.7-flash",
+   "outcome": "ok",
+   "ms": 13312
+  },
+  {
+   "t": 78383,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 1327
+  },
+  {
+   "t": 78595,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 78974,
+   "provider": "googleai",
+   "model": "gemma-4-31b-it",
+   "outcome": "fail",
+   "ms": 38046
+  },
+  {
+   "t": 78974,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 41453,
+   "from": "googleai"
+  },
+  {
+   "t": 79165,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 79351,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 133375,
+   "provider": "googleai",
+   "model": "gemini-3.8-flash",
+   "outcome": "fail",
+   "ms": 202
+  },
+  {
+   "t": 133375,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 453
+  },
+  {
+   "t": 133381,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 530
+  },
+  {
+   "t": 133941,
+   "provider": "mistral",
+   "model": "ministral-14b-2512",
+   "outcome": "ok",
+   "ms": 562
+  },
+  {
+   "t": 133972,
+   "provider": "mistral",
+   "model": "ministral-14b-2512",
+   "outcome": "ok",
+   "ms": 500
+  },
+  {
+   "t": 134364,
+   "provider": "mistral",
+   "model": "codestral-2508",
+   "outcome": "ok",
+   "ms": 391
+  },
+  {
+   "t": 134540,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 134660,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 125
+  },
+  {
+   "t": 135070,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 452
+  },
+  {
+   "t": 135070,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1640,
+   "from": "mistral"
+  },
+  {
+   "t": 135233,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 156
+  },
+  {
+   "t": 135361,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 108
+  },
+  {
+   "t": 193806,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 422
+  },
+  {
+   "t": 194149,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 328
+  },
+  {
+   "t": 194597,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 500
+  },
+  {
+   "t": 194597,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 733,
+   "from": "mistral"
+  },
+  {
+   "t": 194780,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 483
+  },
+  {
+   "t": 194780,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 625,
+   "from": "mistral"
+  },
+  {
+   "t": 194959,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 195102,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 141
+  },
+  {
+   "t": 195517,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 421
+  },
+  {
+   "t": 195517,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1608,
+   "from": "mistral"
+  },
+  {
+   "t": 195692,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 196118,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 422
+  },
+  {
+   "t": 254210,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 407
+  },
+  {
+   "t": 254669,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 203
+  },
+  {
+   "t": 254725,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 312
+  },
+  {
+   "t": 255402,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 391
+  },
+  {
+   "t": 255402,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 671,
+   "from": "mistral"
+  },
+  {
+   "t": 255676,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 234
+  },
+  {
+   "t": 256347,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 671
+  },
+  {
+   "t": 256622,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 2266
+  },
+  {
+   "t": 256802,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 172
+  },
+  {
+   "t": 257255,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 437
+  },
+  {
+   "t": 316219,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 655
+  },
+  {
+   "t": 316219,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1092,
+   "from": "mistral"
+  },
+  {
+   "t": 316276,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 592
+  },
+  {
+   "t": 316276,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1016,
+   "from": "mistral"
+  },
+  {
+   "t": 317128,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 546
+  },
+  {
+   "t": 317128,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1937,
+   "from": "mistral"
+  },
+  {
+   "t": 317503,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 375
+  },
+  {
+   "t": 317659,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 1375
+  },
+  {
+   "t": 317752,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 235
+  },
+  {
+   "t": 317982,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 219
+  },
+  {
+   "t": 318504,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 514
+  },
+  {
+   "t": 375989,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 796
+  },
+  {
+   "t": 376939,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 453
+  },
+  {
+   "t": 376939,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 781,
+   "from": "mistral"
+  },
+  {
+   "t": 377186,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 562
+  },
+  {
+   "t": 377186,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1078,
+   "from": "mistral"
+  },
+  {
+   "t": 377298,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 344
+  },
+  {
+   "t": 377515,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 202
+  },
+  {
+   "t": 377751,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 437
+  },
+  {
+   "t": 377751,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1610,
+   "from": "mistral"
+  },
+  {
+   "t": 377932,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 406
+  },
+  {
+   "t": 378086,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 140
+  },
+  {
+   "t": 378253,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 436665,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 656
+  },
+  {
+   "t": 437361,
+   "provider": "mistral",
+   "model": "ministral-8b-2512",
+   "outcome": "ok",
+   "ms": 531
+  },
+  {
+   "t": 437413,
+   "provider": "mistral",
+   "model": "ministral-8b-2512",
+   "outcome": "ok",
+   "ms": 641
+  },
+  {
+   "t": 437715,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 217
+  },
+  {
+   "t": 437771,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 671
+  },
+  {
+   "t": 437771,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1078,
+   "from": "mistral"
+  },
+  {
+   "t": 437944,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 438283,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 453
+  },
+  {
+   "t": 438458,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 438626,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 157
+  },
+  {
+   "t": 497198,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 405
+  },
+  {
+   "t": 498352,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 546
+  },
+  {
+   "t": 498352,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1000,
+   "from": "mistral"
+  },
+  {
+   "t": 498420,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 578
+  },
+  {
+   "t": 498420,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1157,
+   "from": "mistral"
+  },
+  {
+   "t": 498483,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 656
+  },
+  {
+   "t": 498483,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1171,
+   "from": "mistral"
+  },
+  {
+   "t": 498817,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 312
+  },
+  {
+   "t": 498884,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 327
+  },
+  {
+   "t": 499080,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 499281,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 499519,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 233
+  },
+  {
+   "t": 558074,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 905
+  },
+  {
+   "t": 558943,
+   "provider": "mistral",
+   "model": "mistral-medium-latest",
+   "outcome": "fail",
+   "ms": 578
+  },
+  {
+   "t": 559719,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 733
+  },
+  {
+   "t": 559719,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1342,
+   "from": "mistral"
+  },
+  {
+   "t": 559781,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 750
+  },
+  {
+   "t": 559781,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1483,
+   "from": "mistral"
+  },
+  {
+   "t": 559844,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 562
+  },
+  {
+   "t": 559910,
+   "provider": "mistral",
+   "model": "mistral-small-2603",
+   "outcome": "fail",
+   "ms": 952
+  },
+  {
+   "t": 559910,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "rerouted",
+   "ms": 1719,
+   "from": "mistral"
+  },
+  {
+   "t": 560132,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 217
+  },
+  {
+   "t": 560191,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 234
+  },
+  {
+   "t": 560693,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 500
+  },
+  {
+   "t": 560752,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 500
+  },
+  {
+   "t": 561019,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 266
+  },
+  {
+   "t": 561212,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 650219,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 217
+  },
+  {
+   "t": 650255,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 217
+  },
+  {
+   "t": 650380,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 125
+  },
+  {
+   "t": 650623,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 235
+  },
+  {
+   "t": 650886,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 108
+  },
+  {
+   "t": 651020,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 141
+  },
+  {
+   "t": 651360,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 108
+  },
+  {
+   "t": 651501,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 125
+  },
+  {
+   "t": 740685,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 390
+  },
+  {
+   "t": 740886,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 741213,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 312
+  },
+  {
+   "t": 741272,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 218
+  },
+  {
+   "t": 741451,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 155
+  },
+  {
+   "t": 741626,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 157
+  },
+  {
+   "t": 741889,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 250
+  },
+  {
+   "t": 742087,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 831193,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 452
+  },
+  {
+   "t": 831562,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 344
+  },
+  {
+   "t": 832081,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 483
+  },
+  {
+   "t": 832240,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 547
+  },
+  {
+   "t": 832733,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 437
+  },
+  {
+   "t": 832881,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 467
+  },
+  {
+   "t": 833299,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 375
+  },
+  {
+   "t": 833732,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 391
+  },
+  {
+   "t": 921949,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 609
+  },
+  {
+   "t": 922372,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 391
+  },
+  {
+   "t": 922812,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 406
+  },
+  {
+   "t": 923135,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 296
+  },
+  {
+   "t": 923454,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 280
+  },
+  {
+   "t": 923724,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 250
+  },
+  {
+   "t": 924421,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 641
+  },
+  {
+   "t": 925156,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 703
+  },
+  {
+   "t": 1012802,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 359
+  },
+  {
+   "t": 1013083,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 265
+  },
+  {
+   "t": 1013511,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 389
+  },
+  {
+   "t": 1013917,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 375
+  },
+  {
+   "t": 1014155,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 218
+  },
+  {
+   "t": 1014374,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 203
+  },
+  {
+   "t": 1015410,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 234
+  },
+  {
+   "t": 1015845,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 405
+  },
+  {
+   "t": 1103727,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 578
+  },
+  {
+   "t": 1104159,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 407
+  },
+  {
+   "t": 1104554,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 344
+  },
+  {
+   "t": 1104871,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 297
+  },
+  {
+   "t": 1105248,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 344
+  },
+  {
+   "t": 1105558,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 281
+  },
+  {
+   "t": 1106217,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 296
+  },
+  {
+   "t": 1106603,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 344
+  },
+  {
+   "t": 1194567,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 640
+  },
+  {
+   "t": 1195244,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 657
+  },
+  {
+   "t": 1195547,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 266
+  },
+  {
+   "t": 1196222,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 656
+  },
+  {
+   "t": 1196599,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 358
+  },
+  {
+   "t": 1196893,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 266
+  },
+  {
+   "t": 1197200,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 280
+  },
+  {
+   "t": 1197484,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 250
+  },
+  {
+   "t": 1285018,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 280
+  },
+  {
+   "t": 1285227,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 1285919,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 1286094,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 155
+  },
+  {
+   "t": 1286937,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 172
+  },
+  {
+   "t": 1287120,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 172
+  },
+  {
+   "t": 1287699,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 1287900,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 1375616,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 360
+  },
+  {
+   "t": 1375837,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 203
+  },
+  {
+   "t": 1376635,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 483
+  },
+  {
+   "t": 1377026,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 375
+  },
+  {
+   "t": 1377365,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 203
+  },
+  {
+   "t": 1377651,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 266
+  },
+  {
+   "t": 1378096,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 1378281,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 155
+  },
+  {
+   "t": 1466122,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 250
+  },
+  {
+   "t": 1466311,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 172
+  },
+  {
+   "t": 1467256,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 1467536,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 266
+  },
+  {
+   "t": 1467880,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 1468075,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 1468504,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 1468680,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 156
+  },
+  {
+   "t": 1556620,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 266
+  },
+  {
+   "t": 1557069,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 437
+  },
+  {
+   "t": 1557784,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 219
+  },
+  {
+   "t": 1557979,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 187
+  },
+  {
+   "t": 1558271,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 1558452,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 155
+  },
+  {
+   "t": 1558871,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 157
+  },
+  {
+   "t": 1559049,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 157
+  },
+  {
+   "t": 1648606,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 1469
+  },
+  {
+   "t": 1650278,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 1453
+  },
+  {
+   "t": 1651729,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 1406
+  },
+  {
+   "t": 1652446,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 3093
+  },
+  {
+   "t": 1653277,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 812
+  },
+  {
+   "t": 1653517,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 733
+  },
+  {
+   "t": 1654073,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 515
+  },
+  {
+   "t": 1654486,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 375
+  },
+  {
+   "t": 1739305,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 437
+  },
+  {
+   "t": 1739660,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 312
+  },
+  {
+   "t": 1741323,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 500
+  },
+  {
+   "t": 1741645,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 296
+  },
+  {
+   "t": 1743715,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 171
+  },
+  {
+   "t": 1744164,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 437
+  },
+  {
+   "t": 1745016,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 483
+  },
+  {
+   "t": 1745306,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 265
+  },
+  {
+   "t": 1830437,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 687
+  },
+  {
+   "t": 1830928,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 453
+  },
+  {
+   "t": 1832342,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 608
+  },
+  {
+   "t": 1832866,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 485
+  },
+  {
+   "t": 1834814,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 578
+  },
+  {
+   "t": 1835769,
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "outcome": "ok",
+   "ms": 905
+  },
+  {
+   "t": 1837536,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 1657
+  },
+  {
+   "t": 1838612,
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "outcome": "ok",
+   "ms": 953
+  }
+ ]
+}

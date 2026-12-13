@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import type { Theme } from '../panel/themes'
 import { CompletionistDemo } from './completionist/CompletionistDemo'
+import { FlexrouterDemo } from './flexrouter/FlexrouterDemo'
 
 /** One playable stage per flagship. Demo tasks replace their placeholder here. */
 const placeholder = (label: string) => <div className="stage-placeholder">{label} demo</div>
 
 export const STAGES: Record<Theme['id'], ReactNode> = {
-  flexrouter: placeholder('flexrouter'),
+  flexrouter: <FlexrouterDemo />,
   studio0: placeholder('STUDIO/0'),
   completionist: <CompletionistDemo />,
 }

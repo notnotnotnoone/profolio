@@ -1,0 +1,25 @@
+.deck {
+  display: flex;
+  height: 90vh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.deck-col {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  transition: flex-basis 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.deck-col:not([data-open='true']) {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-col {
+    transition: none;
+  }
+}

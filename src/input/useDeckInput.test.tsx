@@ -1,0 +1,161 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, act } from '@testing-library/react'
+import { Deck } from '../deck/Deck'
+import type { DeckAction, DeckState } from '../deck/deckState'
+import { useDeckInput, type StripFeel } from './useDeckInput'
+import { DWELL_MS } from './constants'
+
+const OPEN_1: DeckState = { phase: 'open', open: 1 }
+
+let lastFeel: StripFeel | null = null
+
+function Harness({ state, dispatch }: { state: DeckState; dispatch: (a: DeckAction) => void }) {
+  lastFeel = useDeckInput(state, dispatch)
+  return (
+    <>
+      <input aria-label="search" />
+      <div data-scroll-owner="" data-testid="roadmap">roadmap</div>
+      <Deck state={state} dispatch={dispatch} renderPanel={(i) => <span>{`p${i}`}</span>} />
+    </>
+  )
+}
+
+function rect(left: number, right: number) {
+  return { left, right, top: 0, bottom: 900, x: left, y: 0, width: right - left, height: 900, toJSON() {} } as DOMRect
+}
+
+function setup(state: DeckState = OPEN_1) {
+  const dispatch = vi.fn()
+  render(<Harness state={state} dispatch={dispatch} />)
+  // Columns laid out at [10, 80, 10]% of a 1000px deck.
+  screen.getByTestId('deck-col-0').getBoundingClientRect = () => rect(0, 100)
+  screen.getByTestId('deck-col-1').getBoundingClientRect = () => rect(100, 900)
+  screen.getByTestId('deck-col-2').getBoundingClientRect = () => rect(900, 1000)
+  return dispatch
+}
+
+const move = (x: number, y = 300) => fireEvent.mouseMove(document.body, { clientX: x, clientY: y })
+const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'],
+  })
+  lastFeel = null
+})
+afterEach(() => vi.useRealTimers())
+
+/** Slow 0.3px/ms entry into strip 2 (x 900..1000). */
+function driftIntoStrip2() {
+  move(880)
+  for (let x = 883; x <= 910; x += 3) {
+    advance(10)
+    move(x)
+  }
+}
+
+describe('useDeckInput: keys', () => {
+  it('ArrowRight dispatches NEXT and ArrowLeft dispatches PREV', () => {
+    const dispatch = setup()
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'NEXT' })
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'PREV' })
+  })
+
+  it('ArrowRight and Tab while an <input> is focused dispatch nothing', () => {
+    const dispatch = setup()
+    const input = screen.getByLabelText('search')
+    input.focus()
+    fireEvent.keyDown(input, { key: 'ArrowRight' })
+    fireEvent.keyDown(input, { key: 'Tab' })
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('Tab never switches panels', () => {
+    const dispatch = setup()
+    fireEvent.keyDown(document.body, { key: 'Tab' })
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+})
+
+describe('useDeckInput: cursor', () => {
+  it('a drift held for DWELL_MS dispatches OPEN for that strip', () => {
+    expect(DWELL_MS).toBe(1000)
+    const dispatch = setup()
+    driftIntoStrip2()
+    advance(500)
+    expect(lastFeel).toMatchObject({ strip: 2, mode: 'bog' })
+    expect(lastFeel!.progress).toBeGreaterThan(0.4)
+    expect(lastFeel!.progress).toBeLessThan(1)
+    expect(dispatch).not.toHaveBeenCalled()
+    advance(520)
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN', index: 2 })
+  })
+
+  it('leaving the strip at 900ms dispatches nothing and resets the feel', () => {
+    const dispatch = setup()
+    driftIntoStrip2()
+    advance(900)
+    move(850)
+    advance(2000)
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(lastFeel).toMatchObject({ strip: null, mode: 'idle', progress: 0 })
+  })
+
+  it('a fast fling that stops inside a strip opens it with a splash', () => {
+    const dispatch = setup()
+    for (let x = 600; x <= 960; x += 40) {
+      move(x) // 4px/ms
+      advance(10)
+    }
+    advance(200)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN', index: 2 })
+    expect(lastFeel).toMatchObject({ strip: 2, mode: 'splash' })
+  })
+
+  it('a fling that leaves the window dispatches nothing', () => {
+    const dispatch = setup()
+    for (let x = 600; x <= 960; x += 40) {
+      move(x)
+      advance(10)
+    }
+    fireEvent.mouseLeave(document.documentElement)
+    advance(2000)
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('the open panel is never a target', () => {
+    const dispatch = setup({ phase: 'open', open: 2 })
+    driftIntoStrip2()
+    advance(2000)
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+})
+
+describe('useDeckInput: trackpad', () => {
+  it('a sideways push past WHEEL_BREAK dispatches NEXT once', () => {
+    const dispatch = setup()
+    for (let i = 0; i < 6; i++) {
+      fireEvent.wheel(document.body, { deltaX: 60, deltaY: 0 })
+      advance(16)
+    }
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'NEXT' })
+  })
+
+  it('gentle pressure sinks the neighbouring strip without switching', () => {
+    const dispatch = setup()
+    fireEvent.wheel(document.body, { deltaX: -110, deltaY: 0 })
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(lastFeel).toMatchObject({ strip: 0, mode: 'bog', progress: 0.5 })
+  })
+
+  it('a wheel with deltaX inside [data-scroll-owner] dispatches nothing', () => {
+    const dispatch = setup()
+    const roadmap = screen.getByTestId('roadmap')
+    for (let i = 0; i < 6; i++) fireEvent.wheel(roadmap, { deltaX: 100, deltaY: 0 })
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+})

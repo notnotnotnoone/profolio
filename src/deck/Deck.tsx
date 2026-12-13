@@ -32,7 +32,7 @@ export function Deck({ state, dispatch, renderPanel }: Props) {
             style={{ flexBasis: `${widths[i]}%` }}
             {...(isOpen
               ? {}
-              : { onClick: open, onKeyDown, role: 'button', tabIndex: 0 })}
+              : { onClick: open, onKeyDown, role: 'button', tabIndex: 0, 'data-strip-index': i })}
           >
             {renderPanel(i, isOpen)}
           </div>

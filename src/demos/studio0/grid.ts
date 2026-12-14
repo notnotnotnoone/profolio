@@ -1,20 +1,20 @@
-// Authentic STUDIO/0 living OKLCH dot-matrix water field (ported from studio0/src/field.ts + grid.ts):
-// opaque paper (#f7fbfd) + hairline graph paper + 8 OKLCH spectrum stops mixed cleanly from paper to deep color,
-// three distinct flowing territories (warm orange/sunshine, cool sky/cobalt, green/teal) that smoothly dither
-// into each other, and calm damped water waves + cursor wakes.
+// STUDIO/0 flowing OKLCH halftone interference pattern (zero static blobs):
+// fine architectural graph paper (#f7fbfd) with sweeping warped wave ribbons rendered as smooth
+// paper-mixed OKLCH square dots across warm orange, sunshine, mint-teal, aqua, sky blue, and violet,
+// plus damped cursor ripples and swirls.
 
 export type Source = { x: number; y: number; color: string; boost: number }
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
 const LEVELS = 8
-const LV_MIX = [0, 0.13, 0.24, 0.36, 0.48, 0.6, 0.73, 0.87, 1]
-const LV_SIZE = [0, 0.3, 0.4, 0.5, 0.6, 0.69, 0.77, 0.84, 0.88]
+const LV_MIX = [0, 0.14, 0.25, 0.37, 0.49, 0.62, 0.75, 0.88, 0.98]
+const LV_SIZE = [0, 0.28, 0.38, 0.48, 0.57, 0.66, 0.74, 0.82, 0.88]
 const PAPER: [number, number, number] = [247, 251, 253]
 const PAPER_CSS = '#f7fbfd'
-const LINE = '#e2edf3'
-const LINE_MAJOR = '#cfdfe8'
+const LINE = '#e4eef4'
+const LINE_MAJOR = '#d4e2eb'
 const FPS = 30
-const DEEPEN = 0.075
+const DEEPEN = 0.065
 
 type RGB = [number, number, number]
 const toLin = (c: number) => {
@@ -52,20 +52,18 @@ function fit(L: number, C: number, h: number): RGB | null {
   return c
 }
 
-// Spectrum stops ported verbatim from studio0/src/styles/tokens.css + field.ts:
-// warm tasks (#ff9f2e) -> sun (#ffd23f) -> lime (#9be23c) -> cas (#3ed46b) -> teal (#18c9a8) -> aqua (#1fd1e8) -> decks (#3ba8ff) -> deep (#2e7bff)
+// Smooth OKLCH spectrum path: tangerine -> sunshine -> mint -> aqua -> sky -> cobalt -> violet
 const STOPS: Array<{ rgb: RGB; p: number }> = [
-  { rgb: [255, 159, 46], p: 0 },
-  { rgb: [255, 210, 63], p: 0.15 },
-  { rgb: [155, 226, 60], p: 0.31 },
-  { rgb: [62, 212, 107], p: 0.46 },
-  { rgb: [24, 201, 168], p: 0.6 },
-  { rgb: [31, 209, 232], p: 0.72 },
-  { rgb: [59, 168, 255], p: 0.86 },
-  { rgb: [46, 123, 255], p: 1 },
+  { rgb: [255, 148, 42], p: 0 },
+  { rgb: [255, 206, 56], p: 0.18 },
+  { rgb: [68, 214, 118], p: 0.36 },
+  { rgb: [22, 204, 184], p: 0.52 },
+  { rgb: [31, 205, 236], p: 0.68 },
+  { rgb: [54, 152, 255], p: 0.84 },
+  { rgb: [122, 102, 255], p: 1 },
 ]
 
-const HUE_N = 72
+const HUE_N = 84
 const L1 = LEVELS + 1
 const PAL: string[] = (() => {
   const st = STOPS.map((s) => ({ lch: rgbToLch(s.rgb), p: s.p }))
@@ -96,10 +94,6 @@ const PAL: string[] = (() => {
   return out
 })()
 
-// Family centres along the spectrum path (warm orange/sun, cool sky/cobalt, green/teal)
-const FAM_C = [0.06, 0.84, 0.44]
-const FAM_A = [0.09, 0.14, 0.14]
-
 export type GridHandle = {
   stop(): void
   refresh(): void
@@ -107,7 +101,7 @@ export type GridHandle = {
   splash(x: number, y: number, amp?: number): void
 }
 
-export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], reduced: boolean): GridHandle {
+export function startGrid(canvas: HTMLCanvasElement, _sources: () => Source[], reduced: boolean): GridHandle {
   const ctx = canvas.getContext('2d')
   if (!ctx) return { stop() {}, refresh() {}, wake() {}, splash() {} }
 
@@ -117,7 +111,7 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
   let W = 0
   let H = 0
   let s = 1
-  let cell = 12
+  const cell = 11
   let cols = 0
   let rows = 0
   let raf = 0
@@ -168,7 +162,6 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
     H = canvas.clientHeight
     if (!W || !H) return
     s = Math.min(2, window.devicePixelRatio || 1)
-    cell = 12
     const nc = Math.max(1, Math.ceil(W / cell))
     const nr = Math.max(1, Math.ceil(H / cell))
     canvas.width = Math.round(W * s)
@@ -213,7 +206,7 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
 
   function stampSwirl(x: number, y: number, vx: number, vy: number, strength: number) {
     if (!cols || !rows) return
-    const R = cell * 5
+    const R = cell * 5.2
     const c0 = Math.max(0, Math.floor((x - R) / cell))
     const c1 = Math.min(cols - 1, Math.floor((x + R) / cell))
     const r0 = Math.max(0, Math.floor((y - R) / cell))
@@ -226,8 +219,8 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
         if (dist > R) continue
         const f = Math.exp(-(dist * dist) / (2 * (R * 0.45) ** 2)) * strength
         const i = ri * cols + ci
-        dX[i] += (vx * 0.32 - dy * 0.2) * f
-        dY[i] += (vy * 0.32 + dx * 0.2) * f
+        dX[i] += (vx * 0.36 - dy * 0.24) * f
+        dY[i] += (vy * 0.36 + dx * 0.24) * f
       }
     }
     stirred = true
@@ -238,8 +231,8 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
     const steps = Math.max(1, Math.ceil((dt * WAVE_C) / 0.45))
     const h = dt / steps
     const k = (WAVE_C * WAVE_C * h) / 6
-    const damp = Math.exp(-1.3 * h)
-    const sink = 1 - 0.15 * h
+    const damp = Math.exp(-1.25 * h)
+    const sink = 1 - 0.14 * h
     const lastC = cols - 1
     const lastR = rows - 1
     let mx = 0
@@ -313,9 +306,6 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
     }
   }
 
-  const EK = new Float32Array(8)
-  const TW = new Float32Array(8)
-
   function draw(t: number, dt: number) {
     if (!cols || !rows) return
     if (!reduced) {
@@ -332,14 +322,9 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
       ctx!.setTransform(s, 0, 0, s, 0, 0)
     }
 
-    const src = sources()
-    const nSrc = Math.min(src.length, 8)
-    if (!nSrc) return
-    const reach = Math.max(W, H) * 0.42
-    const td = t * 0.5
+    const td = t * 0.55
     const half = cell * 0.5
     const inner = cell - 1
-    const lvScale = LEVELS + 0.55
 
     for (let ri = 0; ri < rows; ri++) {
       const cy = ri * cell + half
@@ -347,7 +332,7 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
       for (let ci = 0; ci < cols; ci++) {
         const cx = ci * cell + half
         const idx = ri * cols + ci
-        const th = BAYER[(((ri + 2) & 3) << 2) | ((ci + 1) & 3)]
+        const th = BAYER[brow | (ci & 3)] - 0.5
 
         let sx = cx
         let sy = cy
@@ -361,88 +346,63 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
           const r = ci < cols - 1 ? idx + 1 : idx
           const u = ri > 0 ? idx - cols : idx
           const d = ri < rows - 1 ? idx + cols : idx
-          sx -= (wH[r] - wH[l]) * 0.5 * cell
-          sy -= (wH[d] - wH[u]) * 0.5 * cell
+          sx -= (wH[r] - wH[l]) * 0.55 * cell
+          sy -= (wH[d] - wH[u]) * 0.55 * cell
           wh = wH[idx]
         }
 
-        // Slow organic domain warp
-        const wx = sx + 13 * Math.sin(sy * 0.0105 + td * 0.21) + 7 * Math.sin((sx + sy) * 0.0063 - td * 0.15)
-        const wy = sy + 13 * Math.sin(sx * 0.0121 - td * 0.17) + 7 * Math.sin((sx - sy) * 0.0071 + td * 0.12)
+        // Smooth flowing topographic domain warp (continuous ribbons, zero blobs)
+        const wx = sx + 22 * Math.sin(sy * 0.012 + td * 0.34) + 12 * Math.cos(sx * 0.009 - td * 0.24)
+        const wy = sy + 22 * Math.cos(sx * 0.013 - td * 0.28) + 12 * Math.sin(sy * 0.01 + td * 0.2)
 
-        // Multi-scale organic contours (exact studio0/src/field.ts ratios)
-        const n1 =
-          (Math.sin(wx * 0.017 + td * 0.13) * Math.sin(wy * 0.014 - td * 0.1) * 0.6 +
-            Math.sin((wx - wy) * 0.009 + td * 0.07) * 0.4) *
-          0.75
-        const n2 =
-          (Math.sin(wx * 0.021 - wy * 0.007 - td * 0.09 + 1.3) * 0.55 +
-            Math.sin(wy * 0.017 + wx * 0.009 + td * 0.11 + 0.4) * 0.45) *
-          0.75
-        const nf = Math.sin(wx * 0.031 + td * 0.4) * Math.sin(wy * 0.027 - td * 0.33) * 0.75
+        // Undulating interference ribbon phase across the panel
+        const phi =
+          wx * 0.0105 +
+          wy * 0.0075 +
+          1.15 * Math.sin(wx * 0.011 - wy * 0.009 + td * 0.38) +
+          0.65 * Math.cos(wy * 0.016 + wx * 0.006 - td * 0.28)
 
-        let emin = 1e9
-        for (let k = 0; k < nSrc; k++) {
-          const sr = src[k]
-          const r = reach * (0.9 + sr.boost * 0.35)
-          const e = Math.hypot(wx - sr.x, wy - sr.y) / r
-          EK[k] = e
-          if (e < emin) emin = e
-        }
+        // Sweeping crest-and-valley wave height
+        const ridge = 0.5 + 0.5 * Math.sin(phi * 2.15)
+        const crest = ridge * ridge * (3 - 2 * ridge)
+        const shimmer = 0.5 + 0.5 * Math.cos(wx * 0.022 - wy * 0.018 + td * 0.45)
 
-        const tau = (0.06 + 0.09 * emin) * 1.15
-        let sw = 0
-        let sh = 0
-        let inv = 1
-        for (let k = 0; k < nSrc; k++) {
-          const e = EK[k]
-          const w = Math.exp(-(e - emin) / tau)
-          TW[k] = w
-          sw += w
-          sh += w * (FAM_C[k % FAM_C.length] + FAM_A[k % FAM_A.length] * n2)
-          const g = 0.5 * Math.exp(-e * e * 0.75)
-          inv *= 1 - g
-        }
+        let I = 0.14 + 0.58 * crest + 0.12 * shimmer
 
-        let Hnorm = sw > 0 ? sh / sw : 0.5
-        let snap = 1 - emin / 0.9
-        if (snap > 0) {
-          snap *= snap
-          let acc = 0
-          let k = 0
-          let lastK = 0
-          const pick = th * sw
-          for (; k < nSrc; k++) {
-            lastK = k
-            acc += TW[k]
-            if (acc > pick) break
-          }
-          if (k >= nSrc) k = lastK
-          const hp = FAM_C[k % FAM_C.length] + FAM_A[k % FAM_A.length] * n2
-          Hnorm += (hp - Hnorm) * snap
-        }
+        // Ping-pong across the full OKLCH rainbow smoothly along diagonal contours + wave phase
+        const cPhase =
+          0.5 +
+          0.5 * Math.sin(wx * 0.0052 - wy * 0.0068 + td * 0.22 + 0.55 * Math.sin(phi * 1.1))
+        let Hnorm = cPhase * 0.86 + crest * 0.14
 
-        const base = 0.48 * (0.72 + 0.12 * n1 + 0.06 * nf)
-        let I = (1 - (1 - base) * inv) * (0.9 + 0.1 * nf)
-        Hnorm += nf * 0.025
-
-        // Calm cursor water swell
+        // Soft cursor halo + water wave crest/trough modulation
         let sW = 0
+        if (curOn) {
+          const cd = Math.hypot(cx - curX, cy - curY)
+          if (cd < 120) {
+            const k = 1 - cd / 120
+            const kk = k * k
+            I = Math.min(0.95, I + kk * 0.26)
+            Hnorm += kk * 0.12 * Math.sin(t * 1.6 - cd * 0.05)
+            sW += kk * 0.25
+          }
+        }
         if (wh !== 0) {
           const r = Math.sqrt(Math.abs(wh)) * 0.42
-          sW = (wh > 0 ? r : -r) * 0.5
+          sW += (wh > 0 ? r : -r) * 0.48
           I += wh > 0 ? r * 0.16 : -r * 0.08
-          Hnorm += wh * 0.02
+          Hnorm += wh * 0.03
         }
 
-        if (I < 0.03) continue
-        let lv = (I * lvScale + BAYER[brow | (ci & 3)] - 0.5) | 0
+        const clampedI = I < 0 ? 0 : I > 1 ? 1 : I
+        // Light Bayer anti-aliasing on clean 8-level halftone ribbons (no coarse checkerboard)
+        let lv = Math.round(clampedI * LEVELS + 0.35 * th)
         if (lv <= 0) continue
         if (lv > LEVELS) lv = LEVELS
 
         const hueClamped = Hnorm < 0 ? 0 : Hnorm > 1 ? 1 : Hnorm
-        let g = 1 + sW * 0.72
-        if (g < 0.32) g = 0.32
+        let g = 1 + sW * 0.65
+        if (g < 0.35) g = 0.35
         let sz = inner * LV_SIZE[lv] * g
         if (sz > cell) sz = cell
         ctx!.fillStyle = PAL[((hueClamped * (HUE_N - 1) + 0.5) | 0) * L1 + lv]
@@ -486,9 +446,9 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
       if (dist > 1.5) {
         const steps = Math.min(6, Math.max(1, Math.ceil(dist / (cell * 0.9))))
         for (let st = 1; st <= steps; st++) {
-          stampDrop(curX + (dx * st) / steps, curY + (dy * st) / steps, Math.min(0.85, dist * 0.02), cell * 1.9)
+          stampDrop(curX + (dx * st) / steps, curY + (dy * st) / steps, Math.min(0.85, dist * 0.02), cell * 2)
         }
-        stampSwirl(nx, ny, dx, dy, Math.min(0.28, dist * 0.01))
+        stampSwirl(nx, ny, dx, dy, Math.min(0.32, dist * 0.012))
       }
     }
     curX = nx
@@ -505,8 +465,8 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
     curX = nx
     curY = ny
     curOn = true
-    stampDrop(nx, ny, 1.5, cell * 2.2)
-    stampSwirl(nx, ny, 10, -10, 0.4)
+    stampDrop(nx, ny, 1.6, cell * 2.4)
+    stampSwirl(nx, ny, 12, -12, 0.42)
   }
 
   const onLeave = () => {
@@ -537,13 +497,13 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
     wake(x0: number, y0: number, x1: number, y1: number, strength = 0.6) {
       if (reduced) return
       const r = canvas.getBoundingClientRect()
-      stampDrop(x1 - r.left, y1 - r.top, strength, cell * 1.8)
-      stampSwirl(x1 - r.left, y1 - r.top, x1 - x0, y1 - y0, strength * 0.4)
+      stampDrop(x1 - r.left, y1 - r.top, strength, cell * 1.9)
+      stampSwirl(x1 - r.left, y1 - r.top, x1 - x0, y1 - y0, strength * 0.42)
     },
     splash(x: number, y: number, amp = 1.6) {
       if (reduced) return
       const r = canvas.getBoundingClientRect()
-      stampDrop(x - r.left, y - r.top, amp, cell * 2.4)
+      stampDrop(x - r.left, y - r.top, amp, cell * 2.5)
       stampSwirl(x - r.left, y - r.top, 12, 12, 0.45)
     },
   }

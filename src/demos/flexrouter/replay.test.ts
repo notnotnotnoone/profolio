@@ -93,7 +93,8 @@ describe('mixedTrafficEnd', () => {
     const final = rec.events[rec.events.length - 1]
     expect(tail.length).toBeGreaterThan(0)
     for (const e of tail) expect([e.provider, e.outcome]).toEqual([final.provider, final.outcome])
-    const lastMixed = rec.events.filter((e) => e.t < end).at(-1)!
+    const mixed = rec.events.filter((e) => e.t < end)
+    const lastMixed = mixed[mixed.length - 1]
     expect([lastMixed.provider, lastMixed.outcome]).not.toEqual([final.provider, final.outcome])
   })
 

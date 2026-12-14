@@ -7,8 +7,8 @@ export type Source = { x: number; y: number; color: string; boost: number }
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
 const LEVELS = 6
-const LV_SIZE = [0, 0.3, 0.44, 0.58, 0.72, 0.85, 0.96]
-const LV_ALPHA = [0, 0.24, 0.42, 0.58, 0.74, 0.88, 0.98]
+const LV_SIZE = [0, 0.26, 0.38, 0.5, 0.62, 0.72, 0.82]
+const LV_ALPHA = [0, 0.14, 0.24, 0.36, 0.48, 0.6, 0.72]
 const LINE = '#dce8ef'
 const LINE_MAJOR = '#c4d8e4'
 const FPS = 30
@@ -256,10 +256,10 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
     }
 
     const src = sources()
-    const reach = Math.max(W, H) * 0.44
+    const reach = Math.max(W, H) * 0.34
     const half = cell / 2
-    // Folder hue centers across the spectrum path
-    const folderHues = [0.04, 0.62, 0.14, 0.34]
+    // Distinct non-colliding hue centers so 3+ colors remain clearly separated simultaneously
+    const folderHues = [0.02, 0.68, 0.9, 0.36, 0.54]
 
     for (let ri = 0; ri < rows; ri++) {
       const cy = ri * cell + half
@@ -271,78 +271,88 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
         let sy = cy
         let wh = 0
         if (stirred) {
-          sx -= dX[idx]
-          sy -= dY[idx]
+          sx -= dX[idx] * 0.65
+          sy -= dY[idx] * 0.65
         }
         if (wet) {
           const l = ci > 0 ? idx - 1 : idx
           const r = ci < cols - 1 ? idx + 1 : idx
           const u = ri > 0 ? idx - cols : idx
           const d = ri < rows - 1 ? idx + cols : idx
-          sx -= (wH[r] - wH[l]) * 0.65 * cell
-          sy -= (wH[d] - wH[u]) * 0.65 * cell
+          sx -= (wH[r] - wH[l]) * 0.42 * cell
+          sy -= (wH[d] - wH[u]) * 0.42 * cell
           wh = wH[idx]
         }
 
-        // Organic slow domain warp
-        const wx = sx + 14 * Math.sin(sy * 0.011 + t * 0.25) + 8 * Math.sin((sx + sy) * 0.007 - t * 0.18)
-        const wy = sy + 14 * Math.sin(sx * 0.012 - t * 0.2) + 8 * Math.sin((sx - sy) * 0.008 + t * 0.15)
+        // Gentler slow organic domain warp
+        const wx = sx + 8 * Math.sin(sy * 0.01 + t * 0.2) + 4 * Math.sin((sx + sy) * 0.006 - t * 0.14)
+        const wy = sy + 8 * Math.sin(sx * 0.011 - t * 0.16) + 4 * Math.sin((sx - sy) * 0.007 + t * 0.12)
 
-        // Blend folder territories smoothly around the full spectrum
-        let sw = 0
-        let sh = 0
+        // Pick dominant + close neighbor source without washing everything into middle green
         let best = 0
+        let bestI = 0
+        let second = 0
+        let secondI = 0
         for (let i = 0; i < src.length; i++) {
           const s = src[i]
-          const r = reach * (1 + s.boost * 0.45)
+          const r = reach * (1 + s.boost * 0.35)
           const dx = (wx - s.x) / r
           const dy = (wy - s.y) / r
-          const v = Math.exp(-(dx * dx + dy * dy) * 1.9) * (0.95 + s.boost * 0.65)
-          const w = Math.exp(-(dx * dx + dy * dy) * 2.4)
-          sw += w
-          sh += w * (folderHues[i % folderHues.length] + 0.08 * Math.sin(wx * 0.012 + t * 0.2 + i))
-          if (v > best) best = v
-        }
-
-        // Rich multi-hue ambient spectrum ribbon across the open canvas so no area is washed out
-        const waveHue =
-          0.5 +
-          0.42 * Math.sin(wx * 0.0045 + wy * 0.0032 + t * 0.18) +
-          0.16 * Math.cos(wx * 0.008 - wy * 0.006 - t * 0.14)
-        let Hnorm = sw > 0.01 ? (sh / sw) * 0.62 + waveHue * 0.38 : waveHue
-        let I = Math.max(best, 0.36 + 0.24 * Math.sin(wx * 0.009 + t * 0.22) * Math.cos(wy * 0.008 - t * 0.18))
-
-        // Direct cursor proximity halo: shifts hue & boosts saturation/dot swell around the pointer
-        let cursorSwell = 0
-        if (curOn) {
-          const cd = Math.hypot(cx - curX, cy - curY)
-          if (cd < 150) {
-            const k = 1 - cd / 150
-            const kk = k * k
-            I = Math.min(1, I + kk * 0.48)
-            Hnorm += kk * 0.22 * Math.sin(t * 1.8 + cd * 0.04)
-            cursorSwell = kk * 0.42
+          const v = Math.exp(-(dx * dx + dy * dy) * 2.4) * (0.9 + s.boost * 0.45)
+          if (v > best) {
+            second = best
+            secondI = bestI
+            best = v
+            bestI = i
+          } else if (v > second) {
+            second = v
+            secondI = i
           }
         }
 
-        // Water crest / trough modulation
+        // Gentle multi-hue wave ripple across pockets while preserving distinct territories
+        const hA = folderHues[bestI % folderHues.length]
+        const hB = folderHues[secondI % folderHues.length]
+        const blend = second > 0 ? (second / (best + second)) * 0.35 : 0
+        // Shortest circular hue interpolation so orange + violet/blue stay vivid instead of muddy green
+        let diff = hB - hA
+        if (diff > 0.5) diff -= 1
+        else if (diff < -0.5) diff += 1
+        let Hnorm = hA + diff * blend + 0.05 * Math.sin(wx * 0.01 + wy * 0.008 + t * 0.18)
+
+        let I = Math.max(best * 0.82, 0.22 + 0.14 * Math.sin(wx * 0.009 + t * 0.18) * Math.cos(wy * 0.008 - t * 0.15))
+
+        // Calmer cursor proximity halo
+        let cursorSwell = 0
+        if (curOn) {
+          const cd = Math.hypot(cx - curX, cy - curY)
+          if (cd < 130) {
+            const k = 1 - cd / 130
+            const kk = k * k
+            I = Math.min(0.95, I + kk * 0.32)
+            Hnorm += kk * 0.14 * Math.sin(t * 1.4 + cd * 0.035)
+            cursorSwell = kk * 0.26
+          }
+        }
+
+        // Toned-down water crest / trough modulation
         let waterSwell = 0
         if (wh !== 0) {
           const mag = Math.sqrt(Math.abs(wh))
-          waterSwell = (wh > 0 ? mag : -mag) * 0.55
-          I += wh > 0 ? mag * 0.25 : -mag * 0.1
-          Hnorm += wh * 0.06
+          waterSwell = (wh > 0 ? mag : -mag) * 0.36
+          I += wh > 0 ? mag * 0.16 : -mag * 0.08
+          Hnorm += wh * 0.04
         }
 
-        const nDrift = Math.sin(wx * 0.02 + t * 0.45) * 0.06 + Math.sin(wy * 0.022 - t * 0.35) * 0.06
+        const nDrift = Math.sin(wx * 0.018 + t * 0.35) * 0.045 + Math.sin(wy * 0.02 - t * 0.28) * 0.045
         const intensity = Math.max(0, Math.min(1, I + nDrift))
-        const lv = Math.min(LEVELS, (intensity * (LEVELS + 0.65) + BAYER[brow | (ci & 3)] - 0.45) | 0)
+        const lv = Math.min(LEVELS, (intensity * (LEVELS + 0.35) + BAYER[brow | (ci & 3)] - 0.48) | 0)
         if (lv <= 0) continue
 
         const hue01 = ((Hnorm % 1) + 1) % 1
         const hueIdx = Math.min(HUE_N - 1, Math.round(hue01 * (HUE_N - 1)))
-        let sz = (cell - 1) * LV_SIZE[lv] * Math.max(0.32, 1 + waterSwell + cursorSwell)
-        if (sz > cell) sz = cell
+        let sz = (cell - 1) * LV_SIZE[lv] * Math.max(0.35, 1 + waterSwell + cursorSwell)
+        if (sz > cell - 1) sz = cell - 1
         ctx!.fillStyle = PAL[hueIdx * L1 + lv]
         ctx!.fillRect(cx - sz * 0.5 + 0.5, cy - sz * 0.5 + 0.5, sz, sz)
       }

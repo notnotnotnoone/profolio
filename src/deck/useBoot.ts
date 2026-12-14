@@ -3,7 +3,7 @@ import { BOOT_STORAGE_KEY, bootDoneAt, shouldSkipBoot } from './boot'
 import type { DeckAction } from './deckState'
 
 /** Things the opening waits on. Tasks 8 and 11 push their own entries here. */
-export const PRELOADERS: Array<() => Promise<unknown>> = [() => document.fonts.ready]
+export const PRELOADERS: Array<() => Promise<unknown>> = [() => document.fonts.ready, () => import('../demos/studio0/Studio0Demo')]
 
 export function preloadAll(): Promise<void> {
   return Promise.all(PRELOADERS.map((p) => p())).then(() => undefined)

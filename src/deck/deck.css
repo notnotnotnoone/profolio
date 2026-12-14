@@ -82,7 +82,10 @@
     flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
   }
   .deck-col[data-open='true'] .panel-pitch {
-    flex: none; overflow: visible; border-right: 0; border-bottom: 1px solid var(--border);
+    flex: none; overflow: hidden; border-right: 0; border-bottom: 1px solid var(--border);
+  }
+  .deck-col[data-open='true'] .panel-pitch-inner {
+    flex: none; overflow: visible;
   }
   .deck-col[data-open='true'] .panel-stage { flex: none; min-height: 60svh; }
   /* closed cards: a horizontal bar, not a vertical strip */

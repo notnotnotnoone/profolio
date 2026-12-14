@@ -21,7 +21,7 @@ export const COPY: Record<Theme['id'], PanelCopy> = {
     spec: [
       ['stack', 'React 18, TypeScript, Vite, Tailwind v4'],
       ['server', 'Vercel function calling OpenRouter'],
-      ['objects', '11 tactile hardware task instruments'],
+      ['objects', 'run, countdown, habit, steps, drill, bring, focus, quest, waiting, ping, cas'],
     ],
   },
   completionist: {

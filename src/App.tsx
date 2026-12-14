@@ -9,7 +9,7 @@ import { Archive } from './archive/Archive'
 import { FlagshipPanel } from './panel/FlagshipPanel'
 import { THEMES } from './panel/themes'
 import { COPY } from './panel/copy'
-import { STAGES, EXTRAS, PITCH_EXTRAS } from './demos/stages'
+import { STAGES, EXTRAS, PITCH_BACKDROPS, PITCH_EXTRAS } from './demos/stages'
 import { useDeckInput } from './input/useDeckInput'
 import { Layer } from './gl/Layer'
 import { GlStatusContext } from './gl/GlStatus'
@@ -42,7 +42,7 @@ export default function App() {
             const id = p.id as keyof typeof THEMES
             return (
               <FlagshipPanel project={p} theme={THEMES[id]} index={i} isOpen={isOpen}
-                {...COPY[id]} pitchExtra={PITCH_EXTRAS[id]} stage={STAGES[id]} extra={EXTRAS[id]} />
+                {...COPY[id]} pitchBackdrop={PITCH_BACKDROPS[id]} pitchExtra={PITCH_EXTRAS[id]} stage={STAGES[id]} extra={EXTRAS[id]} />
             )
           }}
         />

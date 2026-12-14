@@ -16,6 +16,7 @@ export type FlagshipPanelProps = {
   isOpen: boolean
   hook: string
   pitch: string
+  pitchBackdrop?: ReactNode
   pitchExtra?: ReactNode
   spec: Array<[string, string]>
   stage: ReactNode
@@ -29,7 +30,7 @@ function useFonts(href?: string) {
   }, [href])
 }
 
-export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitchExtra, spec, stage, extra }: FlagshipPanelProps) {
+export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitchBackdrop, pitchExtra, spec, stage, extra }: FlagshipPanelProps) {
   useFonts(theme.fontsHref)
   const Logo = LOGOS[project.id]
   const style = theme.vars as CSSProperties
@@ -60,18 +61,30 @@ export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitc
             <LinkButton slot={project.repo} kind="repo" />
           </header>
           <div className="panel-body">
-            <div className="panel-pitch">
-              <p className="panel-hook">{hook}</p>
-              <p className="panel-text">{pitch}</p>
-              {pitchExtra}
-              <dl className="panel-spec">
-                {spec.map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
+            <div className={`panel-pitch${pitchBackdrop ? ' panel-pitch--backdrop' : ''}`}>
+              {pitchBackdrop}
+              <div className="panel-pitch-inner">
+                {theme.id === 'studio0' ? (
+                  <div className="s0-pitch-copy">
+                    <p className="panel-hook">{hook}</p>
+                    <p className="panel-text">{pitch}</p>
                   </div>
-                ))}
-              </dl>
+                ) : (
+                  <>
+                    <p className="panel-hook">{hook}</p>
+                    <p className="panel-text">{pitch}</p>
+                  </>
+                )}
+                {pitchExtra}
+                <dl className="panel-spec">
+                  {spec.map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
             <div className="panel-stage">
               <StageBoundary>{stage}</StageBoundary>

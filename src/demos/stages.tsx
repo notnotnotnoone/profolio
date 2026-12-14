@@ -4,6 +4,8 @@ import { CompletionistDemo } from './completionist/CompletionistDemo'
 import { CompletionistPitchExtra } from './completionist/CompletionistPitchExtra'
 import { FlexrouterDemo } from './flexrouter/FlexrouterDemo'
 import { FreeTierProviders } from './flexrouter/FreeTierProviders'
+import { ObjectTypesList } from './studio0/ObjectTypesList'
+import { Studio0PitchBackdrop } from './studio0/Studio0PitchBackdrop'
 import { Roadmap } from './completionist/Roadmap'
 
 const Studio0Demo = lazy(() => import('./studio0/Studio0Demo').then((m) => ({ default: m.Studio0Demo }))) // preloaded during the opening (PRELOADERS)
@@ -20,8 +22,14 @@ export const EXTRAS: Partial<Record<Theme['id'], ReactNode>> = {
   completionist: <Roadmap />,
 }
 
+/** Full-bleed live backdrop behind the left-column pitch (Studio/0 only). */
+export const PITCH_BACKDROPS: Partial<Record<Theme['id'], ReactNode>> = {
+  studio0: <Studio0PitchBackdrop />,
+}
+
 /** Extra content under the left-column pitch paragraph. */
 export const PITCH_EXTRAS: Partial<Record<Theme['id'], ReactNode>> = {
   flexrouter: <FreeTierProviders />,
+  studio0: <ObjectTypesList />,
   completionist: <CompletionistPitchExtra />,
 }

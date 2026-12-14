@@ -2,26 +2,25 @@
    (tip/glass-spike/glass.hlsl): rounded box, soft rim, subtle top highlight, dark tint, soft selection wash. */
 /* The demo fills the stage above the roadmap: hint line, then a page-like text box that takes the rest. */
 .cdemo { font-family: var(--font-body, var(--sans)); display: flex; flex-direction: column; min-height: 0; }
-/* Panel theme colours, so the hint reads cleanly on the white Completionist box. */
+/* Panel theme colours, so the hint reads on asphalt (the frame's --ink-soft is a light-page grey). */
 .cdemo__hint {
   margin: 0 0 0.75rem; font-size: 0.85rem; line-height: 1.6; color: var(--muted, var(--ink-soft));
 }
 .cdemo__hint code, .cdemo__hint kbd {
-  font: 600 0.75rem/1 var(--font-mono, var(--mono)); color: var(--fg, #16221c);
+  font: 600 0.75rem/1 var(--font-mono, var(--mono)); color: var(--fg, var(--ink));
   padding: 0.2rem 0.4rem; border-radius: 4px; white-space: nowrap;
 }
-.cdemo__hint code { background: rgb(22 34 28 / 0.08); }
-.cdemo__hint kbd { background: #ffffff; border: 1px solid rgb(22 34 28 / 0.26); border-bottom-width: 2px; }
+.cdemo__hint code { background: rgb(255 255 255 / 0.08); }
+.cdemo__hint kbd { border: 1px solid rgb(255 255 255 / 0.3); border-bottom-width: 2px; }
 .cdemo__page { position: relative; flex: 1; min-height: 9rem; }
 /* resize: none also drops the native grip, whose first paint cost a ~150ms GPU shader compile. */
 .cdemo__box {
   display: block; width: 100%; height: 100%; box-sizing: border-box; resize: none;
-  padding: 1rem 1.1rem; font: 1.05rem/1.6 var(--sans); color: #16221c;
-  background: #ffffff; border: 1px solid #cbd5ce; border-radius: 6px; outline: none;
-  box-shadow: inset 0 1px 2px rgb(22 34 28 / 0.04);
+  padding: 1rem 1.1rem; font: 1.05rem/1.6 var(--sans); color: var(--ink);
+  background: #fffdf8; border: 1px solid var(--rule); border-radius: 6px; outline: none;
 }
-.cdemo__box::placeholder { color: #75847b; }
-.cdemo__box:focus-visible { border-color: #006b3f; box-shadow: 0 0 0 2px rgb(0 107 63 / 0.22); }
+.cdemo__box::placeholder { color: #8d887c; }
+.cdemo__box:focus-visible { border-color: var(--accent, var(--ink)); box-shadow: 0 0 0 2px rgb(255 159 28 / 0.35); }
 
 .glass {
   position: absolute; z-index: 5; margin-top: 1.9rem; min-width: 15rem;
@@ -58,7 +57,7 @@
 @keyframes glass-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .glass { animation: none; } }
 
-/* Completionist pitch extra content inside the white panel box */
+/* Completionist pitch extra content on the dark asphalt panel */
 .cm-extra {
   display: flex;
   flex-direction: column;
@@ -69,8 +68,8 @@
 .cm-card {
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f4f7f5;
-  border: 1px solid #d5ddd6;
+  background: #25282c;
+  border: 1px solid rgb(244 241 232 / 0.22);
 }
 
 .cm-card h3 {
@@ -78,7 +77,7 @@
   font: 700 0.72rem/1.2 var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #006b3f;
+  color: #ff9f1c;
 }
 
 .cm-card ul {
@@ -89,11 +88,11 @@
   gap: 4px;
   font-size: 0.8rem;
   line-height: 1.45;
-  color: #36453d;
+  color: #b7bec6;
 }
 
 .cm-card b {
-  color: #16221c;
+  color: #f4f1e8;
 }
 
 .cm-shortcuts {
@@ -101,7 +100,7 @@
   flex-wrap: wrap;
   gap: 6px;
   font: 600 0.7rem/1.2 var(--font-mono);
-  color: #36453d;
+  color: #d6dadf;
 }
 
 .cm-shortcuts span {
@@ -110,22 +109,22 @@
   gap: 4px;
   padding: 4px 7px;
   border-radius: 6px;
-  background: #f4f7f5;
-  border: 1px solid #d5ddd6;
+  background: #25282c;
+  border: 1px solid rgb(244 241 232 / 0.22);
 }
 
 .cm-shortcuts kbd {
   font: 700 0.68rem/1 var(--font-mono);
   padding: 2px 5px;
   border-radius: 4px;
-  background: #ffffff;
-  color: #16221c;
-  border: 1px solid #b7c3ba;
+  background: #14161a;
+  color: #f4f1e8;
+  border: 1px solid rgb(244 241 232 / 0.35);
   border-bottom-width: 2px;
 }
 
 .cm-safe {
   margin: 0;
   font: 500 0.74rem/1.4 var(--font-mono);
-  color: #4b5a52;
+  color: #a4abb3;
 }

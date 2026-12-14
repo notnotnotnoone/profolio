@@ -1,8 +1,9 @@
 // Ported Dynamic Island Voice Pill from STUDIO/0 (Pill.tsx + pill.css + Key.tsx):
-// frosted plastic body, animated spectrum rainbow rim, blinking orange LED, Doto status + timer,
-// live spectrum ASCII mound canvas + flying grain particles, and chunky hardware Key trigger.
+// expands ONLY when triggered by pressing the microphone button, rendering the frosted body,
+// animated spectrum rainbow rim, blinking orange LED, Doto status + timer, ASCII spectrum mound,
+// and chunky hardware Key Stop control.
 import { useEffect, useRef, type CSSProperties, type FormEvent } from 'react'
-import { onFrame } from './instruments/runtime'
+import { onFrame } from './loop'
 
 const TIER_FAINT = ".,:;~-=+'"
 const TIER_LOW = '()/|1?ijltfrxvnuczj'
@@ -46,9 +47,7 @@ type VoicePillProps = {
   onSubmit: (e: FormEvent) => void
   busy: boolean
   listening: boolean
-  hasSpeech: boolean
-  onToggleMic: () => void
-  status: string
+  onClose: () => void
   reduced: boolean
 }
 
@@ -58,9 +57,7 @@ export function VoicePill({
   onSubmit,
   busy,
   listening,
-  hasSpeech,
-  onToggleMic,
-  status,
+  onClose,
   reduced,
 }: VoicePillProps) {
   const pillRef = useRef<HTMLDivElement>(null)
@@ -68,46 +65,44 @@ export function VoicePill({
   const moundRef = useRef<HTMLDivElement>(null)
   const minRef = useRef<HTMLSpanElement>(null)
   const secRef = useRef<HTMLSpanElement>(null)
-  const energyRef = useRef(0.35)
-  const t0Ref = useRef<number | null>(null)
-  const micRef = useRef<{ st: MediaStream; ac: AudioContext; an: AudioAnalyser; buf: Float32Array<ArrayBuffer> } | null>(null)
-
-  type AudioAnalyser = AnalyserNode
+  const energyRef = useRef(0.75)
+  const t0Ref = useRef<number>(performance.now())
+  const micRef = useRef<{ st: MediaStream; ac: AudioContext; an: AnalyserNode; buf: Float32Array<ArrayBuffer> } | null>(null)
 
   useEffect(() => {
-    if (listening) {
-      t0Ref.current = performance.now()
-      energyRef.current = 0.9
-      let cancelled = false
-      if (navigator.mediaDevices?.getUserMedia) {
-        navigator.mediaDevices
-          .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
-          .then((st) => {
-            if (cancelled) {
-              st.getTracks().forEach((tr) => tr.stop())
-              return
-            }
-            const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-            const ac = new AC()
-            const an = ac.createAnalyser()
-            an.fftSize = 512
-            ac.createMediaStreamSource(st).connect(an)
-            micRef.current = { st, ac, an, buf: new Float32Array(new ArrayBuffer(512 * 4)) }
-          })
-          .catch(() => {})
-      }
-      return () => {
-        cancelled = true
-        if (micRef.current) {
-          micRef.current.st.getTracks().forEach((tr) => tr.stop())
-          micRef.current.ac.close().catch(() => {})
-          micRef.current = null
-        }
+    t0Ref.current = performance.now()
+    energyRef.current = 0.85
+    if (!listening) {
+      if (minRef.current) minRef.current.textContent = '0'
+      if (secRef.current) secRef.current.textContent = '00'
+      return
+    }
+    let cancelled = false
+    if (navigator.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices
+        .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+        .then((st) => {
+          if (cancelled) {
+            st.getTracks().forEach((tr) => tr.stop())
+            return
+          }
+          const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+          const ac = new AC()
+          const an = ac.createAnalyser()
+          an.fftSize = 512
+          ac.createMediaStreamSource(st).connect(an)
+          micRef.current = { st, ac, an, buf: new Float32Array(new ArrayBuffer(512 * 4)) }
+        })
+        .catch(() => {})
+    }
+    return () => {
+      cancelled = true
+      if (micRef.current) {
+        micRef.current.st.getTracks().forEach((tr) => tr.stop())
+        micRef.current.ac.close().catch(() => {})
+        micRef.current = null
       }
     }
-    t0Ref.current = null
-    if (minRef.current) minRef.current.textContent = '0'
-    if (secRef.current) secRef.current.textContent = '00'
   }, [listening])
 
   useEffect(() => {
@@ -129,16 +124,16 @@ export function VoicePill({
     let dpr = 1
     const chars: string[] = []
     let clock = 0
-    let env = 0.34
+    let env = 0.65
 
     const size = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1)
-      w = pill.clientWidth || 440
-      h = pill.clientHeight || 124
+      w = pill.clientWidth || 420
+      h = pill.clientHeight || 136
       cv.width = Math.max(1, Math.round(w * dpr))
       cv.height = Math.max(1, Math.round(h * dpr))
-      mTop = mound.offsetTop || 26
-      mH = mound.offsetHeight || 42
+      mTop = mound.offsetTop || 28
+      mH = mound.offsetHeight || 46
     }
     size()
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size)
@@ -212,7 +207,7 @@ export function VoicePill({
 
     const off = onFrame((dt) => {
       clock += dt
-      if (t0Ref.current != null && minRef.current && secRef.current) {
+      if (minRef.current && secRef.current) {
         const s = Math.floor((performance.now() - t0Ref.current) / 1000)
         minRef.current.textContent = String(Math.floor(s / 60))
         secRef.current.textContent = String(s % 60).padStart(2, '0')
@@ -224,8 +219,8 @@ export function VoicePill({
         const lv = clamp01((Math.sqrt(sum / micRef.current.buf.length) - 0.012) * 10)
         energyRef.current = Math.max(energyRef.current, lv)
       }
-      energyRef.current = Math.max(0.28, energyRef.current - dt * 0.75)
-      const targetEnv = listening ? 0.56 + 0.44 * energyRef.current : busy ? 0.65 : 0.34 + 0.25 * (energyRef.current - 0.28)
+      energyRef.current = Math.max(0.32, energyRef.current - dt * 0.75)
+      const targetEnv = listening ? 0.58 + 0.42 * energyRef.current : busy ? 0.65 : 0.44 + 0.25 * (energyRef.current - 0.32)
       env += (targetEnv - env) * Math.min(1, dt * 6)
       pill.style.setProperty('--vp-lv', env.toFixed(2))
       drawMound(clock)
@@ -237,77 +232,59 @@ export function VoicePill({
     }
   }, [busy, listening, reduced])
 
-  const labelText = listening ? 'LISTENING' : busy ? 'SORTING' : hasSpeech ? 'VOICE PILL · TAP MIC' : 'VOICE PILL'
+  const labelText = busy ? 'SORTING' : listening ? 'LISTENING' : 'TYPE IT'
 
   return (
-    <div
-      ref={pillRef}
-      className={`vp${listening ? ' is-live' : ''}${busy ? ' is-busy' : ''}`}
-      style={{ '--vp-lv': '0.38' } as CSSProperties}
-    >
-      <canvas className="vp-canvas" ref={canvasRef} aria-hidden="true" />
-      <div className="vp-head">
-        <i className="vp-led" aria-hidden="true" />
-        <span className="vp-label">{labelText}</span>
-        <span className="vp-status-inline">{status}</span>
-        <span className="vp-timer" aria-hidden={!listening}>
-          <span ref={minRef}>0</span>
-          <span className="vp-colon">:</span>
-          <span ref={secRef}>00</span>
-        </span>
-      </div>
-
-      <div className="vp-mound" ref={moundRef} aria-hidden="true" />
-
-      <form className="vp-input-row" onSubmit={onSubmit}>
-        <input
-          className="vp-input"
-          aria-label="Note"
-          placeholder={hasSpeech ? 'Tap the mic to speak, or type a note…' : 'Type a schoolwork note and press Enter…'}
-          value={text}
-          maxLength={80}
-          autoComplete="off"
-          onChange={(e) => {
-            energyRef.current = 0.9
-            setText(e.target.value)
-          }}
-        />
-        {hasSpeech && (
-          <>
-            <span id="s0-mic-note" className="s0-sr-only">
-              Voice uses your browser's speech service
+    <div className="vp-float" role="dialog" aria-label="Dynamic Island Voice Pill">
+      <div
+        ref={pillRef}
+        className={`vp is-live${busy ? ' is-busy' : ''}`}
+        style={{ '--vp-lv': '0.68' } as CSSProperties}
+      >
+        <canvas className="vp-canvas" ref={canvasRef} aria-hidden="true" />
+        <div className="vp-head">
+          <i className="vp-led" aria-hidden="true" />
+          <span className="vp-label">{labelText}</span>
+          <span className="vp-timer">
+            <span ref={minRef}>0</span>
+            <span className="vp-colon">:</span>
+            <span ref={secRef}>00</span>
+          </span>
+          <button
+            type="button"
+            data-key=""
+            className="s0-hw-btn compact has-icon vp-stop-key"
+            aria-label="Stop and collapse voice pill"
+            onClick={onClose}
+          >
+            <span className="k">
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor" />
+              </svg>
             </span>
-            <button
-              type="button"
-              data-key=""
-              className={`s0-hw-btn compact has-icon vp-mic-btn${listening ? ' is-active' : ''}`}
-              aria-label={listening ? 'Stop voice input' : 'Speak a note (voice)'}
-              aria-describedby="s0-mic-note"
-              title="Voice uses your browser's speech service"
-              aria-pressed={listening}
-              disabled={busy}
-              onClick={onToggleMic}
-            >
-              <span className="k">
-                {listening ? (
-                  <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-                    <rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-                    <rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor" />
-                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                  </svg>
-                )}
-              </span>
-            </button>
-          </>
-        )}
-        <button type="submit" data-key="" className="s0-hw-btn vp-sort-btn" disabled={busy || !text.trim()}>
-          SORT
-          <span className="k" aria-hidden="true" />
-        </button>
-      </form>
+          </button>
+        </div>
+
+        <div className="vp-mound" ref={moundRef} aria-hidden="true" />
+
+        <form className="vp-transcript-row" onSubmit={onSubmit}>
+          <input
+            className="vp-transcript-input"
+            aria-label="Spoken phrase"
+            placeholder={listening ? 'Speak now…' : 'Type a phrase and press Enter…'}
+            value={text}
+            maxLength={80}
+            autoComplete="off"
+            onChange={(e) => {
+              energyRef.current = 0.9
+              setText(e.target.value)
+            }}
+          />
+          <button type="submit" data-key="" className="s0-hw-btn compact vp-send-btn" disabled={busy || !text.trim()} aria-label="Send phrase">
+            <span className="k" aria-hidden="true" />
+          </button>
+        </form>
+      </div>
     </div>
   )
 }

@@ -1,10 +1,9 @@
-// STUDIO/0 live study board: Dynamic Island Voice Pill (primary input), saturated OKLCH dot-matrix
-// water field, single JEV cursor filing into frosted glass folders, and all 11 live task instruments.
+// OG STUDIO/0 study board: soft folder-tint graph paper, 4 frosted glass folders, single JEV cursor,
+// note bar + hardware mic keycap. Clicking the microphone button expands the Dynamic Island Voice Pill.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Cursor, type CursorState } from './Cursor'
 import { Folder } from './Folder'
-import { startGrid, type GridHandle, type Source } from './grid'
-import { InstrumentsGallery } from './instruments/InstrumentsGallery'
+import { startOgGrid, type OgGridHandle, type Source } from './gridOg'
 import { EXAMPLES, FOLDERS, sortNote } from './sortClient'
 import { VoicePill } from './VoicePill'
 import './studio0.css'
@@ -16,7 +15,7 @@ const SEED: Record<string, string[]> = {
   ENGLISH: ['Read Gatsby ch. 3'],
   CAS: ['Beach cleanup 2h'],
 }
-const REST: { x: number; y: number } = { x: 0.86, y: 0.04 }
+const REST = { x: 0.88, y: 0.14 }
 const restJev = (): CursorState => ({ ...REST, shape: 'ptr', say: '', on: false })
 
 type Card = { text: string; x: number; y: number; phase: 'rough' | 'carried' | 'drop' }
@@ -39,12 +38,11 @@ const prefersReduced = () => typeof window.matchMedia === 'function' && window.m
 
 export function Studio0Demo() {
   const rootRef = useRef<HTMLDivElement>(null)
-  const boardRef = useRef<HTMLDivElement>(null)
   const deskRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const folderEls = useRef<Record<string, HTMLLIElement | null>>({})
   const boosts = useRef<Record<string, number>>({})
-  const gridRef = useRef<GridHandle | null>(null)
+  const gridRef = useRef<OgGridHandle | null>(null)
   const alive = useRef(true)
   const busyRef = useRef(false)
   const [reduced] = useState(prefersReduced)
@@ -58,13 +56,14 @@ export function Studio0Demo() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
-  const [status, setStatus] = useState('Speak into the pill, tap an example, or type a note.')
+  const [pillOpen, setPillOpen] = useState(false)
+  const [status, setStatus] = useState('Click an example or type a note — watch Jev file it.')
 
   const pointOf = useCallback((el: Element | null | undefined, fy = 0.5, fallback = { x: 0.5, y: 0.5 }) => {
-    const board = boardRef.current?.getBoundingClientRect()
+    const root = rootRef.current?.getBoundingClientRect()
     const r = el?.getBoundingClientRect()
-    if (!board || !r || !board.width || !board.height) return fallback
-    return { x: (r.left + r.width / 2 - board.left) / board.width, y: (r.top + r.height * fy - board.top) / board.height }
+    if (!root || !r || !root.width || !root.height) return fallback
+    return { x: (r.left + r.width / 2 - root.left) / root.width, y: (r.top + r.height * fy - root.top) / root.height }
   }, [])
 
   useEffect(() => {
@@ -81,7 +80,7 @@ export function Studio0Demo() {
         return [{ x: r.left + r.width / 2 - c.left, y: r.top + r.height * 0.45 - c.top, color: COLORS[name], boost }]
       })
     }
-    gridRef.current = startGrid(canvas, sources, reduced)
+    gridRef.current = startOgGrid(canvas, sources, reduced)
     return () => gridRef.current?.stop()
   }, [reduced])
 
@@ -109,25 +108,23 @@ export function Studio0Demo() {
     busyRef.current = true
     setBusy(true)
     setText('')
-    const desk = pointOf(deskRef.current, 0.4, { x: 0.5, y: 0.85 })
+    const desk = pointOf(deskRef.current, 0.4, { x: 0.5, y: 0.64 })
     setCard({ text: note, ...desk, phase: 'rough' })
-    moveJev({ x: desk.x + 0.08, y: desk.y - 0.08, on: true, shape: 'ptr', say: 'reading…' })
+    moveJev({ x: desk.x + 0.1, y: desk.y - 0.04, on: true, shape: 'ptr', say: 'reading…' })
     setStatus(`Sorting “${note}”…`)
 
-    const [sorted] = await Promise.all([sortNote(note, FOLDERS), wait(450)])
+    const [sorted] = await Promise.all([sortNote(note, FOLDERS), wait(500)])
     if (!alive.current) return
     const { folder, via } = sorted
     const i = FOLDERS.indexOf(folder)
     moveJev({ ...desk, on: true, shape: 'open', say: via === 'jev' ? `→ ${folder}` : folder })
-    await wait(450)
+    await wait(550)
     if (!alive.current) return
 
-    const target = pointOf(folderEls.current[folder], 0.4, { x: (i + 0.5) / FOLDERS.length, y: 0.4 })
+    const target = pointOf(folderEls.current[folder], 0.4, { x: (i + 0.5) / FOLDERS.length, y: 0.3 })
     moveJev({ ...target, shape: 'grab', say: folder })
     setCard({ text: note, ...target, phase: 'carried' })
-    const folderRect = folderEls.current[folder]?.getBoundingClientRect()
-    if (folderRect) gridRef.current?.splash(folderRect.left + folderRect.width / 2, folderRect.top + folderRect.height * 0.45, 2.8)
-    await wait(720)
+    await wait(780)
     if (!alive.current) return
 
     moveJev({ shape: 'open', say: 'filed!' })
@@ -148,15 +145,27 @@ export function Studio0Demo() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
+    if (pillOpen) {
+      recRef.current?.stop()
+      setListening(false)
+      setPillOpen(false)
+    }
     void file(text)
+  }
+
+  function closePill() {
+    recRef.current?.stop()
+    setListening(false)
+    setPillOpen(false)
   }
 
   function toggleMic() {
     if (!Speech) return
-    if (listening) {
-      recRef.current?.stop()
+    if (pillOpen || listening) {
+      closePill()
       return
     }
+    setPillOpen(true)
     try {
       const rec = new Speech()
       rec.lang = 'en-US'
@@ -166,7 +175,11 @@ export function Studio0Demo() {
         const results = Array.from(e.results)
         const said = results.map((r) => r[0]?.transcript ?? '').join(' ')
         setText(said)
-        if (results.length && results[results.length - 1].isFinal) void file(said)
+        if (results.length && results[results.length - 1].isFinal) {
+          setListening(false)
+          setPillOpen(false)
+          void file(said)
+        }
       }
       rec.onend = () => setListening(false)
       rec.onerror = () => setListening(false)
@@ -180,53 +193,40 @@ export function Studio0Demo() {
 
   return (
     <div className="s0" ref={rootRef} data-reduced={reduced || undefined} data-hidden={hidden || undefined}>
-      <div className="s0-grid-pin" aria-hidden="true">
-        <canvas className="s0-grid" ref={canvasRef} />
-      </div>
+      <canvas className="s0-grid" ref={canvasRef} aria-hidden="true" />
 
-      <VoicePill
-        text={text}
-        setText={setText}
-        onSubmit={onSubmit}
-        busy={busy}
-        listening={listening}
-        hasSpeech={!!Speech}
-        onToggleMic={toggleMic}
-        status={status}
-        reduced={reduced}
-      />
+      {pillOpen && (
+        <VoicePill
+          text={text}
+          setText={setText}
+          onSubmit={onSubmit}
+          busy={busy}
+          listening={listening}
+          onClose={closePill}
+          reduced={reduced}
+        />
+      )}
 
-      <div className="s0-board" ref={boardRef}>
-        <ul className="s0-folders">
-          {FOLDERS.map((name, i) => (
-            <Folder
-              key={name}
-              name={name}
-              index={i}
-              color={COLORS[name]}
-              notes={notes[name]}
-              pulse={pulses[name] ?? 0}
-              folderRef={(el) => {
-                folderEls.current[name] = el
-              }}
-            />
-          ))}
-        </ul>
+      <ul className="s0-folders">
+        {FOLDERS.map((name, i) => (
+          <Folder
+            key={name}
+            name={name}
+            index={i}
+            color={COLORS[name]}
+            notes={notes[name]}
+            pulse={pulses[name] ?? 0}
+            folderRef={(el) => {
+              folderEls.current[name] = el
+            }}
+          />
+        ))}
+      </ul>
 
-        <div className="s0-desk" ref={deskRef}>
-          <p role="status" aria-live="polite">
-            {status}
-          </p>
-        </div>
-
-        <div className="s0-crew" aria-hidden="true">
-          {card && (
-            <div className={`s0-card ${card.phase}`} style={{ left: `${card.x * 100}%`, top: `${card.y * 100}%` }}>
-              {card.text}
-            </div>
-          )}
-          <Cursor role="jev" state={jev} />
-        </div>
+      <div className="s0-desk" ref={deskRef}>
+        <p role="status" aria-live="polite">
+          {status}
+        </p>
       </div>
 
       <div className="s0-chips">
@@ -237,7 +237,51 @@ export function Studio0Demo() {
         ))}
       </div>
 
-      <InstrumentsGallery />
+      <form className="s0-form" onSubmit={onSubmit}>
+        <input
+          aria-label="Note"
+          placeholder="type a note, e.g. essay due monday"
+          value={text}
+          maxLength={80}
+          autoComplete="off"
+          onChange={(e) => setText(e.target.value)}
+        />
+        {Speech && (
+          <>
+            <span id="s0-mic-note" className="s0-sr-only">
+              Voice uses your browser's speech service
+            </span>
+            <button
+              type="button"
+              className={`s0-key s0-mic${pillOpen ? ' is-live' : ''}`}
+              aria-label={pillOpen ? 'Stop voice input' : 'Speak a note (voice)'}
+              aria-describedby="s0-mic-note"
+              title="Voice uses your browser's speech service"
+              aria-pressed={pillOpen}
+              disabled={busy}
+              onClick={toggleMic}
+            >
+              <i className="s0-mic-led" aria-hidden="true" />
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" />
+              </svg>
+            </button>
+          </>
+        )}
+        <button type="submit" className="s0-key s0-sort" disabled={busy || !text.trim()}>
+          SORT
+        </button>
+      </form>
+
+      <div className="s0-crew" aria-hidden="true">
+        {card && (
+          <div className={`s0-card ${card.phase}`} style={{ left: `${card.x * 100}%`, top: `${card.y * 100}%` }}>
+            {card.text}
+          </div>
+        )}
+        <Cursor role="jev" state={jev} />
+      </div>
     </div>
   )
 }

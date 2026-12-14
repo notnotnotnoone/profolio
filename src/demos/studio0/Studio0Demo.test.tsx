@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { ObjectTypesList, STUDIO0_OBJECT_TYPES } from './ObjectTypesList'
 import { Studio0Demo } from './Studio0Demo'
 import { EXAMPLES } from './sortClient'
 
@@ -22,7 +23,7 @@ describe('Studio0Demo', () => {
     vi.useRealTimers()
   })
 
-  it('shows the four folders, a note box, the example chips, single JEV cursor, and all 11 task instruments', () => {
+  it('shows the OG four folders, a note box, the example chips, single JEV cursor, and no embedded widget gallery', () => {
     const { container } = render(<Studio0Demo />)
     for (const name of ['MATH', 'SCIENCE', 'ENGLISH', 'CAS']) {
       expect(screen.getByRole('listitem', { name: new RegExp(`^${name},`) })).toBeInTheDocument()
@@ -31,8 +32,15 @@ describe('Studio0Demo', () => {
     for (const ex of EXAMPLES) expect(screen.getByRole('button', { name: ex })).toBeInTheDocument()
     expect(container.querySelectorAll('.s0-cur')).toHaveLength(1)
     expect(container.querySelector('.s0-cur')).toHaveAttribute('data-r', 'jev')
+    expect(container.querySelector('.s0-lab')).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /dynamic island voice pill/i })).not.toBeInTheDocument()
+  })
+
+  it('lists all 11 coded object types in ObjectTypesList', () => {
+    const { container } = render(<ObjectTypesList />)
+    expect(STUDIO0_OBJECT_TYPES).toHaveLength(11)
     for (const kind of ['run', 'countdown', 'habit', 'steps', 'drill', 'bring', 'focus', 'quest', 'waiting', 'ping', 'cas']) {
-      expect(container.querySelector(`.tp-row[data-kind="${kind}"]`)).toBeInTheDocument()
+      expect(container.querySelector(`.s0-obj-item[data-kind="${kind}"]`)).toBeInTheDocument()
     }
   })
 
@@ -41,18 +49,24 @@ describe('Studio0Demo', () => {
     expect(screen.queryByRole('button', { name: /voice/i })).not.toBeInTheDocument()
   })
 
-  it('shows the mic when speech recognition exists', () => {
-    stubSpeech(class {})
+  it('shows the mic when speech recognition exists and expands the Voice Pill only when pressed', () => {
+    stubSpeech(
+      class {
+        start() {}
+        stop() {}
+      },
+    )
     render(<Studio0Demo />)
-    expect(screen.getByRole('button', { name: /voice/i })).toBeInTheDocument()
-  })
-
-  it('says the mic uses the browser speech service, as a tooltip and a description', () => {
-    stubSpeech(class {})
-    render(<Studio0Demo />)
+    expect(screen.queryByRole('dialog', { name: /dynamic island voice pill/i })).not.toBeInTheDocument()
     const mic = screen.getByRole('button', { name: /voice/i })
     expect(mic).toHaveAttribute('title', "Voice uses your browser's speech service")
     expect(mic).toHaveAccessibleDescription("Voice uses your browser's speech service")
+
+    fireEvent.click(mic)
+    expect(screen.getByRole('dialog', { name: /dynamic island voice pill/i })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /stop and collapse voice pill/i }))
+    expect(screen.queryByRole('dialog', { name: /dynamic island voice pill/i })).not.toBeInTheDocument()
   })
 
   it('files a note locally when the API says 429, with no error text anywhere', async () => {

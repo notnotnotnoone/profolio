@@ -51,8 +51,13 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 
 .panel-body { flex: 1; min-height: 0; display: flex; }
 .panel-pitch {
-  flex: 0 0 38%; min-width: 0; overflow: auto;
-  padding: var(--pad); border-right: 1px solid var(--border);
+  flex: 0 0 38%; min-width: 0; position: relative; isolation: isolate; overflow: hidden;
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+}
+.panel-pitch-inner {
+  position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto;
+  padding: var(--pad);
   display: flex; flex-direction: column; gap: 14px;
 }
 .panel-hook { margin: 0; font: 800 clamp(1.3rem, 2vw, 1.9rem)/1.15 var(--font-display); }
@@ -89,23 +94,63 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 [data-theme-id='studio0'] .panel-brand h2 { font-family: var(--font-display); font-weight: 900; }
 [data-theme-id='studio0'] .link-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b9ccd8; }
 
+[data-theme-id='studio0'] .s0-pitch-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+}
+[data-theme-id='studio0'] .s0-pitch-copy,
+[data-theme-id='studio0'] .s0-obj-card,
+[data-theme-id='studio0'] .panel-spec {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(247, 251, 253, 0.7);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 22px -12px rgba(18, 38, 58, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+[data-theme-id='studio0'] .s0-pitch-copy {
+  display: flex; flex-direction: column; gap: 10px;
+}
+[data-theme-id='studio0'] .panel-text { color: #21384c; }
+
+.s0-obj-head {
+  margin: 0 0 8px;
+  font: 900 0.72rem/1.2 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.s0-obj-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px;
+}
+@media (max-width: 1120px) {
+  .s0-obj-list { grid-template-columns: 1fr; }
+}
+.s0-obj-item {
+  display: flex; align-items: baseline; gap: 6px; min-width: 0;
+  font-size: 0.74rem; line-height: 1.3;
+}
+.s0-obj-pip {
+  width: 7px; height: 7px; border-radius: 2px; flex: none; align-self: center;
+}
+.s0-obj-kind {
+  font: 700 0.72rem/1 var(--font-mono); color: var(--fg); flex: none;
+}
+.s0-obj-role {
+  color: #365066;
+}
+
 [data-theme-id='completionist'] .panel-frame {
   margin: 6px; height: calc(100% - 12px);
   background: #006b3f; border-radius: var(--radius); padding: 6px;
-  outline: 3px solid #ffffff; outline-offset: -9px;
+  outline: 3px solid #f4f1e8; outline-offset: -9px;
 }
 [data-theme-id='completionist'] .panel-main,
 [data-theme-id='completionist'] .panel-spine {
   background: var(--bg);
 }
 [data-theme-id='completionist'] .panel-brand h2 { font-weight: 800; }
-[data-theme-id='completionist'] .link-btn--primary {
-  background: #006b3f; border-color: #006b3f; color: #ffffff;
-}
-[data-theme-id='completionist'].panel--closed {
-  color: #f4f1e8;
-  --accent: #ff9f1c;
-}
 
 /* closed strip */
 /* Transparent so the WebGL layer shows through; Strip paints its own fallback gradient when GL is off. */

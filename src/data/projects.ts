@@ -35,7 +35,7 @@ export const FLAGSHIPS: [Project, Project, Project] = [
     id: 'flexrouter',
     name: 'flexrouter',
     shipped: '2026-05',
-    primary: { label: 'Live ↗', href: 'https://notnotnotnoone.github.io/' },
+    primary: { label: 'Live ↗', href: 'https://notnotnotnoone.github.io/flexrouter/' },
     repo: repo('flexrouter'),
     // near-black, emerald, cyan, violet, coral
     palette: ['#0B0F14', '#10B981', '#22D3EE', '#8B5CF6', '#FF6B5B'],

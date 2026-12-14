@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { CompletionistDemo } from './CompletionistDemo'
 
@@ -50,5 +50,45 @@ describe('CompletionistDemo', () => {
     type(box, 'th')
     fireEvent.keyDown(box, { key: 'Escape' })
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('the list stays closed after a Tab accept moves the caret, until the next keystroke', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame'] })
+    render(<CompletionistDemo />)
+    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+    type(box, 'hello th')
+    fireEvent.keyDown(box, { key: 'Tab' })
+    vi.runAllTimers() // the accept puts the caret after "the" on the next frame, which fires select
+    fireEvent.select(box)
+    expect(box.value).toBe('hello the')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    type(box, 'hello the w')
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  describe('hint', () => {
+    afterEach(() => {
+      // @ts-expect-error restore jsdom default (no matchMedia)
+      delete window.matchMedia
+    })
+    const pointer = (coarse: boolean) => {
+      window.matchMedia = ((q: string) =>
+        ({ matches: q === '(pointer: coarse)' && coarse, media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList) as typeof window.matchMedia
+    }
+
+    it('names Tab and Enter with a fine pointer', () => {
+      pointer(false)
+      const { container } = render(<CompletionistDemo />)
+      expect(container.querySelector('.cdemo__hint')).toHaveTextContent('Tab accepts, Enter never does.')
+    })
+
+    it('says to tap a suggestion with a coarse pointer (phones)', () => {
+      pointer(true)
+      const { container } = render(<CompletionistDemo />)
+      const hint = container.querySelector('.cdemo__hint')
+      expect(hint).toHaveTextContent('tap a suggestion')
+      expect(hint).not.toHaveTextContent('Tab')
+    })
   })
 })

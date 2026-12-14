@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, KeyboardEvent, SyntheticEvent } from 'react'
 import { suggest, type WordData } from './rank'
 import raw from './words.json'
@@ -39,7 +39,23 @@ function caretOffset(box: HTMLTextAreaElement, pos: number): { left: number; top
   return { left, top }
 }
 
+const COARSE = '(pointer: coarse)'
+
+/** Touch-first device (phones): there is no Tab key to press, so the hint says to tap instead. */
+function useCoarsePointer(): boolean {
+  const [coarse, setCoarse] = useState(() => window.matchMedia?.(COARSE).matches ?? false)
+  useEffect(() => {
+    const mq = window.matchMedia?.(COARSE)
+    if (!mq) return
+    const on = () => setCoarse(mq.matches)
+    mq.addEventListener?.('change', on)
+    return () => mq.removeEventListener?.('change', on)
+  }, [])
+  return coarse
+}
+
 export function CompletionistDemo() {
+  const coarse = useCoarsePointer()
   const boxRef = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState('')
   const [caret, setCaret] = useState<Caret | null>(null)
@@ -79,7 +95,9 @@ export function CompletionistDemo() {
     const pos = caret.start + words[index].length
     setText(next)
     setCaret(null)
-    setDismissed(false)
+    // stays closed until the next keystroke: moving the caret after the accepted word fires select,
+    // which would otherwise reopen the list on the word just accepted
+    setDismissed(true)
     requestAnimationFrame(() => {
       box.focus()
       box.setSelectionRange(pos, pos)
@@ -105,7 +123,13 @@ export function CompletionistDemo() {
 
   return (
     <div className="cdemo">
-      <p className="cdemo__hint">Type a word, e.g. <code>th</code>. <kbd>Tab</kbd> accepts, <kbd>Enter</kbd> never does.</p>
+      <p className="cdemo__hint">
+        {coarse ? (
+          <>Type a word, e.g. <code>th</code>, then tap a suggestion.</>
+        ) : (
+          <>Type a word, e.g. <code>th</code>. <kbd>Tab</kbd> accepts, <kbd>Enter</kbd> never does.</>
+        )}
+      </p>
       <div className="cdemo__page">
         <textarea
           ref={boxRef}
@@ -138,7 +162,7 @@ export function CompletionistDemo() {
                     <b>{word.slice(0, caret?.word.length)}</b>
                     {word.slice(caret?.word.length)}
                   </span>
-                  <span className="glass__key">{i === selected ? <kbd className="glass__tab">Tab</kbd> : null}</span>
+                  <span className="glass__key">{i === selected && !coarse ? <kbd className="glass__tab">Tab</kbd> : null}</span>
                 </li>
               ))}
             </ul>

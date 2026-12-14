@@ -3,7 +3,7 @@
 // the client falls back to its own keyword sorter instead).
 //   POST { phrase, subjects: [NAME..] } -> 200 { folder, via: 'jev' } | 400 | 405 | 429 | 502
 // The key lives only in the OPENROUTER_API_KEY env var on Vercel. Never log it, never echo it.
-import { allow } from './rateLimit.js'
+import { allow } from './_lib/rateLimit.js'
 
 export const config = { maxDuration: 10 }
 
@@ -22,10 +22,23 @@ type Res = {
   status(code: number): { json(body: unknown): unknown }
 }
 
-const why = (e: unknown) => (e instanceof Error ? (e.name === 'AbortError' ? 'timeout' : e.message.split(' ')[0]) : 'unknown')
+const MAX_PHRASE = 400
+const MAX_SUBJECTS_IN = 12
 
-function cleanSubjects(list: unknown): string[] {
-  return (Array.isArray(list) ? list : [])
+/** a failure with a fixed, loggable code (never built from upstream text) */
+class JevError extends Error {
+  constructor(readonly code: string) {
+    super(code)
+    this.name = 'JevError'
+  }
+}
+/** what gets logged: a fixed code or the error's name, never any part of its message */
+const why = (e: unknown) =>
+  e instanceof JevError ? e.code : e instanceof Error ? (e.name === 'AbortError' ? 'timeout' : e.name) : 'unknown'
+
+function cleanSubjects(list: unknown[]): string[] {
+  return list
+    .slice(0, MAX_SUBJECTS_IN)
     .map((s) => String(s).toUpperCase().replace(/[^A-Z ]/g, '').trim().slice(0, 20))
     .filter(Boolean)
     .slice(0, MAX_SUBJECTS)
@@ -64,10 +77,10 @@ async function jev(key: string, phrase: string, subjects: string[]): Promise<str
       }),
       signal: ac.signal,
     })
-    if (!r.ok) throw new Error(`http_${r.status}`)
+    if (!r.ok) throw new JevError(`http_${r.status}`)
     const j = await r.json()
     const folder = String(j?.answers?.folder?.choice ?? '').toUpperCase().replace(/_/g, ' ')
-    if (!subjects.includes(folder)) throw new Error('bad_folder')
+    if (!subjects.includes(folder)) throw new JevError('bad_folder')
     return folder
   } finally {
     clearTimeout(timer)
@@ -87,16 +100,23 @@ export default async function handler(req: Req, res: Res) {
     }
   }
   const { phrase, subjects: rawSubjects } = (body ?? {}) as { phrase?: unknown; subjects?: unknown }
-  if (typeof phrase !== 'string' || !phrase.trim()) return res.status(400).json({ error: 'phrase required' })
-  const subjects = cleanSubjects(rawSubjects)
-  if (subjects.length < 2) return res.status(400).json({ error: 'subjects required' })
+  // cheap shape and size checks first, before any per-item work
+  if (typeof phrase !== 'string') return res.status(400).json({ error: 'phrase required' })
+  if (phrase.length > MAX_PHRASE) return res.status(400).json({ error: 'phrase too long' })
+  if (!phrase.trim()) return res.status(400).json({ error: 'phrase required' })
+  if (!Array.isArray(rawSubjects) || rawSubjects.length > MAX_SUBJECTS_IN) return res.status(400).json({ error: 'bad subjects' })
 
   const key = process.env.OPENROUTER_API_KEY
   if (!key) return res.status(502).json({ error: 'brain offline' })
   if (!allow(clientIp(req), Date.now(), limits)) return res.status(429).json({ error: 'too many sorts' })
 
+  const subjects = cleanSubjects(rawSubjects)
+  if (subjects.length < 2) return res.status(400).json({ error: 'subjects required' })
+  // one line for the prompt: control characters and runs of whitespace collapse to a single space
+  const note = phrase.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200).replace(/"/g, "'")
+
   try {
-    const folder = await jev(key, phrase.trim().slice(0, 200).replace(/"/g, "'"), subjects)
+    const folder = await jev(key, note, subjects)
     return res.status(200).json({ folder, via: 'jev' })
   } catch (e) {
     console.warn('[sort] jev failed:', why(e))

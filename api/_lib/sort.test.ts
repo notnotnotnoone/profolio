@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { allow } from './rateLimit.js'
-import handler, { limits } from './sort.js'
+import handler, { limits } from '../sort.js'
 
 const SENTINEL = 'sk-or-test-SENTINEL-1234'
 const MIN = 60_000
@@ -97,12 +97,15 @@ describe('api/sort', () => {
 
   it('returns 502 when Jev fails, without leaking the key in the body or the log', async () => {
     process.env.OPENROUTER_API_KEY = SENTINEL
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error(`boom ${SENTINEL}`)))
+    // the secret is the FIRST word of the message: nothing from the message may reach the log
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error(`${SENTINEL} boom`)))
     const res = fakeRes()
     await handler(req(NOTE), res)
     expect(res.statusCode).toBe(502)
     expect(JSON.stringify(res.payload)).not.toContain(SENTINEL)
+    expect(console.warn).toHaveBeenCalledTimes(1)
     for (const call of vi.mocked(console.warn).mock.calls) expect(JSON.stringify(call)).not.toContain(SENTINEL)
+    expect(vi.mocked(console.warn).mock.calls[0]).toEqual(['[sort] jev failed:', 'Error'])
   })
 
   it('returns 502 when Jev picks a folder that is not on the list', async () => {
@@ -111,6 +114,42 @@ describe('api/sort', () => {
     const res = fakeRes()
     await handler(req(NOTE), res)
     expect(res.statusCode).toBe(502)
+    expect(vi.mocked(console.warn).mock.calls[0]).toEqual(['[sort] jev failed:', 'bad_folder'])
+  })
+
+  it('logs only an http_<status> code when OpenRouter answers with an error', async () => {
+    process.env.OPENROUTER_API_KEY = SENTINEL
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({ error: SENTINEL }) }))
+    const res = fakeRes()
+    await handler(req(NOTE), res)
+    expect(res.statusCode).toBe(502)
+    expect(vi.mocked(console.warn).mock.calls[0]).toEqual(['[sort] jev failed:', 'http_401'])
+  })
+
+  it('rejects oversized input with 400 before calling out or spending a rate-limit slot', async () => {
+    process.env.OPENROUTER_API_KEY = SENTINEL
+    const fetch = vi.fn().mockResolvedValue(jevSays('SCIENCE'))
+    vi.stubGlobal('fetch', fetch)
+    const long = fakeRes()
+    await handler(req({ phrase: 'a'.repeat(401), subjects: NOTE.subjects }), long)
+    expect(long.statusCode).toBe(400)
+    const many = fakeRes()
+    await handler(req({ phrase: 'lab', subjects: Array.from({ length: 13 }, (_, i) => `S${'X'.repeat(i)}`) }), many)
+    expect(many.statusCode).toBe(400)
+    const ok400 = fakeRes()
+    await handler(req({ phrase: 'a'.repeat(400), subjects: NOTE.subjects }), ok400)
+    expect(ok400.statusCode).toBe(200)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(limits.get('203.0.113.7')).toHaveLength(1)
+  })
+
+  it('collapses whitespace and control characters before the note goes into the prompt', async () => {
+    process.env.OPENROUTER_API_KEY = SENTINEL
+    const fetch = vi.fn().mockResolvedValue(jevSays('SCIENCE'))
+    vi.stubGlobal('fetch', fetch)
+    await handler(req({ phrase: '  finish\n\n the\tlab\u0000\u0007 report  ', subjects: NOTE.subjects }), fakeRes())
+    const sent = JSON.parse(fetch.mock.calls[0][1].body)
+    expect(sent.state).toContain('Note: "finish the lab report"')
   })
 
   it('returns 429 on the 9th sort from the same IP', async () => {

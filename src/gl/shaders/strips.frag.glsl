@@ -15,6 +15,10 @@ uniform int u_feelMode;       // 0 idle, 1 bog, 2 splash
 uniform float u_feelProgress; // bog depth 0..1
 uniform vec2 u_feelPos;       // cursor as 0..1 of the canvas, y down
 uniform float u_splashT;      // splash elapsed 0..1
+// Swirling edges (seams.ts): seam x (canvas CSS px), amplitude px, phase, cut (1) or not (0).
+// Amplitude 0 means a straight, settled edge and costs nothing.
+uniform vec4 u_edgeL;
+uniform vec4 u_edgeR;
 
 out vec4 outColor;
 
@@ -154,11 +158,29 @@ vec2 warp(vec2 p, vec2 c) {
   return p - dir * (front + 0.35 * trail) * amp + curl(p, u_time * 0.3) * 0.5 * front * fade;
 }
 
+// Mirrors seamWave() in seams.ts: three slow sines, long to short, -1..1.
+float seamWave(float y, float ph) {
+  return 0.6 * sin(y * 0.014 + ph) + 0.3 * sin(y * 0.0237 - 1.6 * ph + 1.3) + 0.1 * sin(y * 0.0551 + 2.7 * ph + 4.1);
+}
+
+// 1 where this strip owns the pixel, 0 where the neighbor does. A hard step, never a blend:
+// two strips evaluate the same edge with opposite tests, so each pixel belongs to exactly one.
+float ownership(vec2 c) {
+  float own = 1.0;
+  if (u_edgeL.w > 0.5) own *= step(u_edgeL.x + u_edgeL.y * seamWave(c.y, u_edgeL.z), c.x);
+  if (u_edgeR.w > 0.5) own *= 1.0 - step(u_edgeR.x + u_edgeR.y * seamWave(c.y, u_edgeR.z), c.x);
+  return own;
+}
+
 vec3 toSrgb(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
 
 void main() {
+  if (u_edgeL.y > 0.0 || u_edgeR.y > 0.0) {
+    vec2 c = vec2(gl_FragCoord.x / u_dpr, u_canvas.y - gl_FragCoord.y / u_dpr); // canvas CSS px, y down
+    if (ownership(c) < 0.5) discard;
+  }
   vec2 px = (gl_FragCoord.xy - u_origin) / u_dpr;
   vec2 local = vec2(px.x, u_size.y - px.y); // CSS px, y down from the strip's top
   vec2 stripTL = vec2(u_origin.x / u_dpr, u_canvas.y - u_origin.y / u_dpr - u_size.y); // strip top-left in canvas CSS px

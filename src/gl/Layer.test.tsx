@@ -97,11 +97,12 @@ describe('Layer with WebGL2', () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 900))
   })
 
-  it('mounts one click-through canvas and leaves the strips transparent', () => {
+  it('mounts one texture canvas plus a hidden seam overlay, and leaves the strips transparent', () => {
     const { container } = render(<Harness />)
-    const canvases = container.querySelectorAll('canvas')
+    const canvases = container.querySelectorAll('.gl-layer canvas')
     expect(canvases).toHaveLength(1)
     expect(canvases[0].closest('.gl-layer')).toHaveAttribute('aria-hidden', 'true')
+    expect(container.querySelector('canvas.gl-seams')).toHaveProperty('hidden', true)
     container.querySelectorAll<HTMLElement>('.strip').forEach((s) => {
       expect(s.getAttribute('style') ?? '').not.toContain('gradient')
     })
@@ -129,5 +130,79 @@ describe('Layer with WebGL2', () => {
     render(<Harness reducedMotion />)
     expect(rafSpy).not.toHaveBeenCalled()
     expect(fake.calls).toContain('drawArrays')
+  })
+})
+
+describe('Layer swirly edge', () => {
+  /** Left edges of the three deck columns; mutate between frames to slide the seams. */
+  let xs: [number, number, number]
+  let frame: FrameRequestCallback | null
+  const tick = (ms: number) => act(() => frame?.(ms))
+
+  function DeckHarness({ reducedMotion = false }: { reducedMotion?: boolean }) {
+    return (
+      <div className="deck-stage">
+        <Layer widths={[10, 80, 10]} feel={IDLE} paused={false} reducedMotion={reducedMotion} />
+        <div className="deck">
+          {IDX.map((i) => (
+            <div key={i} className="deck-col" data-testid={`col-${i}`} {...(i === 1 ? {} : { 'data-strip-index': i })} />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  beforeEach(() => {
+    xs = [0, 100, 900]
+    frame = null
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeGl().gl as unknown as RenderingContext)
+    rafSpy.mockImplementation((cb) => {
+      frame = cb
+      return 1
+    })
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const id = this.getAttribute('data-testid')
+      if (!id?.startsWith('col-')) return new DOMRect(0, 0, 1000, 900)
+      const i = Number(id.slice(4))
+      const right = i < 2 ? xs[i + 1] : 1000
+      return new DOMRect(xs[i], 0, right - xs[i], 900)
+    })
+  })
+
+  const overlay = (c: HTMLElement) => c.querySelector<HTMLCanvasElement>('canvas.gl-seams')!
+
+  it('keeps the seam overlay hidden, and the panel untouched, while nothing moves', () => {
+    const { container } = render(<DeckHarness />)
+    for (let f = 0; f < 10; f++) tick(f * 16)
+    expect(overlay(container).hidden).toBe(true)
+    expect(container.querySelector<HTMLElement>('[data-testid="col-1"]')!.getAttribute('style')).toBeNull()
+  })
+
+  it('paints the bite over the panel edge while a seam slides, then hides once settled', () => {
+    const { container } = render(<DeckHarness />)
+    tick(0)
+    for (let f = 1; f <= 10; f++) {
+      xs[1] += 30
+      tick(f * 16)
+    }
+    expect(overlay(container).hidden).toBe(false)
+    for (let f = 11; f <= 90; f++) tick(f * 16)
+    expect(overlay(container).hidden).toBe(true)
+  })
+
+  it('hides the overlay when the loop stops mid-swirl', () => {
+    const { container, rerender } = render(<DeckHarness />)
+    tick(0)
+    xs[1] += 60
+    tick(16)
+    expect(overlay(container).hidden).toBe(false)
+    rerender(<DeckHarness reducedMotion />)
+    expect(overlay(container).hidden).toBe(true)
+  })
+
+  it('never swirls under reduced motion', () => {
+    const { container } = render(<DeckHarness reducedMotion />)
+    expect(frame).toBeNull()
+    expect(overlay(container).hidden).toBe(true)
   })
 })

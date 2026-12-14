@@ -1,5 +1,7 @@
 export type Theme = {
   id: 'flexrouter' | 'studio0' | 'completionist'
+  /** the strip's procedural texture (spec §6.4), named in the panel footer */
+  texture: string
   vars: Record<`--${string}`, string>
   fontsHref?: string
 }
@@ -10,6 +12,7 @@ export const THEMES: Record<Theme['id'], Theme> = {
   // near-black, faint dot grid, sharp corners, mono with // labels, emerald + coral
   flexrouter: {
     id: 'flexrouter',
+    texture: 'number grid',
     fontsHref: gf('family=Geist:wght@400;600&family=Geist+Mono:wght@400;500;600'),
     vars: {
       '--bg': '#0b0f14',
@@ -32,6 +35,7 @@ export const THEMES: Record<Theme['id'], Theme> = {
   // sunlit white, pixel grid turned way down, chunky frosted cards, keycap buttons, dot-matrix display
   studio0: {
     id: 'studio0',
+    texture: 'pixel dither',
     fontsHref: gf('family=Doto:wght@700;900&family=Inter+Tight:wght@500;700&family=JetBrains+Mono:wght@400;700'),
     vars: {
       '--bg': '#f7fbfd',
@@ -55,6 +59,7 @@ export const THEMES: Record<Theme['id'], Theme> = {
   // dark asphalt, highway-green sign frame with white inner border and rivets, amber accents, road-sign sans
   completionist: {
     id: 'completionist',
+    texture: 'contour lines',
     fontsHref: gf('family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600'),
     vars: {
       '--bg': '#1c1e21',

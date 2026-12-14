@@ -77,8 +77,8 @@ export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, spec
             </div>
           </div>
           <footer className="panel-footer">
-            <span>{`${theme.id} · ${project.shipped}`}</span>
-            <span>← / →</span>
+            <span>{`${theme.id} · ${theme.texture}`}</span>
+            <span className="panel-footer-keys">← / →</span>
           </footer>
         </div>
       </div>

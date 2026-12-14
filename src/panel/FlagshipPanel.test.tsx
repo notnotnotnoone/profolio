@@ -74,4 +74,15 @@ describe('FlagshipPanel', () => {
     expect(screen.getByRole('link', { name: 'Download ↗' })).toBeInTheDocument()
     quiet.mockRestore()
   })
+
+  it.each([
+    [0, 'flexrouter · number grid'],
+    [1, 'studio0 · pixel dither'],
+    [2, 'completionist · contour lines'],
+  ] as const)('panel %i footer reads theme · texture (spec §6.5)', (i, text) => {
+    const { container } = render(panel(i, true))
+    const footer = container.querySelector('.panel-footer') as HTMLElement
+    expect(within(footer).getByText(text)).toBeInTheDocument()
+    expect(within(footer).getByText('← / →')).toHaveClass('panel-footer-keys')
+  })
 })

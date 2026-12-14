@@ -1,16 +1,17 @@
 import { Mark, type LogoProps } from './Mark'
 
-// One node fanning out to three upstreams: the branching-node mark.
+// The branching node, no tile: one router fanning out to three upstreams. The coral one is drawn as an
+// empty ring, a provider that has gone down, because routing around that is the whole point.
 export const Flexrouter = ({ size }: LogoProps) => (
   <Mark id="flexrouter" size={size}>
     {([bg, em, cy, vi, co]) => (
       <>
-        <rect width="48" height="48" rx="9" fill={bg} />
-        <path d="M11 24h8c5 0 5-11 11-11h4M19 24h15M19 24c5 0 5 11 11 11h4" stroke={em} strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="11" cy="24" r="4.2" fill={em} />
-        <circle cx="37" cy="13" r="3" fill={cy} />
-        <circle cx="37" cy="24" r="3" fill={vi} />
-        <circle cx="37" cy="35" r="3" fill={co} />
+        <path d="M11 24c8 0 8-13 16-13h5M11 24h21M11 24c8 0 8 13 16 13h5" stroke={em} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="10" cy="24" r="6" fill={em} />
+        <circle cx="10" cy="24" r="2.2" fill={bg} />
+        <circle cx="38" cy="11" r="4.2" fill={cy} />
+        <circle cx="38" cy="24" r="4.2" fill={vi} />
+        <circle cx="38" cy="37" r="3.2" stroke={co} strokeWidth="2" />
       </>
     )}
   </Mark>

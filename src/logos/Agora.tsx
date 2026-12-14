@@ -1,20 +1,23 @@
 import { Mark, type LogoProps } from './Mark'
 
-// Three columns under a pediment, each topped by a vote dot. Warm paper, ink-blue and wine.
+const COLS = [9.5, 18, 26.5, 35]
+
+// The temple front, no tile: a pediment with a gold vote at its centre, four columns, a stepped base.
 export const Agora = ({ size }: LogoProps) => (
   <Mark id="agora" size={size}>
-    {([paper, wine, ink, gold, sage]) => (
+    {([, wine, ink, gold]) => (
       <>
-        <rect width="48" height="48" rx="3" fill={paper} />
-        <path d="M6 18 24 7l18 11Z" fill={ink} />
-        <rect x="6" y="18" width="36" height="3" fill={ink} />
-        <rect x="10" y="23" width="5" height="16" fill={wine} />
-        <rect x="21.5" y="23" width="5" height="16" fill={wine} />
-        <rect x="33" y="23" width="5" height="16" fill={wine} />
-        <rect x="6" y="40" width="36" height="3" fill={ink} />
-        <circle cx="24" cy="13.5" r="2.3" fill={gold} />
-        <circle cx="17" cy="15.5" r="1.4" fill={sage} />
-        <circle cx="31" cy="15.5" r="1.4" fill={sage} />
+        <path d="M3.5 16 24 4.5 44.5 16Z" fill={ink} />
+        <circle cx="24" cy="11.8" r="2.6" fill={gold} />
+        <rect x="5" y="17.5" width="38" height="4" rx="0.6" fill={ink} />
+        {COLS.map((x) => (
+          <g key={x}>
+            <rect x={x - 1} y="22.5" width="5.5" height="2" fill={wine} />
+            <rect x={x} y="24" width="3.5" height="13" fill={wine} />
+          </g>
+        ))}
+        <rect x="5" y="37.5" width="38" height="3" fill={ink} />
+        <rect x="2.5" y="41" width="43" height="3" fill={ink} />
       </>
     )}
   </Mark>

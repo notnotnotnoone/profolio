@@ -1,17 +1,21 @@
 import { Mark, type LogoProps } from './Mark'
 
-// Highway guide sign over a road that bends away: the roadmap as a route.
+// An overhead guide sign on two posts, no tile: a route arrow bending off to the next exit, the
+// stops along it in yellow, and a yellow exit tab on the corner.
 export const RoadmapGen = ({ size }: LogoProps) => (
   <Mark id="roadmap-gen" size={size}>
-    {([slate, green, yellow, white, blue]) => (
+    {([slate, green, yellow, white]) => (
       <>
-        <rect width="48" height="48" rx="5" fill={slate} />
-        <rect x="9" y="6" width="30" height="13" rx="2" fill={green} stroke={white} strokeWidth="1.2" />
-        <path d="M14 12.500h14m-4-3.5 4 3.5-4 3.5" stroke={white} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M17 44 22 24h4l6 20Z" fill="#374151" />
-        <path d="M24 42 24 38m0-4 0-4m.5-3v-2" stroke={yellow} strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="38" cy="33" r="2.6" fill={blue} />
-        <circle cx="10" cy="29" r="2.6" fill={yellow} />
+        <rect x="12" y="28" width="3" height="17" rx="1" fill={slate} />
+        <rect x="33" y="28" width="3" height="17" rx="1" fill={slate} />
+        <rect x="27" y="3" width="15" height="7" rx="1.5" fill={yellow} />
+        <rect x="3" y="8" width="42" height="22" rx="3" fill={green} />
+        <rect x="5" y="10" width="38" height="18" rx="1.8" stroke={white} strokeWidth="1.3" />
+        <path d="M10 23.5h12q5 0 8-4l3-4" stroke={white} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M29.5 14.2l5-1.7.3 5.2Z" fill={white} stroke={white} strokeWidth="1" strokeLinejoin="round" />
+        <circle cx="12" cy="23.5" r="1.8" fill={yellow} />
+        <circle cx="20" cy="23.5" r="1.8" fill={yellow} />
+        <path d="M30 6.5h8" stroke={slate} strokeWidth="1.4" strokeLinecap="round" />
       </>
     )}
   </Mark>

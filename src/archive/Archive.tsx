@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { ARCHIVE, type LinkSlot, type Project } from '../data/projects'
+import { ARCHIVE, type ArchiveProject, type LinkSlot } from '../data/projects'
 import { LOGOS } from '../logos'
 import './archive.css'
 
@@ -20,7 +20,7 @@ function Slot({ slot }: { slot: LinkSlot }) {
   )
 }
 
-function Card({ project }: { project: Project }) {
+function Card({ project }: { project: ArchiveProject }) {
   const Logo = LOGOS[project.id]
   const rail = { '--rail': `linear-gradient(90deg, ${project.palette.join(', ')})` } as CSSProperties
   return (

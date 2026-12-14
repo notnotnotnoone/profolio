@@ -103,7 +103,7 @@ export function FlexrouterDemo() {
           </p>
         </div>
         <div className="fx-counter" aria-live="polite">
-          <span className="fx-counter-n" data-testid="failovers">
+          <span className="fx-counter-n">
             {failovers}
           </span>
           <span className="fx-label">failovers</span>

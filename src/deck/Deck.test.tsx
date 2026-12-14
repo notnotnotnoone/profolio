@@ -4,6 +4,9 @@ import { useReducer } from 'react'
 import { Deck } from './Deck'
 import { columnWidths, deckReducer, type DeckState } from './deckState'
 
+/** Deck columns in order (the open one has no role, so they are found by class). */
+const col = (i: number) => document.querySelectorAll<HTMLElement>('.deck-col')[i]
+
 const state: DeckState = { phase: 'open', open: 1 }
 const renderPanel = (i: number, isOpen: boolean) => <span>{`panel-${i}-${isOpen ? 'open' : 'closed'}`}</span>
 
@@ -12,8 +15,7 @@ describe('Deck', () => {
     render(<Deck state={state} dispatch={() => {}} renderPanel={renderPanel} />)
     const widths = columnWidths(state)
     ;[0, 1, 2].forEach((i) => {
-      const col = screen.getByTestId(`deck-col-${i}`)
-      expect(col.style.flexBasis).toBe(`${widths[i]}%`)
+      expect(col(i).style.flexBasis).toBe(`${widths[i]}%`)
     })
     expect(screen.getByText('panel-1-open')).toBeInTheDocument()
     expect(screen.getByText('panel-0-closed')).toBeInTheDocument()
@@ -22,22 +24,22 @@ describe('Deck', () => {
   it('clicking a closed column dispatches OPEN with its index', () => {
     const dispatch = vi.fn()
     render(<Deck state={state} dispatch={dispatch} renderPanel={renderPanel} />)
-    fireEvent.click(screen.getByTestId('deck-col-2'))
+    fireEvent.click(screen.getByRole('button', { name: 'panel-2-closed' }))
     expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN', index: 2 })
   })
 
   it('clicking the open column does not dispatch', () => {
     const dispatch = vi.fn()
     render(<Deck state={state} dispatch={dispatch} renderPanel={renderPanel} />)
-    fireEvent.click(screen.getByTestId('deck-col-1'))
+    fireEvent.click(col(1))
     expect(dispatch).not.toHaveBeenCalled()
   })
 
   it('only closed columns carry data-strip-index (input targets)', () => {
     render(<Deck state={state} dispatch={() => {}} renderPanel={renderPanel} />)
-    expect(screen.getByTestId('deck-col-0')).toHaveAttribute('data-strip-index', '0')
-    expect(screen.getByTestId('deck-col-1')).not.toHaveAttribute('data-strip-index')
-    expect(screen.getByTestId('deck-col-2')).toHaveAttribute('data-strip-index', '2')
+    expect(col(0)).toHaveAttribute('data-strip-index', '0')
+    expect(col(1)).not.toHaveAttribute('data-strip-index')
+    expect(col(2)).toHaveAttribute('data-strip-index', '2')
   })
 
   it('opening a strip with Enter or Space moves focus to the opened panel heading', () => {

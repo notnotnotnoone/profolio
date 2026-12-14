@@ -89,7 +89,9 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
     }
   }, [])
 
-  const widthsKey = widths.join()
+  /** Set while the reduced-motion still frame is up: redraws it on demand. */
+  const redrawStill = useRef<(() => void) | null>(null)
+
   useEffect(() => {
     const host = hostRef.current
     if (!bundle || !host || paused) return
@@ -172,10 +174,12 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
       // A still frame, redrawn only when the layout moves.
       const still = () => draw(0, false)
       still()
+      redrawStill.current = still
       const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(still)
       ro?.observe(host)
       host.parentElement?.querySelectorAll('[data-strip-index]').forEach((el) => ro?.observe(el))
       return () => {
+        redrawStill.current = null
         ro?.disconnect()
         reset()
       }
@@ -195,8 +199,13 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
       cancelAnimationFrame(raf)
       reset()
     }
-    // widthsKey: in reduced motion the still frame must follow panel switches.
-  }, [bundle, paused, reducedMotion, reducedMotion ? widthsKey : ''])
+  }, [bundle, paused, reducedMotion])
+
+  // Reduced motion has no loop, so the still frame must follow panel switches itself.
+  const widthsKey = widths.join()
+  useEffect(() => {
+    redrawStill.current?.()
+  }, [widthsKey])
 
   return (
     <>

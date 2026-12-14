@@ -13,13 +13,14 @@ const IDLE = { current: { strip: null, mode: 'idle', progress: 0, x: 0, y: 0 } a
 const IDX = [0, 1, 2] as const
 
 /** Mirrors App: Layer reports GL status, strips read it from context. */
-function Harness({ paused = false, reducedMotion = false }: { paused?: boolean; reducedMotion?: boolean }) {
+type Widths = [number, number, number]
+function Harness({ paused = false, reducedMotion = false, widths = [10, 80, 10] }: { paused?: boolean; reducedMotion?: boolean; widths?: Widths }) {
   const [available, setAvailable] = useState(false)
   const status = useMemo(() => ({ available }), [available])
   return (
     <GlStatusContext.Provider value={status}>
       <div className="deck-stage">
-        <Layer widths={[10, 80, 10]} feel={IDLE} paused={paused} reducedMotion={reducedMotion} onStatusChange={setAvailable} />
+        <Layer widths={widths} feel={IDLE} paused={paused} reducedMotion={reducedMotion} onStatusChange={setAvailable} />
         {IDX.map((i) => (
           <div key={i} data-strip-index={i}>
             <Strip project={FLAGSHIPS[i]} index={i} />
@@ -138,6 +139,17 @@ describe('Layer with WebGL2', () => {
     render(<Harness reducedMotion />)
     expect(rafSpy).not.toHaveBeenCalled()
     expect(fake.calls).toContain('drawArrays')
+  })
+
+  it('under reduced motion redraws the still frame when the panel widths change, and only then', () => {
+    const draws = () => fake.calls.filter((c) => c === 'drawArrays').length
+    const { rerender } = render(<Harness reducedMotion />)
+    const first = draws()
+    rerender(<Harness reducedMotion widths={[10, 80, 10]} />)
+    expect(draws()).toBe(first)
+    rerender(<Harness reducedMotion widths={[80, 10, 10]} />)
+    expect(draws()).toBeGreaterThan(first)
+    expect(rafSpy).not.toHaveBeenCalled()
   })
 })
 

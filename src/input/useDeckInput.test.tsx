@@ -5,6 +5,9 @@ import type { DeckAction, DeckState } from '../deck/deckState'
 import { useDeckInput, type StripFeel } from './useDeckInput'
 import { DWELL_MS, SPLASH_MS, WHEEL_IDLE_MS } from './constants'
 
+/** Deck columns in order (the open one has no role, so they are found by class). */
+const col = (i: number) => document.querySelectorAll<HTMLElement>('.deck-col')[i]
+
 const OPEN_1: DeckState = { phase: 'open', open: 1 }
 
 let lastFeel: { current: StripFeel } | null = null
@@ -28,9 +31,9 @@ function setup(state: DeckState = OPEN_1) {
   const dispatch = vi.fn()
   render(<Harness state={state} dispatch={dispatch} />)
   // Columns laid out at [10, 80, 10]% of a 1000px deck.
-  screen.getByTestId('deck-col-0').getBoundingClientRect = () => rect(0, 100)
-  screen.getByTestId('deck-col-1').getBoundingClientRect = () => rect(100, 900)
-  screen.getByTestId('deck-col-2').getBoundingClientRect = () => rect(900, 1000)
+  col(0).getBoundingClientRect = () => rect(0, 100)
+  col(1).getBoundingClientRect = () => rect(100, 900)
+  col(2).getBoundingClientRect = () => rect(900, 1000)
   return dispatch
 }
 

@@ -6,6 +6,9 @@ import { Deck } from './Deck'
 import { deckReducer, type DeckState } from './deckState'
 import { initialDeckState, replayBoot, useBoot } from './useBoot'
 
+/** Deck columns in order (the open one has no role, so they are found by class). */
+const col = (i: number) => document.querySelectorAll<HTMLElement>('.deck-col')[i]
+
 describe('shouldSkipBoot', () => {
   it('skips when either flag is set', () => {
     expect(shouldSkipBoot({ seenThisSession: true, reducedMotion: false })).toBe(true)
@@ -46,13 +49,13 @@ describe('useBoot with Deck', () => {
 
   it('reaches open [10,80,10] by the hard cap even if preload never resolves, ignoring resize', () => {
     render(<Harness preload={() => new Promise<void>(() => {})} />)
-    expect(screen.getByTestId('deck-col-0').closest('.deck')).toHaveAttribute('data-phase', 'boot')
+    expect(col(0).closest('.deck')).toHaveAttribute('data-phase', 'boot')
     act(() => {
       window.dispatchEvent(new Event('resize'))
       vi.advanceTimersByTime(BOOT_CAP_MS)
     })
-    expect(screen.getByTestId('deck-col-0').closest('.deck')).toHaveAttribute('data-phase', 'open')
-    expect([0, 1, 2].map((i) => parseFloat(screen.getByTestId(`deck-col-${i}`).style.flexBasis))).toEqual([10, 80, 10])
+    expect(col(0).closest('.deck')).toHaveAttribute('data-phase', 'open')
+    expect([0, 1, 2].map((i) => parseFloat(col(i).style.flexBasis))).toEqual([10, 80, 10])
     expect(sessionStorage.getItem('nnn.booted')).toBe('1')
   })
 

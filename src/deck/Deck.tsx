@@ -40,7 +40,6 @@ export function Deck({ state, dispatch, renderPanel }: Props) {
             ref={(el) => {
               cols.current[i] = el
             }}
-            data-testid={`deck-col-${i}`}
             className="deck-col"
             data-open={isOpen}
             style={phone ? undefined : { flexBasis: `${widths[i]}%` }}

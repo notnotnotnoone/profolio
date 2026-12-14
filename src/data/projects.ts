@@ -17,13 +17,15 @@ export type Palette = [string, string, string, string, string]
 export type Project = {
   id: ProjectId
   name: string
-  line: string
   /** YYYY-MM, the month of the repo's first commit */
   shipped: string
   primary: LinkSlot
   repo: LinkSlot
   palette: Palette
 }
+
+/** Archive cards carry a one-line description; flagships tell their story in the panel copy instead. */
+export type ArchiveProject = Project & { line: string }
 
 const NO_LIVE: LinkSlot = { label: 'no live site' }
 const repo = (name: string): LinkSlot => ({ label: 'Repo ↗', href: `https://github.com/notnotnotnoone/${name}` })
@@ -32,7 +34,6 @@ export const FLAGSHIPS: [Project, Project, Project] = [
   {
     id: 'flexrouter',
     name: 'flexrouter',
-    line: 'Stacks free-tier LLM APIs behind one OpenAI-compatible local endpoint, with failover, key rotation and spend caps.',
     shipped: '2026-05',
     primary: { label: 'Live ↗', href: 'https://notnotnotnoone.github.io/' },
     repo: repo('flexrouter'),
@@ -42,7 +43,6 @@ export const FLAGSHIPS: [Project, Project, Project] = [
   {
     id: 'studio0',
     name: 'STUDIO/0',
-    line: 'A pixel-grid studio for building and testing AI-assisted work.',
     shipped: '2026-12',
     primary: { label: 'Live ↗', href: 'https://studio0-gamma.vercel.app' },
     repo: repo('studio0'),
@@ -52,7 +52,6 @@ export const FLAGSHIPS: [Project, Project, Project] = [
   {
     id: 'completionist',
     name: 'Completionist',
-    line: 'Editor-style autocomplete for every Windows textbox: Tab to accept, Enter stays Enter.',
     shipped: '2026-09',
     primary: { label: 'Download ↗', href: 'https://github.com/notnotnotnoone/completionist/releases' },
     repo: repo('completionist'),
@@ -62,7 +61,7 @@ export const FLAGSHIPS: [Project, Project, Project] = [
 ]
 
 // Newest first (full first-commit date breaks same-month ties).
-export const ARCHIVE: Project[] = [
+export const ARCHIVE: ArchiveProject[] = [
   {
     id: 'clausbook',
     name: 'ClausBook',

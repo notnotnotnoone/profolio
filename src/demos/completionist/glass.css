@@ -1,20 +1,32 @@
 /* Dark frosted glass list at the caret. Proportions follow the Completionist glass spike
    (tip/glass-spike/glass.hlsl): rounded box, soft rim, subtle top highlight, dark tint, soft selection wash. */
-.cdemo { font-family: var(--sans); }
-.cdemo__hint { margin: 0 0 0.75rem; font-size: 0.85rem; color: var(--ink-soft); }
-.cdemo__hint kbd { font-family: var(--mono); font-size: 0.75rem; border: 1px solid var(--rule); padding: 0 0.3rem; }
-.cdemo__page { position: relative; }
+/* The demo fills the stage above the roadmap: hint line, then a page-like text box that takes the rest. */
+.cdemo { font-family: var(--font-body, var(--sans)); display: flex; flex-direction: column; min-height: 0; }
+/* Panel theme colours, so the hint reads on asphalt (the frame's --ink-soft is a light-page grey). */
+.cdemo__hint {
+  margin: 0 0 0.75rem; font-size: 0.85rem; line-height: 1.6; color: var(--muted, var(--ink-soft));
+}
+.cdemo__hint code, .cdemo__hint kbd {
+  font: 600 0.75rem/1 var(--font-mono, var(--mono)); color: var(--fg, var(--ink));
+  padding: 0.2rem 0.4rem; border-radius: 4px; white-space: nowrap;
+}
+.cdemo__hint code { background: rgb(255 255 255 / 0.08); }
+.cdemo__hint kbd { border: 1px solid rgb(255 255 255 / 0.3); border-bottom-width: 2px; }
+.cdemo__page { position: relative; flex: 1; min-height: 9rem; }
+/* resize: none also drops the native grip, whose first paint cost a ~150ms GPU shader compile. */
 .cdemo__box {
-  display: block; width: 100%; box-sizing: border-box; resize: vertical;
+  display: block; width: 100%; height: 100%; box-sizing: border-box; resize: none;
   padding: 1rem 1.1rem; font: 1.05rem/1.6 var(--sans); color: var(--ink);
   background: #fffdf8; border: 1px solid var(--rule); border-radius: 6px; outline: none;
 }
-.cdemo__box:focus-visible { border-color: var(--ink); }
+.cdemo__box::placeholder { color: #8d887c; }
+.cdemo__box:focus-visible { border-color: var(--accent, var(--ink)); box-shadow: 0 0 0 2px rgb(255 159 28 / 0.35); }
 
 .glass {
   position: absolute; z-index: 5; margin-top: 1.9rem; min-width: 15rem;
   padding: 0.5rem; border-radius: 14px;
-  background: linear-gradient(180deg, rgb(30 33 38 / 0.62), rgb(18 20 24 / 0.72));
+  /* Near-opaque and even top to bottom: every row reads the same over the paper and over the asphalt. */
+  background: rgb(26 28 32 / 0.92);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid rgb(255 255 255 / 0.16);

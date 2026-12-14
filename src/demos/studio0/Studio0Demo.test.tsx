@@ -42,6 +42,14 @@ describe('Studio0Demo', () => {
     expect(screen.getByRole('button', { name: /voice/i })).toBeInTheDocument()
   })
 
+  it('says the mic uses the browser speech service, as a tooltip and a description', () => {
+    stubSpeech(class {})
+    render(<Studio0Demo />)
+    const mic = screen.getByRole('button', { name: /voice/i })
+    expect(mic).toHaveAttribute('title', "Voice uses your browser's speech service")
+    expect(mic).toHaveAccessibleDescription("Voice uses your browser's speech service")
+  })
+
   it('files a note locally when the API says 429, with no error text anywhere', async () => {
     vi.useFakeTimers()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"error":"slow down"}', { status: 429 })))

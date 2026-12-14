@@ -226,19 +226,26 @@ export function Studio0Demo() {
           onChange={(e) => setText(e.target.value)}
         />
         {Speech && (
-          <button
-            type="button"
-            className="s0-key s0-mic"
-            aria-label={listening ? 'Stop voice input' : 'Speak a note (voice)'}
-            aria-pressed={listening}
-            disabled={busy}
-            onClick={toggleMic}
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <rect x="9" y="3" width="6" height="11" rx="3" />
-              <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" />
-            </svg>
-          </button>
+          <>
+            <span id="s0-mic-note" className="s0-sr-only">
+              Voice uses your browser's speech service
+            </span>
+            <button
+              type="button"
+              className="s0-key s0-mic"
+              aria-label={listening ? 'Stop voice input' : 'Speak a note (voice)'}
+              aria-describedby="s0-mic-note"
+              title="Voice uses your browser's speech service"
+              aria-pressed={listening}
+              disabled={busy}
+              onClick={toggleMic}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" />
+              </svg>
+            </button>
+          </>
         )}
         <button type="submit" className="s0-key s0-sort" disabled={busy || !text.trim()}>
           SORT

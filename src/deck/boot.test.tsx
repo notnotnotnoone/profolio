@@ -3,8 +3,8 @@ import { act, render, screen } from '@testing-library/react'
 import { useReducer } from 'react'
 import { BOOT_CAP_MS, BOOT_MIN_MS, bootDoneAt, shouldSkipBoot } from './boot'
 import { Deck } from './Deck'
-import { INITIAL, deckReducer } from './deckState'
-import { useBoot } from './useBoot'
+import { deckReducer, type DeckState } from './deckState'
+import { initialDeckState, replayBoot, useBoot } from './useBoot'
 
 describe('shouldSkipBoot', () => {
   it('skips when either flag is set', () => {
@@ -30,8 +30,9 @@ describe('bootDoneAt', () => {
   })
 })
 
-function Harness({ preload }: { preload: () => Promise<void> }) {
-  const [state, dispatch] = useReducer(deckReducer, INITIAL)
+function Harness({ preload, seen = [] }: { preload: () => Promise<void>; seen?: DeckState[] }) {
+  const [state, dispatch] = useReducer(deckReducer, undefined, initialDeckState)
+  seen.push(state)
   useBoot(dispatch, preload, state.phase)
   return <Deck state={state} dispatch={dispatch} renderPanel={(i) => <span>{`p${i}`}</span>} />
 }
@@ -55,9 +56,49 @@ describe('useBoot with Deck', () => {
     expect(sessionStorage.getItem('nnn.booted')).toBe('1')
   })
 
-  it('skips the opening when already seen this session', () => {
+  it('skips the opening when already seen this session: open on STUDIO/0 from the first render, still preloading', () => {
     sessionStorage.setItem('nnn.booted', '1')
-    render(<Harness preload={() => Promise.resolve()} />)
-    expect(screen.getByTestId('deck-col-0').closest('.deck')).toHaveAttribute('data-phase', 'open')
+    const preload = vi.fn(() => Promise.resolve())
+    const seen: DeckState[] = []
+    render(<Harness preload={preload} seen={seen} />)
+    expect(seen.length).toBeGreaterThan(0)
+    for (const s of seen) expect(s).toEqual({ phase: 'open', open: 1 })
+    expect(preload).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips the opening under reduced motion from the first render, still preloading', () => {
+    window.matchMedia = ((q: string) =>
+      ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList) as typeof window.matchMedia
+    const preload = vi.fn(() => Promise.resolve())
+    const seen: DeckState[] = []
+    render(<Harness preload={preload} seen={seen} />)
+    for (const s of seen) expect(s).toEqual({ phase: 'open', open: 1 })
+    expect(preload).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem('nnn.booted')).toBe('1')
+    // @ts-expect-error restore jsdom default (no matchMedia)
+    delete window.matchMedia
+  })
+
+  it('a first visit starts in the boot phase', () => {
+    expect(initialDeckState()).toEqual({ phase: 'boot', open: 1 })
+  })
+})
+
+describe('replayBoot', () => {
+  it('scrolls smoothly to the top first, then dispatches REPLAY', () => {
+    const order: string[] = []
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(((o: ScrollToOptions) => {
+      order.push(`scroll:${o.top}:${o.behavior}`)
+    }) as typeof window.scrollTo)
+    replayBoot((a) => order.push(a.type), false)
+    expect(order).toEqual(['scroll:0:smooth', 'REPLAY'])
+    scroll.mockRestore()
+  })
+
+  it('jumps without smoothing under reduced motion', () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    replayBoot(() => {}, true)
+    expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'auto' })
+    scroll.mockRestore()
   })
 })

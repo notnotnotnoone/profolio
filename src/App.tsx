@@ -2,8 +2,8 @@ import { useMemo, useReducer, useState } from 'react'
 import { TopBar } from './frame/TopBar'
 import { Footer } from './frame/Footer'
 import { Deck } from './deck/Deck'
-import { INITIAL, columnWidths, deckReducer } from './deck/deckState'
-import { useBoot } from './deck/useBoot'
+import { columnWidths, deckReducer } from './deck/deckState'
+import { initialDeckState, replayBoot, useBoot } from './deck/useBoot'
 import { FLAGSHIPS } from './data/projects'
 import { Archive } from './archive/Archive'
 import { FlagshipPanel } from './panel/FlagshipPanel'
@@ -16,7 +16,7 @@ import { GlStatusContext } from './gl/GlStatus'
 import { usePageHidden, useReducedMotion } from './gl/environment'
 
 export default function App() {
-  const [state, dispatch] = useReducer(deckReducer, INITIAL)
+  const [state, dispatch] = useReducer(deckReducer, undefined, initialDeckState)
   useBoot(dispatch, undefined, state.phase)
   const feel = useDeckInput(state, dispatch)
   const hidden = usePageHidden()
@@ -48,7 +48,7 @@ export default function App() {
         />
       </div>
       <Archive />
-      <Footer onReplay={() => dispatch({ type: 'REPLAY' })} />
+      <Footer onReplay={() => replayBoot(dispatch, reducedMotion)} />
     </GlStatusContext.Provider>
   )
 }

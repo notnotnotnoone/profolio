@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { BOOT_STORAGE_KEY, bootDoneAt, shouldSkipBoot } from './boot'
-import type { DeckAction } from './deckState'
+import { INITIAL, type DeckAction, type DeckState } from './deckState'
 import { warmUp } from '../gl/gl'
 
-/** Things the opening waits on. Tasks 8 and 11 push their own entries here. */
+/** Things the opening waits on (and that a skipped opening still warms up in the background). */
 export const PRELOADERS: Array<() => Promise<unknown>> = [
   () => document.fonts.ready,
   warmUp,
@@ -15,6 +15,8 @@ export function preloadAll(): Promise<void> {
 }
 
 const POLL_MS = 50
+
+const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 function readSeen(): boolean {
   try {
@@ -33,8 +35,25 @@ function markSeen() {
 }
 
 /**
- * Runs the opening whenever `phase` is 'boot'. The session-seen skip applies
- * only to the first run; a replay always plays (unless reduced motion).
+ * Lazy `useReducer` initializer: decides before the first render whether the opening plays.
+ * Seen this session or reduced motion means the deck starts open on STUDIO/0, with no 33/33/33 frame.
+ */
+export function initialDeckState(): DeckState {
+  return shouldSkipBoot({ seenThisSession: readSeen(), reducedMotion: prefersReducedMotion() })
+    ? { phase: 'open', open: INITIAL.open }
+    : INITIAL
+}
+
+/** Footer "Replay boot": back to the top first (no smoothing under reduced motion), then the opening. */
+export function replayBoot(dispatch: (a: DeckAction) => void, reducedMotion: boolean): void {
+  window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })
+  dispatch({ type: 'REPLAY' })
+}
+
+/**
+ * Runs the opening whenever `phase` is 'boot'. If the deck started open (the opening was skipped,
+ * see `initialDeckState`), it still preloads once in the background. A replay always plays,
+ * unless reduced motion.
  */
 export function useBoot(
   dispatch: (a: DeckAction) => void,
@@ -44,11 +63,16 @@ export function useBoot(
   const first = useRef(true)
 
   useEffect(() => {
-    if (phase !== 'boot') return
     const isFirst = first.current
     first.current = false
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-    if (shouldSkipBoot({ seenThisSession: isFirst && readSeen(), reducedMotion })) {
+    if (phase !== 'boot') {
+      if (isFirst) {
+        markSeen()
+        preload().catch(() => {})
+      }
+      return
+    }
+    if (prefersReducedMotion()) {
       markSeen()
       dispatch({ type: 'BOOT_DONE' })
       return

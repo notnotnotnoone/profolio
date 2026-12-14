@@ -14,29 +14,34 @@ const MAX_SUBJECTS = 6
 const JEV_TIMEOUT_MS = 1400
 
 /** per-IP sort timestamps for this instance (exported so tests can reset it) */
-export const limits = new Map<string, number[]>()
+/** @type {Map<string, number[]>} */
+export const limits = new Map()
 
-type Req = { method?: string; body?: unknown; headers?: Record<string, string | string[] | undefined> }
-type Res = {
-  setHeader(name: string, value: string): unknown
-  status(code: number): { json(body: unknown): unknown }
-}
+/** @typedef {{ method?: string, body?: unknown, headers?: Record<string, string | string[] | undefined> }} Req */
+/** @typedef {{ setHeader(name: string, value: string): unknown, status(code: number): { json(body: unknown): unknown } }} Res */
 
 const MAX_PHRASE = 400
 const MAX_SUBJECTS_IN = 12
 
 /** a failure with a fixed, loggable code (never built from upstream text) */
 class JevError extends Error {
-  constructor(readonly code: string) {
+  /** @param {string} code */
+  constructor(code) {
     super(code)
     this.name = 'JevError'
+    this.code = code
   }
 }
 /** what gets logged: a fixed code or the error's name, never any part of its message */
-const why = (e: unknown) =>
+/** @param {unknown} e */
+const why = (e) =>
   e instanceof JevError ? e.code : e instanceof Error ? (e.name === 'AbortError' ? 'timeout' : e.name) : 'unknown'
 
-function cleanSubjects(list: unknown[]): string[] {
+/**
+ * @param {unknown[]} list
+ * @returns {string[]}
+ */
+function cleanSubjects(list) {
   return list
     .slice(0, MAX_SUBJECTS_IN)
     .map((s) => String(s).toUpperCase().replace(/[^A-Z ]/g, '').trim().slice(0, 20))
@@ -44,8 +49,10 @@ function cleanSubjects(list: unknown[]): string[] {
     .slice(0, MAX_SUBJECTS)
 }
 
-function folderQuestion(subjects: string[]) {
-  const criteria: Record<string, string> = {}
+/** @param {string[]} subjects */
+function folderQuestion(subjects) {
+  /** @type {Record<string, string>} */
+  const criteria = {}
   for (const s of subjects) {
     criteria[s] =
       s === 'CAS'
@@ -55,7 +62,11 @@ function folderQuestion(subjects: string[]) {
   return { type: 'choice', instructions: 'Which folder does this note belong in?', criteria }
 }
 
-function clientIp(req: Req): string {
+/**
+ * @param {Req} req
+ * @returns {string}
+ */
+function clientIp(req) {
   const h = req.headers ?? {}
   const fwd = h['x-forwarded-for']
   const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim()
@@ -63,7 +74,13 @@ function clientIp(req: Req): string {
   return first || (Array.isArray(real) ? real[0] : real) || 'unknown'
 }
 
-async function jev(key: string, phrase: string, subjects: string[]): Promise<string> {
+/**
+ * @param {string} key
+ * @param {string} phrase
+ * @param {string[]} subjects
+ * @returns {Promise<string>}
+ */
+async function jev(key, phrase, subjects) {
   const ac = new AbortController()
   const timer = setTimeout(() => ac.abort(), JEV_TIMEOUT_MS)
   try {
@@ -87,7 +104,11 @@ async function jev(key: string, phrase: string, subjects: string[]): Promise<str
   }
 }
 
-export default async function handler(req: Req, res: Res) {
+/**
+ * @param {Req} req
+ * @param {Res} res
+ */
+export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' })
 
@@ -99,7 +120,7 @@ export default async function handler(req: Req, res: Res) {
       body = {}
     }
   }
-  const { phrase, subjects: rawSubjects } = (body ?? {}) as { phrase?: unknown; subjects?: unknown }
+  const { phrase, subjects: rawSubjects } = /** @type {{ phrase?: unknown, subjects?: unknown }} */ (body ?? {})
   // cheap shape and size checks first, before any per-item work
   if (typeof phrase !== 'string') return res.status(400).json({ error: 'phrase required' })
   if (phrase.length > MAX_PHRASE) return res.status(400).json({ error: 'phrase too long' })

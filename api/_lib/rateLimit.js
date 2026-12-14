@@ -4,7 +4,13 @@
 export const MAX = 8
 export const WINDOW_MS = 10 * 60_000
 
-export function allow(key: string, now: number, store: Map<string, number[]>): boolean {
+/**
+ * @param {string} key
+ * @param {number} now
+ * @param {Map<string, number[]>} store
+ * @returns {boolean}
+ */
+export function allow(key, now, store) {
   const recent = (store.get(key) ?? []).filter((t) => now - t < WINDOW_MS)
   if (recent.length >= MAX) {
     store.set(key, recent)

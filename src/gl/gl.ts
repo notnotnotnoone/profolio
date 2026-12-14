@@ -1,0 +1,108 @@
+import vertSrc from './shaders/quad.vert.glsl?raw'
+import fragSrc from './shaders/strips.frag.glsl?raw'
+import type { Rect } from './uniforms'
+
+const UNIFORMS = ['u_kind', 'u_pal', 'u_origin', 'u_size', 'u_dpr', 'u_time', 'u_feel'] as const
+type UniformName = (typeof UNIFORMS)[number]
+
+export type GlBundle = {
+  canvas: HTMLCanvasElement
+  gl: WebGL2RenderingContext
+  program: WebGLProgram
+  vao: WebGLVertexArrayObject
+  loc: Record<UniformName, WebGLUniformLocation | null>
+}
+
+/** One strip to draw: its rect (CSS px, relative to the canvas) and its uniforms. */
+export type StripDraw = {
+  kind: 0 | 1 | 2
+  rect: Rect
+  palette: Float32Array
+  /** [x, y, progress, mode]; x/y strip-local CSS px, mode 0 idle, 1 bog, 2 splash */
+  feel: [number, number, number, number]
+}
+
+let bundle: GlBundle | null = null
+
+function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
+  const s = gl.createShader(type)!
+  gl.shaderSource(s, src)
+  gl.compileShader(s)
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader compile failed')
+  return s
+}
+
+function create(): GlBundle | null {
+  const canvas = document.createElement('canvas')
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' })
+  if (!gl) return null
+  try {
+    const program = gl.createProgram()!
+    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertSrc))
+    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragSrc))
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'link failed')
+    const loc = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(program, n)])) as GlBundle['loc']
+    return { canvas, gl, program, vao: gl.createVertexArray()!, loc }
+  } catch (err) {
+    console.warn('[gl] strip textures off, using CSS gradients:', err)
+    return null
+  }
+}
+
+/** The shared context, created (and its program compiled) on first use. Null when WebGL2 is unavailable. */
+export function acquireGl(): GlBundle | null {
+  if (!bundle) bundle = create()
+  return bundle
+}
+
+/** Drop the shared context (it was lost, or a test is resetting). The next acquire starts fresh. */
+export function disposeGl(): void {
+  bundle = null
+}
+
+/** Boot preloader: compiles the programs before the deck opens. Resolves at once when GL is unavailable. */
+export function warmUp(): Promise<void> {
+  acquireGl()
+  return Promise.resolve()
+}
+
+/**
+ * Sizes the canvas to `cssW x cssH` at `dpr`, clears it to transparent and
+ * draws each strip into its own scissored viewport.
+ */
+export function drawStrips(b: GlBundle, cssW: number, cssH: number, dpr: number, time: number, strips: StripDraw[]): void {
+  const { canvas, gl, loc } = b
+  const W = Math.max(1, Math.round(cssW * dpr))
+  const H = Math.max(1, Math.round(cssH * dpr))
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W
+    canvas.height = H
+  }
+  gl.disable(gl.SCISSOR_TEST)
+  gl.viewport(0, 0, W, H)
+  gl.clearColor(0, 0, 0, 0)
+  gl.clear(gl.COLOR_BUFFER_BIT)
+  gl.useProgram(b.program)
+  gl.bindVertexArray(b.vao)
+  gl.enable(gl.SCISSOR_TEST)
+  gl.uniform1f(loc.u_dpr, dpr)
+  gl.uniform1f(loc.u_time, time)
+  for (const s of strips) {
+    const [x, y, w, h] = s.rect
+    // Snap to device pixels; GL's origin is bottom-left.
+    const x0 = Math.round(x * dpr)
+    const x1 = Math.round((x + w) * dpr)
+    const y0 = Math.round(H - (y + h) * dpr)
+    const y1 = Math.round(H - y * dpr)
+    if (x1 <= 0 || y1 <= 0 || x0 >= W || y0 >= H || x1 <= x0 || y1 <= y0) continue
+    gl.viewport(x0, y0, x1 - x0, y1 - y0)
+    gl.scissor(x0, y0, x1 - x0, y1 - y0)
+    gl.uniform1i(loc.u_kind, s.kind)
+    gl.uniform3fv(loc.u_pal, s.palette)
+    gl.uniform2f(loc.u_origin, x0, y0)
+    gl.uniform2f(loc.u_size, (x1 - x0) / dpr, (y1 - y0) / dpr)
+    gl.uniform4f(loc.u_feel, ...s.feel)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+}

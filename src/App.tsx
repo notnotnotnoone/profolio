@@ -1,8 +1,8 @@
-import { useReducer } from 'react'
+import { useMemo, useReducer, useState } from 'react'
 import { TopBar } from './frame/TopBar'
 import { Footer } from './frame/Footer'
 import { Deck } from './deck/Deck'
-import { INITIAL, deckReducer } from './deck/deckState'
+import { INITIAL, columnWidths, deckReducer } from './deck/deckState'
 import { useBoot } from './deck/useBoot'
 import { FLAGSHIPS } from './data/projects'
 import { Archive } from './archive/Archive'
@@ -10,27 +10,45 @@ import { FlagshipPanel } from './panel/FlagshipPanel'
 import { THEMES } from './panel/themes'
 import { COPY } from './panel/copy'
 import { STAGES, EXTRAS } from './demos/stages'
+import { useDeckInput } from './input/useDeckInput'
+import { Layer } from './gl/Layer'
+import { GlStatusContext } from './gl/GlStatus'
+import { usePageHidden, useReducedMotion } from './gl/environment'
 
 export default function App() {
   const [state, dispatch] = useReducer(deckReducer, INITIAL)
   useBoot(dispatch, undefined, state.phase)
+  const feel = useDeckInput(state, dispatch)
+  const hidden = usePageHidden()
+  const reducedMotion = useReducedMotion()
+  const [glAvailable, setGlAvailable] = useState(false)
+  const glStatus = useMemo(() => ({ available: glAvailable }), [glAvailable])
   return (
-    <>
+    <GlStatusContext.Provider value={glStatus}>
       <TopBar />
-      <Deck
-        state={state}
-        dispatch={dispatch}
-        renderPanel={(i, isOpen) => {
-          const p = FLAGSHIPS[i]
-          const id = p.id as keyof typeof THEMES
-          return (
-            <FlagshipPanel project={p} theme={THEMES[id]} index={i} isOpen={isOpen}
-              {...COPY[id]} stage={STAGES[id]} extra={EXTRAS[id]} />
-          )
-        }}
-      />
+      <div className="deck-stage">
+        <Layer
+          widths={columnWidths(state)}
+          feel={feel}
+          paused={hidden}
+          reducedMotion={reducedMotion}
+          onStatusChange={setGlAvailable}
+        />
+        <Deck
+          state={state}
+          dispatch={dispatch}
+          renderPanel={(i, isOpen) => {
+            const p = FLAGSHIPS[i]
+            const id = p.id as keyof typeof THEMES
+            return (
+              <FlagshipPanel project={p} theme={THEMES[id]} index={i} isOpen={isOpen}
+                {...COPY[id]} stage={STAGES[id]} extra={EXTRAS[id]} />
+            )
+          }}
+        />
+      </div>
       <Archive />
       <Footer onReplay={() => dispatch({ type: 'REPLAY' })} />
-    </>
+    </GlStatusContext.Provider>
   )
 }

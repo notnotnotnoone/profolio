@@ -8,7 +8,7 @@ import { disposeGl, warmUp } from './gl'
 import { GlStatusContext } from './GlStatus'
 import { Layer } from './Layer'
 
-const IDLE: StripFeel = { strip: null, mode: 'idle', progress: 0, x: 0, y: 0 }
+const IDLE = { current: { strip: null, mode: 'idle', progress: 0, x: 0, y: 0 } as StripFeel }
 const IDX = [0, 1, 2] as const
 
 /** Mirrors App: Layer reports GL status, strips read it from context. */

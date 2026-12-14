@@ -3,11 +3,11 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import { Deck } from '../deck/Deck'
 import type { DeckAction, DeckState } from '../deck/deckState'
 import { useDeckInput, type StripFeel } from './useDeckInput'
-import { DWELL_MS } from './constants'
+import { DWELL_MS, SPLASH_MS, WHEEL_IDLE_MS } from './constants'
 
 const OPEN_1: DeckState = { phase: 'open', open: 1 }
 
-let lastFeel: StripFeel | null = null
+let lastFeel: { current: StripFeel } | null = null
 
 function Harness({ state, dispatch }: { state: DeckState; dispatch: (a: DeckAction) => void }) {
   lastFeel = useDeckInput(state, dispatch)
@@ -85,9 +85,9 @@ describe('useDeckInput: cursor', () => {
     const dispatch = setup()
     driftIntoStrip2()
     advance(500)
-    expect(lastFeel).toMatchObject({ strip: 2, mode: 'bog' })
-    expect(lastFeel!.progress).toBeGreaterThan(0.4)
-    expect(lastFeel!.progress).toBeLessThan(1)
+    expect(lastFeel!.current).toMatchObject({ strip: 2, mode: 'bog' })
+    expect(lastFeel!.current.progress).toBeGreaterThan(0.4)
+    expect(lastFeel!.current.progress).toBeLessThan(1)
     expect(dispatch).not.toHaveBeenCalled()
     advance(520)
     expect(dispatch).toHaveBeenCalledTimes(1)
@@ -101,7 +101,7 @@ describe('useDeckInput: cursor', () => {
     move(850)
     advance(2000)
     expect(dispatch).not.toHaveBeenCalled()
-    expect(lastFeel).toMatchObject({ strip: null, mode: 'idle', progress: 0 })
+    expect(lastFeel!.current).toMatchObject({ strip: null, mode: 'idle', progress: 0 })
   })
 
   it('a fast fling that stops inside a strip opens it with a splash', () => {
@@ -112,7 +112,7 @@ describe('useDeckInput: cursor', () => {
     }
     advance(200)
     expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN', index: 2 })
-    expect(lastFeel).toMatchObject({ strip: 2, mode: 'splash' })
+    expect(lastFeel!.current).toMatchObject({ strip: 2, mode: 'splash' })
   })
 
   it('a fling that leaves the window dispatches nothing', () => {
@@ -149,7 +149,20 @@ describe('useDeckInput: trackpad', () => {
     const dispatch = setup()
     fireEvent.wheel(document.body, { deltaX: -110, deltaY: 0 })
     expect(dispatch).not.toHaveBeenCalled()
-    expect(lastFeel).toMatchObject({ strip: 0, mode: 'bog', progress: 0.5 })
+    expect(lastFeel!.current).toMatchObject({ strip: 0, mode: 'bog', progress: 0.5 })
+  })
+
+  it('a wheel break splash survives the wheel idle timer and ends on its own', () => {
+    setup()
+    for (let i = 0; i < 6; i++) {
+      fireEvent.wheel(document.body, { deltaX: 60, deltaY: 0 })
+      advance(16)
+    }
+    expect(lastFeel!.current).toMatchObject({ strip: 2, mode: 'splash' })
+    advance(WHEEL_IDLE_MS + 50) // the idle timer has fired, the splash is still playing
+    expect(lastFeel!.current).toMatchObject({ strip: 2, mode: 'splash' })
+    advance(SPLASH_MS)
+    expect(lastFeel!.current).toMatchObject({ strip: null, mode: 'idle' })
   })
 
   it('a wheel with deltaX inside [data-scroll-owner] dispatches nothing', () => {

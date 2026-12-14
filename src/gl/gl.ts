@@ -1,8 +1,8 @@
 import vertSrc from './shaders/quad.vert.glsl?raw'
 import fragSrc from './shaders/strips.frag.glsl?raw'
-import type { Rect } from './uniforms'
+import type { FeelUniforms, Rect } from './uniforms'
 
-const UNIFORMS = ['u_kind', 'u_pal', 'u_origin', 'u_size', 'u_dpr', 'u_time', 'u_feel'] as const
+const UNIFORMS = ['u_kind', 'u_pal', 'u_origin', 'u_size', 'u_dpr', 'u_time', 'u_canvas', 'u_feelStrip', 'u_feelMode', 'u_feelProgress', 'u_feelPos', 'u_splashT'] as const
 type UniformName = (typeof UNIFORMS)[number]
 
 export type GlBundle = {
@@ -18,8 +18,6 @@ export type StripDraw = {
   kind: 0 | 1 | 2
   rect: Rect
   palette: Float32Array
-  /** [x, y, progress, mode]; x/y strip-local CSS px, mode 0 idle, 1 bog, 2 splash */
-  feel: [number, number, number, number]
 }
 
 let bundle: GlBundle | null = null
@@ -71,7 +69,7 @@ export function warmUp(): Promise<void> {
  * Sizes the canvas to `cssW x cssH` at `dpr`, clears it to transparent and
  * draws each strip into its own scissored viewport.
  */
-export function drawStrips(b: GlBundle, cssW: number, cssH: number, dpr: number, time: number, strips: StripDraw[]): void {
+export function drawStrips(b: GlBundle, cssW: number, cssH: number, dpr: number, time: number, strips: StripDraw[], feel: FeelUniforms): void {
   const { canvas, gl, loc } = b
   const W = Math.max(1, Math.round(cssW * dpr))
   const H = Math.max(1, Math.round(cssH * dpr))
@@ -88,6 +86,12 @@ export function drawStrips(b: GlBundle, cssW: number, cssH: number, dpr: number,
   gl.enable(gl.SCISSOR_TEST)
   gl.uniform1f(loc.u_dpr, dpr)
   gl.uniform1f(loc.u_time, time)
+  gl.uniform2f(loc.u_canvas, cssW, cssH)
+  gl.uniform1i(loc.u_feelStrip, feel.strip)
+  gl.uniform1i(loc.u_feelMode, feel.mode)
+  gl.uniform1f(loc.u_feelProgress, feel.progress)
+  gl.uniform2f(loc.u_feelPos, feel.pos[0], feel.pos[1])
+  gl.uniform1f(loc.u_splashT, feel.splashT)
   for (const s of strips) {
     const [x, y, w, h] = s.rect
     // Snap to device pixels; GL's origin is bottom-left.
@@ -102,7 +106,6 @@ export function drawStrips(b: GlBundle, cssW: number, cssH: number, dpr: number,
     gl.uniform3fv(loc.u_pal, s.palette)
     gl.uniform2f(loc.u_origin, x0, y0)
     gl.uniform2f(loc.u_size, (x1 - x0) / dpr, (y1 - y0) / dpr)
-    gl.uniform4f(loc.u_feel, ...s.feel)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 }

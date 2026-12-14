@@ -1,4 +1,5 @@
 import type { Project } from '../data/projects'
+import type { StripFeel } from '../input/useDeckInput'
 
 /** [x, y, w, h] in CSS px, origin top-left. */
 export type Rect = [x: number, y: number, w: number, h: number]
@@ -45,4 +46,31 @@ function luminance(hex: string): number {
 export function groundFirst(p: Project['palette']): Project['palette'] {
   const ground = p.reduce((best, c) => (Math.abs(luminance(c) - 0.5) > Math.abs(luminance(best) - 0.5) ? c : best))
   return [ground, ...p.filter((c) => c !== ground)] as Project['palette']
+}
+
+/** Matches `u_feelMode` in the fragment shader. */
+const FEEL_MODE = { idle: 0, bog: 1, splash: 2 } as const
+
+export type FeelUniforms = {
+  /** Touched strip (0..2), or -1 for none. */
+  strip: number
+  /** 0 idle, 1 bog, 2 splash. */
+  mode: 0 | 1 | 2
+  progress: number
+  /** Cursor as a 0..1 fraction of the canvas, y down. */
+  pos: [number, number]
+  /** Elapsed fraction of a splash, 0..1. */
+  splashT: number
+}
+
+/** The shader's `u_feel*` values for the current input feel. `splashT` is time-driven, so Layer supplies it. */
+export function feelUniforms(feel: StripFeel, viewport: { w: number; h: number }, splashT = 0): FeelUniforms {
+  const active = feel.strip !== null && feel.mode !== 'idle'
+  return {
+    strip: active ? feel.strip! : -1,
+    mode: active ? FEEL_MODE[feel.mode] : 0,
+    progress: active ? feel.progress : 0,
+    pos: [viewport.w > 0 ? feel.x / viewport.w : 0, viewport.h > 0 ? feel.y / viewport.h : 0],
+    splashT: active && feel.mode === 'splash' ? splashT : 0,
+  }
 }

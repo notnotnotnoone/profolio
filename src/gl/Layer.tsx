@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { FLAGSHIPS } from '../data/projects'
 import type { PanelIndex } from '../deck/deckState'
 import type { StripFeel } from '../input/useDeckInput'
 import { acquireGl, disposeGl, drawStrips, type GlBundle, type StripDraw } from './gl'
-import { groundFirst, paletteUniform, stripRects, type Rect } from './uniforms'
+import { SPLASH_MS } from '../input/constants'
+import { feelUniforms, groundFirst, paletteUniform, stripRects, type Rect } from './uniforms'
 import './layer.css'
 
 type Props = {
   widths: [number, number, number]
-  feel: StripFeel
+  /** Read once per frame, so bog's per-frame updates never re-render the app. */
+  feel: MutableRefObject<StripFeel>
   /** Tab hidden: no frames at all. */
   paused: boolean
   /** Draw a still frame (redrawn on layout changes), never a loop. */
@@ -17,7 +19,6 @@ type Props = {
 }
 
 const PALETTES = FLAGSHIPS.map((p) => paletteUniform(groundFirst(p.palette)))
-const MODE = { idle: 0, bog: 1, splash: 2 } as const
 const MAX_DPR = 2
 
 /**
@@ -46,6 +47,7 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
   const [bundle, setBundle] = useState<GlBundle | null>(null)
   const live = useRef({ widths, feel })
   live.current = { widths, feel }
+  const splash = useRef<{ feel: StripFeel; start: number } | null>(null)
   const statusRef = useRef(onStatusChange)
   statusRef.current = onStatusChange
 
@@ -81,19 +83,21 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
     if (!bundle || !host || paused) return
 
     const draw = (time: number) => {
-      const { widths, feel } = live.current
+      const { widths, feel: feelRef } = live.current
+      const feel = feelRef.current
       const { box, strips } = measure(host, widths)
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
-      const draws = strips.map(([i, rect]): StripDraw => {
-        const touched = feel.strip === i && feel.mode !== 'idle'
-        return {
-          kind: i,
-          rect,
-          palette: PALETTES[i],
-          feel: touched ? [feel.x - box.left - rect[0], feel.y - box.top - rect[1], feel.progress, MODE[feel.mode]] : [0, 0, 0, 0],
-        }
-      })
-      drawStrips(bundle, box.width, box.height, dpr, time, draws)
+      const draws = strips.map(([i, rect]): StripDraw => ({ kind: i, rect, palette: PALETTES[i] }))
+      // A splash is one-shot: time it from the first frame that sees it (a new object is a new splash).
+      let splashT = 0
+      if (feel.mode === 'splash') {
+        const s = splash.current?.feel === feel ? splash.current : (splash.current = { feel, start: time })
+        splashT = Math.min(1, (time - s.start) / (SPLASH_MS / 1000))
+      } else {
+        splash.current = null
+      }
+      const local = { ...feel, x: feel.x - box.left, y: feel.y - box.top }
+      drawStrips(bundle, box.width, box.height, dpr, time, draws, feelUniforms(local, { w: box.width, h: box.height }, splashT))
     }
 
     if (reducedMotion) {

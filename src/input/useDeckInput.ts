@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, type MutableRefObject } from 'react'
 import type { DeckAction, DeckState, PanelIndex } from '../deck/deckState'
 import { classifyEntry, contains, wheelPush, type Sample } from './classify'
 import { isPhone } from '../deck/usePhone'
@@ -36,10 +36,11 @@ function stripAt(x: number, y: number, open: PanelIndex): { index: PanelIndex; e
 /**
  * Panel-switching inputs (spec §6.3): arrow keys, cursor fling/drift into a
  * closed strip, and trackpad sideways push. Returns the strip "feel" for the
- * WebGL layer. Events inside `[data-scroll-owner]` never switch panels.
+ * WebGL layer as a ref, read once per frame: bog republishes every frame and
+ * must not re-render the app. Events inside `[data-scroll-owner]` never switch panels.
  */
-export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void): StripFeel {
-  const [feel, setFeel] = useState<StripFeel>(IDLE)
+export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void): MutableRefObject<StripFeel> {
+  const feel = useRef<StripFeel>(IDLE)
   const stateRef = useRef(state)
   const dispatchRef = useRef(dispatch)
   stateRef.current = state
@@ -47,7 +48,12 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
 
   useEffect(() => {
     const now = () => performance.now()
-    const publish = (f: StripFeel) => setFeel((prev) => (sameFeel(prev, f) ? prev : f))
+    let splashing = false // a splash is still playing out; only its own timer may end it
+    const publish = (f: StripFeel) => {
+      if (f.mode === 'idle' && splashing) return // wheel/cursor idling must not cut a splash short
+      if (f.mode === 'bog') splashing = false // a new bog takes over from a finished-looking splash
+      if (!sameFeel(feel.current, f)) feel.current = f
+    }
 
     // ---- cursor ----
     let samples: Sample[] = [] // ring buffer: last SAMPLE_WINDOW_MS of pointer positions
@@ -58,8 +64,13 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
 
     const splash = (index: PanelIndex, x: number, y: number) => {
       clearTimeout(splashTimer)
+      splashing = false
       publish({ strip: index, mode: 'splash', progress: 1, x, y })
-      splashTimer = setTimeout(() => publish(IDLE), SPLASH_MS)
+      splashing = true
+      splashTimer = setTimeout(() => {
+        splashing = false
+        if (feel.current.mode === 'splash') publish(IDLE)
+      }, SPLASH_MS)
     }
 
     const disengage = () => {
@@ -148,7 +159,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       wheelTimer = setTimeout(() => {
         wheelAcc = 0
         wheelLocked = false
-        if (!engaged) publish(IDLE)
+        if (!engaged) publish(IDLE) // a no-op while a splash is pending
       }, WHEEL_IDLE_MS)
       if (wheelLocked) return
       const target = s.open + Math.sign(e.deltaX)

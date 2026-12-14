@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FLAGSHIPS } from '../data/projects'
-import { groundFirst, paletteUniform, stripRects } from './uniforms'
+import { feelUniforms, groundFirst, paletteUniform, stripRects } from './uniforms'
 
 describe('stripRects', () => {
   it('lays the open widths out left to right across the viewport', () => {
@@ -50,5 +50,29 @@ describe('groundFirst', () => {
 
   it('keeps the other colors in their original order', () => {
     expect(groundFirst(FLAGSHIPS[2].palette)).toEqual(['#2B2D31', '#006B3F', '#FF9F1C', '#F4F1E8', '#5A5F66'])
+  })
+})
+
+describe('feelUniforms', () => {
+  const viewport = { w: 1000, h: 800 }
+
+  it('maps a bog onto the shader values with the position normalized to 0..1', () => {
+    const u = feelUniforms({ strip: 2, mode: 'bog', progress: 0.5, x: 950, y: 400 }, viewport)
+    expect(u).toEqual({ strip: 2, mode: 1, progress: 0.5, pos: [0.95, 0.5], splashT: 0 })
+  })
+
+  it('maps a splash and carries its elapsed fraction', () => {
+    const u = feelUniforms({ strip: 0, mode: 'splash', progress: 1, x: 50, y: 200 }, viewport, 0.4)
+    expect(u).toEqual({ strip: 0, mode: 2, progress: 1, pos: [0.05, 0.25], splashT: 0.4 })
+  })
+
+  it('is inert when idle: no strip, no mode, no progress', () => {
+    const u = feelUniforms({ strip: null, mode: 'idle', progress: 0, x: 0, y: 0 }, viewport)
+    expect(u).toMatchObject({ strip: -1, mode: 0, progress: 0, splashT: 0 })
+  })
+
+  it('survives a zero-sized viewport', () => {
+    const u = feelUniforms({ strip: 1, mode: 'bog', progress: 1, x: 10, y: 10 }, { w: 0, h: 0 })
+    expect(u.pos).toEqual([0, 0])
   })
 })

@@ -23,6 +23,18 @@ async function ask(phrase: string, folders: string[], signal: AbortSignal): Prom
   return { folder: j.folder, via: 'jev' }
 }
 
+const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/
+
+/**
+ * Boot preloader: wakes the serverless function so the first real sort is not a cold start.
+ * Fire and forget: the 405 (GET) and any error are ignored, and the boot never waits on it.
+ * Skipped in dev, which has no api.
+ */
+export function warmSort(hostname: string = location.hostname): Promise<void> {
+  if (!DEV_HOST.test(hostname)) fetch('/api/sort', { method: 'GET' }).catch(() => {})
+  return Promise.resolve()
+}
+
 export async function sortNote(phrase: string, folders: string[]): Promise<Sorted> {
   const local = (): Sorted => ({ folder: localSort(phrase, folders), via: 'local' })
   const ac = new AbortController()

@@ -2,12 +2,16 @@ import { useEffect, useRef } from 'react'
 import { BOOT_STORAGE_KEY, bootDoneAt, shouldSkipBoot } from './boot'
 import { INITIAL, type DeckAction, type DeckState } from './deckState'
 import { warmUp } from '../gl/gl'
+import { loadThemeFonts } from '../panel/fonts'
+import { warmSort } from '../demos/studio0/sortClient'
 
 /** Things the opening waits on (and that a skipped opening still warms up in the background). */
 export const PRELOADERS: Array<() => Promise<unknown>> = [
   () => document.fonts.ready,
+  () => loadThemeFonts(),
   warmUp,
   () => import('../demos/studio0/Studio0Demo'),
+  () => warmSort(),
 ]
 
 export function preloadAll(): Promise<void> {

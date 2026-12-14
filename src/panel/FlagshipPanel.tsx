@@ -5,6 +5,7 @@ import { LOGOS } from '../logos'
 import { LinkButton } from './LinkButton'
 import { StageBoundary } from './StageBoundary'
 import { Strip } from './Strip'
+import { ensureFontsLink } from './fonts'
 import type { Theme } from './themes'
 import './panel.css'
 
@@ -23,12 +24,7 @@ export type FlagshipPanelProps = {
 
 function useFonts(href?: string) {
   useEffect(() => {
-    if (!href || document.head.querySelector(`link[data-panel-fonts="${href}"]`)) return
-    const link = document.createElement('link')
-    link.rel = 'stylesheet'
-    link.href = href
-    link.dataset.panelFonts = href
-    document.head.appendChild(link)
+    if (href) void ensureFontsLink(href)
   }, [href])
 }
 

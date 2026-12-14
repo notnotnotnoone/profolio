@@ -7,8 +7,8 @@ export type Source = { x: number; y: number; color: string; boost: number }
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
 const LEVELS = 8
-const LV_MIX = [0, 0.14, 0.25, 0.37, 0.49, 0.62, 0.75, 0.88, 0.98]
-const LV_SIZE = [0, 0.28, 0.38, 0.48, 0.57, 0.66, 0.74, 0.82, 0.88]
+const LV_MIX = [0, 0.24, 0.34, 0.45, 0.56, 0.68, 0.8, 0.91, 1]
+const LV_SIZE = [0, 0.48, 0.56, 0.64, 0.71, 0.78, 0.84, 0.89, 0.94]
 const PAPER: [number, number, number] = [247, 251, 253]
 const PAPER_CSS = '#f7fbfd'
 const LINE = '#e4eef4'
@@ -367,7 +367,7 @@ export function startGrid(canvas: HTMLCanvasElement, _sources: () => Source[], r
         const crest = ridge * ridge * (3 - 2 * ridge)
         const shimmer = 0.5 + 0.5 * Math.cos(wx * 0.022 - wy * 0.018 + td * 0.45)
 
-        let I = 0.14 + 0.58 * crest + 0.12 * shimmer
+        let I = 0.25 + 0.56 * crest + 0.14 * shimmer
 
         // Ping-pong across the full OKLCH rainbow smoothly along diagonal contours + wave phase
         const cPhase =

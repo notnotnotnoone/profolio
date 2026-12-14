@@ -18,7 +18,7 @@ export const SAMPLE_WINDOW_MS = 250
 /** A wheel gap this long ends a push and resets its accumulator. */
 export const WHEEL_IDLE_MS = 150
 /** How long a splash is reported to the WebGL layer. */
-export const SPLASH_MS = 450
+export const SPLASH_MS = 500
 
 /** Phone: horizontal travel (px) a touch swipe needs to change panel. */
 export const SWIPE_MIN_PX = 60

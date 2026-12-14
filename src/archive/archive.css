@@ -20,7 +20,12 @@
 .archive-date { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-soft); white-space: nowrap; }
 .archive-links { display: flex; gap: 1rem; font-family: var(--mono); font-size: 0.75rem; white-space: nowrap; }
 .archive-link--off { color: var(--ink-soft); opacity: 0.45; }
+/* Narrow: logo beside the text, then date and links sharing one short line under it. */
 @media (max-width: 640px) {
-  .archive-card { grid-template-columns: 40px minmax(0, 1fr); }
-  .archive-date, .archive-links { grid-column: 2; }
+  .archive { padding: 3rem 1.25rem; }
+  .archive-card { grid-template-columns: 40px auto minmax(0, 1fr); column-gap: 1rem; row-gap: 0.6rem; align-items: start; }
+  .archive-card > svg { grid-row: 1 / span 2; margin-top: 0.15rem; }
+  .archive-body { grid-column: 2 / -1; }
+  .archive-date { grid-column: 2; }
+  .archive-links { grid-column: 3; }
 }

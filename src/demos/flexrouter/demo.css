@@ -101,7 +101,12 @@
 .fx-tick[data-kind='fail'] { height: 18px; background: var(--fx-coral); }
 .fx-tick[data-kind='rerouted'] { height: 13px; background: var(--fx-cyan); }
 
-.fx-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+/* Takes what height is left and clips the oldest lines, so it never runs under the footer on short screens. */
+.fx-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; flex: 1 1 0; min-height: 0; overflow: hidden;
+  /* the oldest line dissolves at the cut instead of being sliced in half */
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+}
 .fx-line {
   display: grid;
   grid-template-columns: 70px minmax(0, 1.1fr) minmax(0, 1.6fr) 56px;
@@ -126,6 +131,12 @@
   .fx-row .fx-stat { display: none; }
   .fx-line { grid-template-columns: 62px minmax(0, 1fr) 52px; }
   .fx-model { display: none; }
+}
+/* Short laptop screens: tighter rows leave the request feed more lines. */
+@media (max-height: 820px) {
+  .fx { gap: 10px; }
+  .fx-row { padding: 7px 12px; }
+  .fx-kill { padding: 6px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fx *, .fx *::before, .fx *::after { transition: none !important; animation: none !important; }

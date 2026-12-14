@@ -1,15 +1,15 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import type { Theme } from '../panel/themes'
 import { CompletionistDemo } from './completionist/CompletionistDemo'
 import { FlexrouterDemo } from './flexrouter/FlexrouterDemo'
 import { Roadmap } from './completionist/Roadmap'
 
-/** One playable stage per flagship. Demo tasks replace their placeholder here. */
-const placeholder = (label: string) => <div className="stage-placeholder">{label} demo</div>
+const Studio0Demo = lazy(() => import('./studio0/Studio0Demo').then((m) => ({ default: m.Studio0Demo }))) // preloaded during the opening (PRELOADERS)
 
+/** One playable stage per flagship. */
 export const STAGES: Record<Theme['id'], ReactNode> = {
   flexrouter: <FlexrouterDemo />,
-  studio0: placeholder('STUDIO/0'),
+  studio0: <Suspense fallback={<div />}><Studio0Demo /></Suspense>,
   completionist: <CompletionistDemo />,
 }
 

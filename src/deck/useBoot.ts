@@ -4,7 +4,11 @@ import type { DeckAction } from './deckState'
 import { warmUp } from '../gl/gl'
 
 /** Things the opening waits on. Tasks 8 and 11 push their own entries here. */
-export const PRELOADERS: Array<() => Promise<unknown>> = [() => document.fonts.ready, warmUp]
+export const PRELOADERS: Array<() => Promise<unknown>> = [
+  () => document.fonts.ready,
+  warmUp,
+  () => import('../demos/studio0/Studio0Demo'),
+]
 
 export function preloadAll(): Promise<void> {
   return Promise.all(PRELOADERS.map((p) => p())).then(() => undefined)

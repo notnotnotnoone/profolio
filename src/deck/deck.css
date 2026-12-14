@@ -18,6 +18,21 @@
   cursor: pointer;
 }
 
+/*
+ * Row layout: the open panel is always laid out at its final open width
+ * (deck minus two strips) and its column clips it while flex-basis animates.
+ * Letting the content follow the column re-laid-out and re-rasterised every
+ * demo on every frame of the 700ms switch (measured: ~15% dropped frames,
+ * hitches to 100ms). Fixed width means the switch only moves a clip edge.
+ */
+.deck[data-layout='row'] {
+  container-type: inline-size;
+}
+.deck[data-layout='row'] .deck-col[data-open='true'] > .panel {
+  width: calc(100cqw - 2 * max(64px, 10cqw));
+  contain: layout paint style;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .deck-col {
     transition: none;

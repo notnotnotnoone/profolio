@@ -101,7 +101,7 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 }
 /* A soft halo in the ground color keeps the labels clear of the moving texture. */
 .strip[data-gl='on'] .strip-index,
-.strip[data-gl='on'] .strip-name { text-shadow: 0 0 3px var(--bg), 0 0 12px var(--bg); }
+.strip[data-gl='on'] .strip-name { text-shadow: 0 0 3px var(--halo, var(--bg)), 0 0 12px var(--halo, var(--bg)); }
 .strip-index { font: 600 0.75rem var(--font-mono); color: var(--accent); }
 .strip-name {
   flex: 1; writing-mode: vertical-rl; transform: rotate(180deg);

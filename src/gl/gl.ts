@@ -28,6 +28,8 @@ const setEdge = (gl: WebGL2RenderingContext, at: WebGLUniformLocation | null, e:
   e ? gl.uniform4f(at, e.x, e.ampPx, e.phase, e.cut ? 1 : 0) : gl.uniform4f(at, 0, 0, 0, 0)
 
 let bundle: GlBundle | null = null
+/** WebGL2 (or the program) could not be created: don't retry on every acquire. */
+let failed = false
 
 function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
   const s = gl.createShader(type)!
@@ -55,15 +57,24 @@ function create(): GlBundle | null {
   }
 }
 
-/** The shared context, created (and its program compiled) on first use. Null when WebGL2 is unavailable. */
+/**
+ * The shared context, created (and its program compiled) on first use. Null
+ * when WebGL2 is unavailable; that answer is cached, so warmUp and the layer's
+ * mount don't both pay for a failed attempt. A lost context is replaced.
+ */
 export function acquireGl(): GlBundle | null {
-  if (!bundle) bundle = create()
+  if (bundle?.gl.isContextLost()) bundle = null
+  if (!bundle && !failed) {
+    bundle = create()
+    failed = bundle === null
+  }
   return bundle
 }
 
 /** Drop the shared context (it was lost, or a test is resetting). The next acquire starts fresh. */
 export function disposeGl(): void {
   bundle = null
+  failed = false
 }
 
 /** Boot preloader: compiles the programs before the deck opens. Resolves at once when GL is unavailable. */

@@ -22,8 +22,11 @@ function fallbackBackground(palette: Project['palette']): CSSProperties {
  */
 export function Strip({ project, index }: { project: Project; index: 0 | 1 | 2 }) {
   const { available } = useGlStatus()
+  // The labels' halo is the strip's own ground (what the texture is drawn on), not the panel theme's --bg.
+  const halo = { '--halo': groundFirst(project.palette)[0] } as CSSProperties
+  const style = available ? halo : { ...halo, ...fallbackBackground(project.palette) }
   return (
-    <div className="strip" data-gl={available ? 'on' : 'off'} style={available ? undefined : fallbackBackground(project.palette)}>
+    <div className="strip" data-gl={available ? 'on' : 'off'} style={style}>
       <span className="strip-index">{`${String(index + 1).padStart(2, '0')}/03`}</span>
       <span className="strip-name">{project.name}</span>
       <span className="strip-rail" aria-hidden="true">

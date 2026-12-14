@@ -105,7 +105,12 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
     const paintBites = (bites: Rect[]) => {
       if (!overlay || !ctx) return
       if (bites.length === 0) {
-        if (!overlay.hidden) overlay.hidden = true
+        if (!overlay.hidden) {
+          overlay.hidden = true
+          // Release the backing store (a full-deck bitmap) until the next swirl.
+          overlay.width = 0
+          overlay.height = 0
+        }
         return
       }
       const src = bundle.canvas
@@ -177,8 +182,14 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
     }
 
     let raf = requestAnimationFrame(function tick(now) {
-      draw(now / 1000, true)
-      raf = requestAnimationFrame(tick)
+      try {
+        draw(now / 1000, true)
+      } catch (err) {
+        reset() // never leave a half-drawn seam frozen over the panel
+        throw err
+      } finally {
+        raf = requestAnimationFrame(tick)
+      }
     })
     return () => {
       cancelAnimationFrame(raf)

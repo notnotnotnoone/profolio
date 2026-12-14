@@ -7,6 +7,7 @@ import { Strip } from '../panel/Strip'
 import { disposeGl, warmUp } from './gl'
 import { GlStatusContext } from './GlStatus'
 import { Layer } from './Layer'
+import { groundFirst } from './uniforms'
 
 const IDLE = { current: { strip: null, mode: 'idle', progress: 0, x: 0, y: 0 } as StripFeel }
 const IDX = [0, 1, 2] as const
@@ -108,6 +109,13 @@ describe('Layer with WebGL2', () => {
     })
   })
 
+  it("haloes each strip's labels in that strip's own ground colour", () => {
+    const { container } = render(<Harness />)
+    container.querySelectorAll<HTMLElement>('.strip').forEach((s, i) => {
+      expect(s.style.getPropertyValue('--halo').toLowerCase()).toBe(groundFirst(FLAGSHIPS[i].palette)[0].toLowerCase())
+    })
+  })
+
   it('a lost context switches every strip to the CSS gradient fallback', () => {
     const { container } = render(<Harness />)
     act(() => {
@@ -198,6 +206,33 @@ describe('Layer swirly edge', () => {
     expect(overlay(container).hidden).toBe(false)
     rerender(<DeckHarness reducedMotion />)
     expect(overlay(container).hidden).toBe(true)
+  })
+
+  it('releases the overlay canvas memory once the seams settle', () => {
+    const { container } = render(<DeckHarness />)
+    tick(0)
+    xs[1] += 60
+    tick(16)
+    expect(overlay(container).width).toBeGreaterThan(0)
+    for (let f = 2; f <= 90; f++) tick(f * 16)
+    expect(overlay(container).hidden).toBe(true)
+    expect(overlay(container).width).toBe(0)
+    expect(overlay(container).height).toBe(0)
+  })
+
+  it('a frame that throws hides the overlay and keeps the loop alive', () => {
+    const { container } = render(<DeckHarness />)
+    tick(0)
+    xs[1] += 60
+    tick(16)
+    expect(overlay(container).hidden).toBe(false)
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(() => {
+      throw new Error('layout blew up')
+    })
+    rafSpy.mockClear()
+    expect(() => tick(32)).toThrow('layout blew up')
+    expect(overlay(container).hidden).toBe(true)
+    expect(rafSpy).toHaveBeenCalledTimes(1)
   })
 
   it('never swirls under reduced motion', () => {

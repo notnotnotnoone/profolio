@@ -2,13 +2,12 @@ export function Footer({ onReplay }: { onReplay: () => void }) {
   return (
     <footer className="footer" id="contact">
       <section className="footer__about" aria-label="About">
-        {/* TODO(owner): replace both sentences with your own. */}
-        <p>TODO(owner): First sentence about who you are and what you build.</p>
-        <p>TODO(owner): Second sentence about how you work.</p>
+        <p>I'm notnotnotnoone. I build apps and tools that keep working, and I give each one its own look.</p>
+        <p>Most of them start as something I wanted to exist, so I make it, ship it, and move on to the next weird idea.</p>
       </section>
       <p className="footer__status">
         <span className="footer__dot" aria-hidden="true" />
-        building this week: TODO(owner)
+        building this week: this site
       </p>
       <nav className="footer__links" aria-label="Contact">
         <a href="https://github.com/notnotnotnoone">GitHub</a>

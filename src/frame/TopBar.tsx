@@ -7,7 +7,6 @@ export function TopBar() {
       <p className="topbar__headline">{HEADLINE}</p>
       <nav className="topbar__nav" aria-label="Elsewhere">
         <a href="https://github.com/notnotnotnoone">GitHub</a>
-        <a href="#contact">Contact</a>
       </nav>
     </header>
   )

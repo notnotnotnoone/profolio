@@ -11,9 +11,9 @@ describe('TopBar', () => {
     ).toBeInTheDocument()
   })
 
-  it('links to GitHub and Contact', () => {
+  it('links to GitHub, the only contact route', () => {
     render(<TopBar />)
     expect(screen.getByRole('link', { name: /github/i })).toHaveAttribute('href', 'https://github.com/notnotnotnoone')
-    expect(screen.getByRole('link', { name: /contact/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 })

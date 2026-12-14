@@ -9,15 +9,31 @@ export type Replay = {
 }
 
 /**
+ * Where the recording's mixed traffic ends: the time of the first event in the
+ * trailing run that is all one provider with one outcome (the recording ends
+ * with a long groq-only stretch after the other providers ran dry). Looping
+ * over [0, this) keeps the demo's traffic mixed without inventing anything.
+ */
+export function mixedTrafficEnd(rec: Recording): number {
+  const ev = rec.events
+  if (ev.length === 0) return 1
+  const final = ev[ev.length - 1]
+  let i = ev.length - 1
+  while (i > 0 && ev[i - 1].provider === final.provider && ev[i - 1].outcome === final.outcome) i--
+  return i === 0 ? final.t + 1000 : ev[i].t
+}
+
+/**
  * Replays a recording. While a provider is killed, every event that would have
  * landed on it becomes a `fail` on that provider followed by a `rerouted` event
  * on a live one. The live target is the provider with the most recorded
  * successes, and latencies come from real recorded events for the provider
  * concerned, so nothing here is invented.
  */
-export function createReplay(rec: Recording, startAtMs = 0): Replay {
-  const events = rec.events
-  const loopLength = events.length ? events[events.length - 1].t + 1000 : 1
+export function createReplay(rec: Recording, startAtMs = 0, endAtMs?: number): Replay {
+  // Playback loops over [0, endAtMs) when given; latency and model pools below still use the whole recording.
+  const events = endAtMs === undefined ? rec.events : rec.events.filter((e) => e.t < endAtMs)
+  const loopLength = endAtMs ?? (events.length ? events[events.length - 1].t + 1000 : 1)
   const killed = new Set<string>()
   let clock = events.length ? startAtMs % loopLength : 0
   let next = events.findIndex((e) => e.t >= clock)
@@ -32,7 +48,7 @@ export function createReplay(rec: Recording, startAtMs = 0): Replay {
     models.set(p, [])
     okCount.set(p, 0)
   }
-  for (const e of events) {
+  for (const e of rec.events) {
     latencies.get(e.provider)?.push(e.ms)
     if (e.outcome === 'ok') {
       okCount.set(e.provider, (okCount.get(e.provider) ?? 0) + 1)

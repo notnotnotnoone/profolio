@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import raw from './recording.json'
-import { createReplay } from './replay'
+import { createReplay, mixedTrafficEnd } from './replay'
 import type { Recording } from './types'
 
 const rec = raw as Recording
@@ -74,5 +74,35 @@ describe('createReplay', () => {
     const r = createReplay(rec)
     r.tick(last + 1)
     expect(r.failovers()).toBe(rec.events.filter((e) => e.outcome === 'rerouted').length)
+  })
+
+  it('loops over [0, end) when given an end', () => {
+    const end = 60_000
+    const inWindow = rec.events.filter((e) => e.t < end)
+    const r = createReplay(rec, 0, end)
+    expect(r.tick(end)).toEqual(inWindow)
+    // wraps straight back to the start, never reaching events past the end
+    expect(r.tick(end)).toEqual(inWindow)
+  })
+})
+
+describe('mixedTrafficEnd', () => {
+  it('cuts the long single-provider tail off the real recording', () => {
+    const end = mixedTrafficEnd(rec)
+    const tail = rec.events.filter((e) => e.t >= end)
+    const final = rec.events[rec.events.length - 1]
+    expect(tail.length).toBeGreaterThan(0)
+    for (const e of tail) expect([e.provider, e.outcome]).toEqual([final.provider, final.outcome])
+    const lastMixed = rec.events.filter((e) => e.t < end).at(-1)!
+    expect([lastMixed.provider, lastMixed.outcome]).not.toEqual([final.provider, final.outcome])
+  })
+
+  it('keeps more than one provider in every 10s of playback at the demo speed', () => {
+    const SPEED = 40
+    const r = createReplay(rec, 130_000, mixedTrafficEnd(rec))
+    for (let s = 0; s < 120; s += 10) {
+      const providers = new Set(r.tick(10_000 * SPEED).map((e) => e.provider))
+      expect(providers.size, `seconds ${s}-${s + 10}`).toBeGreaterThan(1)
+    }
   })
 })

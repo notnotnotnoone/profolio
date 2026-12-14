@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import raw from './recording.json'
-import { createReplay, type Replay } from './replay'
+import { createReplay, mixedTrafficEnd, type Replay } from './replay'
 import type { Recording, RecordedEvent } from './types'
 import './demo.css'
 
@@ -9,6 +9,8 @@ const rec = raw as Recording
 const SPEED = 40
 /** Start inside the first burst of mixed provider traffic so load is spread from the first frame. */
 const START_AT_MS = 130_000
+/** Loop only the mixed part: the recording's last ~21 minutes are groq-only. */
+const END_AT_MS = mixedTrafficEnd(rec)
 const TICK_MS = 100
 const WINDOW = 40
 const CELLS = 22
@@ -28,7 +30,7 @@ type Line = RecordedEvent & { id: number }
 
 export function FlexrouterDemo() {
   const replay = useRef<Replay | null>(null)
-  if (!replay.current) replay.current = createReplay(rec, START_AT_MS)
+  if (!replay.current) replay.current = createReplay(rec, START_AT_MS, END_AT_MS)
   const seq = useRef(0)
 
   const [killed, setKilled] = useState<string[]>([])

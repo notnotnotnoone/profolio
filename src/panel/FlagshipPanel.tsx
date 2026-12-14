@@ -16,6 +16,7 @@ export type FlagshipPanelProps = {
   isOpen: boolean
   hook: string
   pitch: string
+  pitchExtra?: ReactNode
   spec: Array<[string, string]>
   stage: ReactNode
   /** Completionist roadmap only */
@@ -28,7 +29,7 @@ function useFonts(href?: string) {
   }, [href])
 }
 
-export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, spec, stage, extra }: FlagshipPanelProps) {
+export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitchExtra, spec, stage, extra }: FlagshipPanelProps) {
   useFonts(theme.fontsHref)
   const Logo = LOGOS[project.id]
   const style = theme.vars as CSSProperties
@@ -62,6 +63,7 @@ export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, spec
             <div className="panel-pitch">
               <p className="panel-hook">{hook}</p>
               <p className="panel-text">{pitch}</p>
+              {pitchExtra}
               <dl className="panel-spec">
                 {spec.map(([k, v]) => (
                   <div key={k}>

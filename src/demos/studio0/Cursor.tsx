@@ -1,13 +1,9 @@
-// The crew cursors, trimmed from studio0/src/pill/director.ts: toy-style hands, each drawn twice (a fat white
-// outline layer under a role-coloured fill) so overlapping parts read as one chunky silhouette, plus the name
-// badge and a short line of what it is doing.
+// Single STUDIO/0 crew cursor: JEV (toy-style hand with white outline + cyan fill + Doto badge).
 import type { CSSProperties, ReactNode } from 'react'
 
-export type Role = 'jev' | 'volt' | 'onyx'
+export type Role = 'jev'
 export type Shape = 'ptr' | 'open' | 'grab'
 export type CursorState = { x: number; y: number; shape: Shape; say: string; on: boolean }
-
-const NAME: Record<Role, string> = { jev: 'JEV', volt: 'VOLT', onyx: 'ONYX' }
 
 function Layer({ cls, children }: { cls: string; children: ReactNode }) {
   return (
@@ -41,7 +37,7 @@ const GRAB = (
 )
 
 export function Cursor({ role, state }: { role: Role; state: CursorState }) {
-  const flip = state.x > 0.8
+  const flip = state.x > 0.78
   return (
     <div
       className={`s0-cur${state.on ? ' on' : ''}${flip ? ' flip' : ''}`}
@@ -56,7 +52,7 @@ export function Cursor({ role, state }: { role: Role; state: CursorState }) {
         <Layer cls="s-grab">{GRAB}</Layer>
       </svg>
       <span className="s0-row">
-        <b>{NAME[role]}</b>
+        <b>JEV</b>
         {state.say && <i>{state.say}</i>}
       </span>
     </div>

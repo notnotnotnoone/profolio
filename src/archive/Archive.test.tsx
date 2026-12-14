@@ -4,36 +4,44 @@ import { Archive } from './Archive'
 import { ARCHIVE, FLAGSHIPS } from '../data/projects'
 import { LOGOS } from '../logos'
 
-describe('Archive', () => {
-  it('renders 6 cards in ARCHIVE order', () => {
-    render(<Archive />)
-    const cards = screen.getAllByRole('listitem')
-    expect(cards).toHaveLength(6)
+describe('Other Projects', () => {
+  it('renders the Other Projects heading and all 8 cards in order', () => {
+    const { container } = render(<Archive />)
+    expect(screen.getByRole('heading', { name: 'Other Projects' })).toBeInTheDocument()
+    const list = container.querySelector('.archive-list')!
+    const cards = Array.from(list.children) as HTMLElement[]
+    expect(cards).toHaveLength(8)
     cards.forEach((card, i) => {
       expect(within(card).getByRole('heading', { name: ARCHIVE[i].name })).toBeInTheDocument()
     })
   })
 
-  it('each card has logo, line, MMM YYYY date and two link slots', () => {
+  it('each card has logo, screenshot, descriptions, MMM YYYY date and two link slots', () => {
     render(<Archive />)
-    const cards = screen.getAllByRole('listitem')
+    const heading = screen.getByRole('heading', { name: 'Other Projects' })
+    const section = heading.closest('section')!
+    const cards = Array.from(section.querySelectorAll(':scope > ul > li')) as HTMLElement[]
+    expect(cards).toHaveLength(ARCHIVE.length)
     cards.forEach((card, i) => {
       const p = ARCHIVE[i]
       expect(within(card).getByRole('img', { name: p.name })).toBeInTheDocument()
+      expect(within(card).getByRole('img', { name: p.screenshotAlt })).toHaveAttribute('src', p.screenshot)
       expect(within(card).getByText(p.line)).toBeInTheDocument()
+      expect(within(card).getByText(p.details)).toBeInTheDocument()
       expect(card.querySelector('time')).toHaveTextContent(/^[A-Z][a-z]{2} 2026$/)
       expect(card.querySelectorAll('.archive-link')).toHaveLength(2)
     })
-    const first = within(cards[0]).getByText(/Dec 2026/)
-    expect(first).toBeInTheDocument()
-    expect(within(cards[0]).getByRole('link', { name: 'Live ↗' })).toHaveAttribute('href', ARCHIVE[0].primary.href)
-    expect(within(cards[1]).getByText('no live site')).not.toHaveAttribute('href')
+    const claus = cards.find((c) => within(c).queryByRole('heading', { name: 'ClausBook' }))!
+    expect(within(claus).getByRole('link', { name: 'Live ↗' })).toHaveAttribute(
+      'href',
+      ARCHIVE.find((p) => p.id === 'clausbook')!.primary.href,
+    )
   })
 
   it('every ProjectId has a logo', () => {
     for (const p of [...FLAGSHIPS, ...ARCHIVE]) {
       expect(typeof LOGOS[p.id]).toBe('function')
     }
-    expect(Object.keys(LOGOS)).toHaveLength(9)
+    expect(Object.keys(LOGOS)).toHaveLength(11)
   })
 })

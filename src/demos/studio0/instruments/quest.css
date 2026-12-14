@@ -1,0 +1,412 @@
+/* Quest — Shear Line (Heavy CNC Cam-Lock Sequencer).
+   Milled vertical guide tracks + datum laser beam + rotating cam pins + bolt-throw rail.
+   Strict token discipline: zero raw hex/rgb/rgba/hsl/oklch literals. */
+
+.tp-quest {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-1) 0;
+}
+
+.tp-quest-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--sp-2);
+}
+
+.tp-quest-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fc, var(--spec-1)) 12%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--fc, var(--spec-1)) 24%, var(--plastic-edge));
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.tp-quest.is-bolted .tp-quest-badge {
+  background: color-mix(in srgb, var(--fc, var(--spec-1)) 20%, var(--paper));
+  border-color: var(--fc, var(--spec-1));
+  color: var(--ink);
+}
+
+.tp-quest-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fc, var(--spec-1));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--fc, var(--spec-1)) 65%, transparent);
+}
+
+.tp-quest-count {
+  font-family: var(--font-dot);
+  font-weight: 900;
+  font-size: 1.4rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* Machined CNC rail housing */
+.tp-quest-housing {
+  position: relative;
+  width: 100%;
+  padding: 26px 18px 26px 14px;
+  border-radius: calc(var(--radius-key) + 5px);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fc, var(--spec-1)) 11%, var(--paper)) 0%, color-mix(in srgb, var(--fc, var(--spec-1)) 5%, var(--paper)) 50%, color-mix(in srgb, var(--fc, var(--spec-1)) 11%, var(--paper)) 100%);
+  border: 1px solid color-mix(in srgb, var(--fc, var(--spec-1)) 26%, var(--plastic-edge));
+  box-shadow:
+    inset 0 2px 8px var(--shadow-soft),
+    0 1px 0 var(--flash);
+  overflow: hidden;
+}
+
+/* Razor-sharp central datum shear line */
+.tp-quest-datum {
+  position: absolute;
+  left: 10px;
+  right: 12px;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: color-mix(in srgb, var(--fc, var(--spec-1)) 42%, var(--ink-soft));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tp-quest-datum-beam {
+  position: absolute;
+  left: 10px;
+  right: 12px;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%) scaleX(0);
+  transform-origin: left center;
+  background: var(--fc, var(--spec-1));
+  box-shadow: 0 0 12px var(--fc, var(--spec-1));
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+}
+
+.tp-quest.is-bolted .tp-quest-datum-beam {
+  transform: translateY(-50%) scaleX(1);
+  opacity: 0.9;
+}
+
+.tp-quest-datum-cap {
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 6px;
+  height: 16px;
+  border-radius: 2px;
+  transform: translateY(-50%);
+  background: color-mix(in srgb, var(--fc, var(--spec-1)) 60%, var(--ink-soft));
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Right-hand recessed bolt lock socket */
+.tp-quest-socket {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 10px;
+  height: 28px;
+  border-radius: 3px;
+  transform: translateY(-50%);
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--fc, var(--spec-1)) 38%, var(--plastic-edge));
+  box-shadow: inset 0 1px 3px var(--shadow-soft);
+  z-index: 1;
+  pointer-events: none;
+  transition: background 180ms ease, box-shadow 180ms ease;
+}
+
+.tp-quest.is-bolted .tp-quest-socket {
+  background: var(--fc, var(--spec-1));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--fc, var(--spec-1)) 70%, transparent);
+}
+
+.tp-quest-rail {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 10px;
+  transition: transform 240ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.tp-quest.is-bolted .tp-quest-rail {
+  transform: translateX(8px);
+}
+
+.tp-quest-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Milled vertical CNC guide track behind each column */
+.tp-quest-track {
+  position: absolute;
+  top: -16px;
+  bottom: -16px;
+  left: 50%;
+  width: 12px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: inset 0 1px 3px var(--shadow-soft);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Vertical machined column straddling the datum */
+.tp-quest-col {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 92px;
+  padding: 8px 9px 7px;
+  border-radius: calc(var(--radius-key) + 1px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.45, 0.34, 1),
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.tp-quest-col:focus-visible {
+  outline: 2px solid var(--fc, var(--spec-1));
+  outline-offset: 2px;
+}
+
+/* Specular sheen sweep when column cams into done */
+.tp-quest-col.is-cammed::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, color-mix(in srgb, var(--flash) 75%, transparent) 50%, transparent 80%);
+  animation: tp-quest-sheen 380ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes tp-quest-sheen {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(110%); }
+}
+
+.tp-quest-top-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tp-quest-idx {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.65;
+}
+
+/* Rotating CNC cam pin */
+.tp-quest-cam-pin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  position: relative;
+  opacity: 0.7;
+  transition: transform 220ms cubic-bezier(0.2, 1.45, 0.34, 1);
+}
+
+.tp-quest-cam-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  bottom: 1px;
+  width: 1.5px;
+  transform: translateX(-50%);
+  background: currentColor;
+}
+
+.tp-quest-col.is-locked .tp-quest-cam-pin {
+  transform: rotate(45deg);
+}
+
+.tp-quest-col.is-open .tp-quest-cam-pin {
+  transform: rotate(0deg);
+  border-color: var(--fc, var(--spec-1));
+  color: var(--fc, var(--spec-1));
+  opacity: 1;
+}
+
+.tp-quest-col.is-done .tp-quest-cam-pin {
+  transform: rotate(90deg);
+  border-color: var(--flash);
+  color: var(--flash);
+  opacity: 1;
+}
+
+/* Active unlocked column: dead-flush on the datum */
+.tp-quest-col.is-open {
+  background: var(--plastic);
+  color: var(--ink);
+  border: 1.5px solid color-mix(in srgb, var(--fc, var(--spec-1)) 55%, var(--ink));
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--ink) 14%, transparent),
+    0 5px 12px var(--shadow-soft),
+    inset 0 1px 0 var(--flash);
+  transform: translateY(0);
+}
+
+.tp-quest-col.is-open:hover {
+  border-color: var(--fc, var(--spec-1));
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--fc, var(--spec-1)) 32%, transparent),
+    0 0 14px color-mix(in srgb, var(--fc, var(--spec-1)) 24%, transparent),
+    inset 0 1px 0 var(--flash);
+}
+
+/* Completed column: flooded with glossy --fc candy, dead-flush */
+.tp-quest-col.is-done {
+  background: var(--fc, var(--spec-1));
+  color: var(--flash);
+  border: 1.5px solid color-mix(in srgb, var(--ink) 14%, var(--fc, var(--spec-1)));
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--ink) 20%, var(--fc, var(--spec-1))),
+    0 4px 12px color-mix(in srgb, var(--fc, var(--spec-1)) 36%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--flash) 55%, transparent);
+  transform: translateY(0);
+}
+
+/* Locked column: visibly out-of-phase vertically inside its CNC slot */
+.tp-quest-col.is-locked {
+  background: color-mix(in srgb, var(--paper) 82%, var(--plastic));
+  color: var(--ink-soft);
+  border: 1.5px dashed color-mix(in srgb, var(--ink-soft) 40%, var(--plastic-edge));
+  box-shadow: inset 0 1px 3px var(--shadow-soft);
+  opacity: 0.84;
+}
+
+.tp-quest-col.is-off-down {
+  transform: translateY(16px);
+}
+
+.tp-quest-col.is-off-up {
+  transform: translateY(-16px);
+}
+
+.tp-quest-col.is-hitstop {
+  transform: scale(0.93);
+}
+
+.tp-quest-col.is-rattle.is-off-down {
+  border-color: var(--spec-8);
+  animation: tp-quest-rattle-down 210ms ease-in-out;
+}
+
+.tp-quest-col.is-rattle.is-off-up {
+  border-color: var(--spec-8);
+  animation: tp-quest-rattle-up 210ms ease-in-out;
+}
+
+@keyframes tp-quest-rattle-down {
+  0%, 100% { transform: translate(0, 16px); }
+  20% { transform: translate(-3.5px, 16px); }
+  45% { transform: translate(3.5px, 16px); }
+  70% { transform: translate(-2px, 16px); }
+  85% { transform: translate(2px, 16px); }
+}
+
+@keyframes tp-quest-rattle-up {
+  0%, 100% { transform: translate(0, -16px); }
+  20% { transform: translate(-3.5px, -16px); }
+  45% { transform: translate(3.5px, -16px); }
+  70% { transform: translate(-2px, -16px); }
+  85% { transform: translate(2px, -16px); }
+}
+
+/* Center horizontal datum notch */
+.tp-quest-notch {
+  width: 30px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.tp-quest-col.is-open .tp-quest-notch {
+  background: var(--fc, var(--spec-1));
+  opacity: 1;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--fc, var(--spec-1)) 55%, transparent);
+}
+
+.tp-quest-col.is-done .tp-quest-notch {
+  background: var(--flash);
+  opacity: 1;
+  box-shadow: 0 0 7px var(--flash);
+}
+
+.tp-quest-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+/* Tactile machined grip ridges at bottom */
+.tp-quest-grip {
+  display: inline-flex;
+  gap: 3px;
+  opacity: 0.32;
+}
+
+.tp-quest-grip i {
+  width: 8px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-quest-rail,
+  .tp-quest-col,
+  .tp-quest-datum-beam,
+  .tp-quest-cam-pin {
+    transition: none;
+  }
+  .tp-quest-col.is-rattle.is-off-down,
+  .tp-quest-col.is-rattle.is-off-up,
+  .tp-quest-col.is-cammed::after {
+    animation: none;
+  }
+}

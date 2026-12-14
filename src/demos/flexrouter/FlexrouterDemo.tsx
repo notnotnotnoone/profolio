@@ -169,6 +169,10 @@ export function FlexrouterDemo() {
         ))}
       </ol>
 
+      <div className="fx-supported" aria-label="All supported free-tier services">
+        <span className="fx-slash">//</span> free-tier presets: Groq · Cerebras · Google AI Studio · OpenRouter · Mistral · NVIDIA NIM · LLM7.io · Ollama · SambaNova · SiliconFlow
+      </div>
+
       <footer className="fx-foot fx-label">
         <span className="fx-slash">//</span> {total} requests replayed · {SPEED}x · recorded{' '}
         {rec.recordedAt.slice(0, 10)}

@@ -22,13 +22,18 @@ describe('Studio0Demo', () => {
     vi.useRealTimers()
   })
 
-  it('shows the four folders, a note box and the example chips', () => {
-    render(<Studio0Demo />)
+  it('shows the four folders, a note box, the example chips, single JEV cursor, and all 11 task instruments', () => {
+    const { container } = render(<Studio0Demo />)
     for (const name of ['MATH', 'SCIENCE', 'ENGLISH', 'CAS']) {
       expect(screen.getByRole('listitem', { name: new RegExp(`^${name},`) })).toBeInTheDocument()
     }
     expect(screen.getByRole('textbox', { name: /note/i })).toBeInTheDocument()
     for (const ex of EXAMPLES) expect(screen.getByRole('button', { name: ex })).toBeInTheDocument()
+    expect(container.querySelectorAll('.s0-cur')).toHaveLength(1)
+    expect(container.querySelector('.s0-cur')).toHaveAttribute('data-r', 'jev')
+    for (const kind of ['run', 'countdown', 'habit', 'steps', 'drill', 'bring', 'focus', 'quest', 'waiting', 'ping', 'cas']) {
+      expect(container.querySelector(`.tp-row[data-kind="${kind}"]`)).toBeInTheDocument()
+    }
   })
 
   it('hides the mic when the browser has no speech recognition', () => {

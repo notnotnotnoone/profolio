@@ -1,7 +1,9 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import type { Theme } from '../panel/themes'
 import { CompletionistDemo } from './completionist/CompletionistDemo'
+import { CompletionistPitchExtra } from './completionist/CompletionistPitchExtra'
 import { FlexrouterDemo } from './flexrouter/FlexrouterDemo'
+import { FreeTierProviders } from './flexrouter/FreeTierProviders'
 import { Roadmap } from './completionist/Roadmap'
 
 const Studio0Demo = lazy(() => import('./studio0/Studio0Demo').then((m) => ({ default: m.Studio0Demo }))) // preloaded during the opening (PRELOADERS)
@@ -16,4 +18,10 @@ export const STAGES: Record<Theme['id'], ReactNode> = {
 /** Extra panel content (Completionist roadmap only). */
 export const EXTRAS: Partial<Record<Theme['id'], ReactNode>> = {
   completionist: <Roadmap />,
+}
+
+/** Extra content under the left-column pitch paragraph. */
+export const PITCH_EXTRAS: Partial<Record<Theme['id'], ReactNode>> = {
+  flexrouter: <FreeTierProviders />,
+  completionist: <CompletionistPitchExtra />,
 }

@@ -92,13 +92,20 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 [data-theme-id='completionist'] .panel-frame {
   margin: 6px; height: calc(100% - 12px);
   background: #006b3f; border-radius: var(--radius); padding: 6px;
-  outline: 3px solid #f4f1e8; outline-offset: -9px;
+  outline: 3px solid #ffffff; outline-offset: -9px;
 }
 [data-theme-id='completionist'] .panel-main,
 [data-theme-id='completionist'] .panel-spine {
   background: var(--bg);
 }
 [data-theme-id='completionist'] .panel-brand h2 { font-weight: 800; }
+[data-theme-id='completionist'] .link-btn--primary {
+  background: #006b3f; border-color: #006b3f; color: #ffffff;
+}
+[data-theme-id='completionist'].panel--closed {
+  color: #f4f1e8;
+  --accent: #ff9f1c;
+}
 
 /* closed strip */
 /* Transparent so the WebGL layer shows through; Strip paints its own fallback gradient when GL is off. */

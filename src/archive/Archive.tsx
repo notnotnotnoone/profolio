@@ -10,9 +10,9 @@ export function formatShipped(ym: string): string {
   return `${MONTHS[Number(m) - 1]} ${y}`
 }
 
-function Slot({ slot }: { slot: LinkSlot }) {
+function Slot({ slot, kind }: { slot: LinkSlot; kind: 'primary' | 'repo' }) {
   return slot.href ? (
-    <a className="archive-link" href={slot.href} target="_blank" rel="noreferrer">
+    <a className={`archive-link archive-link--${kind}`} href={slot.href} target="_blank" rel="noreferrer">
       {slot.label}
     </a>
   ) : (
@@ -22,21 +22,37 @@ function Slot({ slot }: { slot: LinkSlot }) {
 
 function Card({ project }: { project: ArchiveProject }) {
   const Logo = LOGOS[project.id]
-  const rail = { '--rail': `linear-gradient(90deg, ${project.palette.join(', ')})` } as CSSProperties
+  const rail = {
+    '--rail': `linear-gradient(90deg, ${project.palette.join(', ')})`,
+    '--card-accent': project.palette[1],
+  } as CSSProperties
   return (
     <li className="archive-card" style={rail}>
       <span className="archive-rail" aria-hidden="true" />
-      <Logo size={40} />
-      <div className="archive-body">
-        <h3>{project.name}</h3>
-        <p>{project.line}</p>
-      </div>
-      <time className="archive-date" dateTime={project.shipped}>
-        {formatShipped(project.shipped)}
-      </time>
-      <div className="archive-links">
-        <Slot slot={project.primary} />
-        <Slot slot={project.repo} />
+      <figure className="archive-shot">
+        <img src={project.screenshot} alt={project.screenshotAlt} loading="lazy" />
+      </figure>
+      <div className="archive-content">
+        <header className="archive-head">
+          <Logo size={42} />
+          <div className="archive-title-wrap">
+            <h3>{project.name}</h3>
+            <time className="archive-date" dateTime={project.shipped}>
+              {formatShipped(project.shipped)}
+            </time>
+          </div>
+          <div className="archive-links">
+            <Slot slot={project.primary} kind="primary" />
+            <Slot slot={project.repo} kind="repo" />
+          </div>
+        </header>
+        <p className="archive-lead">{project.line}</p>
+        <p className="archive-details">{project.details}</p>
+        <ul className="archive-tags" aria-label={`${project.name} stack`}>
+          {project.stack.map((tag) => (
+            <li key={tag}>{tag}</li>
+          ))}
+        </ul>
       </div>
     </li>
   )
@@ -45,7 +61,12 @@ function Card({ project }: { project: ArchiveProject }) {
 export function Archive() {
   return (
     <section className="archive" aria-labelledby="archive-title">
-      <h2 id="archive-title">Archive</h2>
+      <div className="archive-header">
+        <h2 id="archive-title">Other Projects</h2>
+        <p className="archive-subtitle">
+          {ARCHIVE.length} shipped tools, apps, and experiments — each with its own runtime, architecture, and interface.
+        </p>
+      </div>
       <ul className="archive-list">
         {ARCHIVE.map((p) => (
           <Card key={p.id} project={p} />

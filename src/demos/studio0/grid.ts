@@ -1,40 +1,83 @@
-// The living grid, trimmed hard from studio0/src/grid.ts + field.ts: cool graph paper with each folder's colour
-// spilling out of it as dot-matrix steps (quantised levels + a 4x4 ordered dither, each level a bigger dot).
-// Kept: the look. Dropped: the water simulation, the OKLCH path blends and the store wiring.
-// The canvas itself is drawn at low opacity (see studio0.css) so text on top always reads (spec §6.5).
-// Pauses while the tab is hidden; under reduced motion it draws one still frame.
+// Saturated OKLCH spectrum dot-matrix water field inspired by STUDIO/0's grid.ts + field.ts:
+// cool white graph paper with vivid, saturated spectrum islands (orange -> sunshine -> lime -> green ->
+// teal -> aqua -> sky -> blue -> violet -> coral) and a live 2D damped wave + displacement simulation
+// that wakes, swirls, and ripples strongly beneath the cursor.
 
 export type Source = { x: number; y: number; color: string; boost: number }
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
-const LV_SIZE = [0, 0.32, 0.56, 0.82]
-const LV_ALPHA = [0, 0.4, 0.6, 0.85]
-const LEVELS = 3
-const LINE = '#e1ecf2'
-const LINE_MAJOR = '#cfdfe8'
+const LEVELS = 6
+const LV_SIZE = [0, 0.3, 0.44, 0.58, 0.72, 0.85, 0.96]
+const LV_ALPHA = [0, 0.24, 0.42, 0.58, 0.74, 0.88, 0.98]
+const LINE = '#dce8ef'
+const LINE_MAJOR = '#c4d8e4'
 const FPS = 30
 
-function hexRgb(hex: string): [number, number, number] {
-  const m = hex.replace('#', '')
-  return [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16)) as [number, number, number]
+// Expanded vivid spectrum around the hue wheel for richer, more saturated STUDIO/0 color fields.
+const STOPS: [number, number, number][] = [
+  [255, 138, 36],   // tangerine
+  [255, 206, 48],   // sunshine
+  [146, 224, 48],   // lime
+  [44, 212, 104],   // leaf green
+  [18, 204, 174],   // teal
+  [16, 209, 238],   // aqua
+  [48, 162, 255],   // sky
+  [54, 106, 255],   // deep blue
+  [164, 82, 255],   // violet
+  [255, 86, 146],   // coral pink
+]
+
+const HUE_N = 96
+const L1 = LEVELS + 1
+const PAL: string[] = []
+for (let h = 0; h < HUE_N; h++) {
+  const u = (h / (HUE_N - 1)) * (STOPS.length - 1)
+  const i = Math.min(STOPS.length - 2, Math.floor(u))
+  const f = u - i
+  const A = STOPS[i]
+  const B = STOPS[i + 1]
+  const r = Math.round(A[0] + (B[0] - A[0]) * f)
+  const g = Math.round(A[1] + (B[1] - A[1]) * f)
+  const b = Math.round(A[2] + (B[2] - A[2]) * f)
+  for (let lv = 0; lv <= LEVELS; lv++) {
+    // Deepen top levels slightly so full regions look rich and saturated
+    const deep = lv >= LEVELS - 1 ? 0.92 : 1
+    PAL.push(`rgba(${Math.round(r * deep)},${Math.round(g * deep)},${Math.round(b * deep)},${LV_ALPHA[lv]})`)
+  }
 }
 
-export type GridHandle = { stop(): void; refresh(): void }
+export type GridHandle = {
+  stop(): void
+  refresh(): void
+  wake(x0: number, y0: number, x1: number, y1: number, strength?: number): void
+  splash(x: number, y: number, amp?: number): void
+}
 
 export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], reduced: boolean): GridHandle {
   const ctx = canvas.getContext('2d')
-  if (!ctx) return { stop() {}, refresh() {} }
-  let W = 0, H = 0, cell = 14, cols = 0, rows = 0, raf = 0, last = 0, stopped = false
-  const fills = new Map<string, string[]>()
-  const fillsOf = (hex: string) => {
-    let f = fills.get(hex)
-    if (!f) {
-      const [r, g, b] = hexRgb(hex)
-      f = LV_ALPHA.map((a) => `rgba(${r},${g},${b},${a})`)
-      fills.set(hex, f)
-    }
-    return f
-  }
+  if (!ctx) return { stop() {}, refresh() {}, wake() {}, splash() {} }
+
+  let W = 0
+  let H = 0
+  let cell = 14
+  let cols = 0
+  let rows = 0
+  let raf = 0
+  let last = 0
+  let stopped = false
+
+  // Water wave + cursor displacement buffers
+  let wH = new Float32Array(0)
+  let wV = new Float32Array(0)
+  let dX = new Float32Array(0)
+  let dY = new Float32Array(0)
+  let tX = new Float32Array(0)
+  let tY = new Float32Array(0)
+  let wet = false
+  let stirred = false
+  let curX = -9999
+  let curY = -9999
+  let curOn = false
 
   function layout() {
     W = canvas.clientWidth
@@ -43,14 +86,158 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
     canvas.width = Math.round(W * s)
     canvas.height = Math.round(H * s)
     ctx!.setTransform(s, 0, 0, s, 0, 0)
-    cell = W >= 700 ? 16 : 13
-    cols = Math.ceil(W / cell)
-    rows = Math.ceil(H / cell)
+    cell = W >= 700 ? 15 : 13
+    const nc = Math.max(1, Math.ceil(W / cell))
+    const nr = Math.max(1, Math.ceil(H / cell))
+    if (nc !== cols || nr !== rows) {
+      cols = nc
+      rows = nr
+      const n = cols * rows
+      wH = new Float32Array(n)
+      wV = new Float32Array(n)
+      dX = new Float32Array(n)
+      dY = new Float32Array(n)
+      tX = new Float32Array(n)
+      tY = new Float32Array(n)
+    }
   }
 
-  function draw(t: number) {
+  function stampDrop(x: number, y: number, amp: number, radiusPx: number) {
+    if (!cols || !rows) return
+    const R = radiusPx * 2.5
+    const c0 = Math.max(0, Math.floor((x - R) / cell))
+    const c1 = Math.min(cols - 1, Math.floor((x + R) / cell))
+    const r0 = Math.max(0, Math.floor((y - R) / cell))
+    const r1 = Math.min(rows - 1, Math.floor((y + R) / cell))
+    const k = 1 / (radiusPx * radiusPx)
+    for (let ri = r0; ri <= r1; ri++) {
+      const dy = (ri + 0.5) * cell - y
+      for (let ci = c0; ci <= c1; ci++) {
+        const dx = (ci + 0.5) * cell - x
+        const q = (dx * dx + dy * dy) * k
+        if (q > 5.8) continue
+        const i = ri * cols + ci
+        let h = wH[i] + amp * (q - 1) * Math.exp(-q)
+        if (h < -3.5) h = -3.5
+        else if (h > 3.5) h = 3.5
+        wH[i] = h
+      }
+    }
+    wet = true
+  }
+
+  function stampSwirl(x: number, y: number, vx: number, vy: number, strength: number) {
+    if (!cols || !rows) return
+    const R = cell * 6.5
+    const c0 = Math.max(0, Math.floor((x - R) / cell))
+    const c1 = Math.min(cols - 1, Math.floor((x + R) / cell))
+    const r0 = Math.max(0, Math.floor((y - R) / cell))
+    const r1 = Math.min(rows - 1, Math.floor((y + R) / cell))
+    for (let ri = r0; ri <= r1; ri++) {
+      const dy = (ri + 0.5) * cell - y
+      for (let ci = c0; ci <= c1; ci++) {
+        const dx = (ci + 0.5) * cell - x
+        const dist = Math.hypot(dx, dy)
+        if (dist > R) continue
+        const f = Math.exp(-(dist * dist) / (2 * (R * 0.48) ** 2)) * strength
+        const i = ri * cols + ci
+        // Tangential swirl + directional wake drag
+        dX[i] += (vx * 0.45 - dy * 0.35) * f
+        dY[i] += (vy * 0.45 + dx * 0.35) * f
+      }
+    }
+    stirred = true
+  }
+
+  function stepWater(dt: number) {
+    const WAVE_C = 14
+    const steps = Math.max(1, Math.ceil((dt * WAVE_C) / 0.45))
+    const h = dt / steps
+    const k = (WAVE_C * WAVE_C * h) / 6
+    const damp = Math.exp(-1.15 * h)
+    const sink = 1 - 0.16 * h
+    const lastC = cols - 1
+    const lastR = rows - 1
+    let mx = 0
+    for (let s = 0; s < steps; s++) {
+      for (let ri = 0; ri < rows; ri++) {
+        const up = ri > 0 ? -cols : 0
+        const dn = ri < lastR ? cols : 0
+        for (let ci = 0; ci < cols; ci++) {
+          const i = ri * cols + ci
+          const l = ci > 0 ? -1 : 0
+          const r = ci < lastC ? 1 : 0
+          const lap =
+            4 * (wH[i + l] + wH[i + r] + wH[i + up] + wH[i + dn]) +
+            wH[i + up + l] +
+            wH[i + up + r] +
+            wH[i + dn + l] +
+            wH[i + dn + r] -
+            20 * wH[i]
+          wV[i] = (wV[i] + k * lap) * damp
+        }
+      }
+      const n = cols * rows
+      for (let i = 0; i < n; i++) {
+        const v = (wH[i] + wV[i] * h) * sink
+        wH[i] = v
+        if (s === steps - 1) {
+          const m = Math.abs(v) + Math.abs(wV[i]) * 0.05
+          if (m > mx) mx = m
+        }
+      }
+    }
+    if (mx < 0.005) {
+      wH.fill(0)
+      wV.fill(0)
+      wet = false
+    }
+  }
+
+  function stepStir(dt: number) {
+    const decay = Math.exp(-dt / 1.4)
+    let mx = 0
+    for (let ri = 0; ri < rows; ri++) {
+      for (let ci = 0; ci < cols; ci++) {
+        const i = ri * cols + ci
+        const l = ci > 0 ? i - 1 : i
+        const r = ci < cols - 1 ? i + 1 : i
+        const u = ri > 0 ? i - cols : i
+        const d = ri < rows - 1 ? i + cols : i
+        tX[i] = (dX[i] * 0.6 + (dX[l] + dX[r] + dX[u] + dX[d]) * 0.1) * decay
+        tY[i] = (dY[i] * 0.6 + (dY[l] + dY[r] + dY[u] + dY[d]) * 0.1) * decay
+      }
+    }
+    const n = cols * rows
+    for (let i = 0; i < n; i++) {
+      let x = tX[i]
+      let y = tY[i]
+      const m = x * x + y * y
+      if (m > 22500) {
+        const s = 150 / Math.sqrt(m)
+        x *= s
+        y *= s
+      }
+      dX[i] = x
+      dY[i] = y
+      if (m > mx) mx = m
+    }
+    if (mx < 0.02) {
+      dX.fill(0)
+      dY.fill(0)
+      stirred = false
+    }
+  }
+
+  function draw(t: number, dt: number) {
+    if (!reduced) {
+      if (wet) stepWater(dt)
+      if (stirred) stepStir(dt)
+    }
+
     ctx!.clearRect(0, 0, W, H)
-    // paper lines, a major line every 4 cells
+
+    // Graph paper lines, major line every 4 cells
     for (let pass = 0; pass < 2; pass++) {
       ctx!.strokeStyle = pass ? LINE_MAJOR : LINE
       ctx!.lineWidth = 1
@@ -67,63 +254,197 @@ export function startGrid(canvas: HTMLCanvasElement, sources: () => Source[], re
       }
       ctx!.stroke()
     }
-    // the colour field: each cell takes the strongest folder's colour, intensity falling off with distance
+
     const src = sources()
-    if (!src.length) return
-    const reach = Math.max(W, H) * 0.42
+    const reach = Math.max(W, H) * 0.44
     const half = cell / 2
+    // Folder hue centers across the spectrum path
+    const folderHues = [0.04, 0.62, 0.14, 0.34]
+
     for (let ri = 0; ri < rows; ri++) {
       const cy = ri * cell + half
+      const brow = (ri & 3) << 2
       for (let ci = 0; ci < cols; ci++) {
         const cx = ci * cell + half
-        let best = 0, bi = 0
+        const idx = ri * cols + ci
+        let sx = cx
+        let sy = cy
+        let wh = 0
+        if (stirred) {
+          sx -= dX[idx]
+          sy -= dY[idx]
+        }
+        if (wet) {
+          const l = ci > 0 ? idx - 1 : idx
+          const r = ci < cols - 1 ? idx + 1 : idx
+          const u = ri > 0 ? idx - cols : idx
+          const d = ri < rows - 1 ? idx + cols : idx
+          sx -= (wH[r] - wH[l]) * 0.65 * cell
+          sy -= (wH[d] - wH[u]) * 0.65 * cell
+          wh = wH[idx]
+        }
+
+        // Organic slow domain warp
+        const wx = sx + 14 * Math.sin(sy * 0.011 + t * 0.25) + 8 * Math.sin((sx + sy) * 0.007 - t * 0.18)
+        const wy = sy + 14 * Math.sin(sx * 0.012 - t * 0.2) + 8 * Math.sin((sx - sy) * 0.008 + t * 0.15)
+
+        // Blend folder territories smoothly around the full spectrum
+        let sw = 0
+        let sh = 0
+        let best = 0
         for (let i = 0; i < src.length; i++) {
           const s = src[i]
-          const r = reach * (1 + s.boost * 0.5)
-          const dx = (cx - s.x) / r, dy = (cy - s.y) / r
-          const v = Math.exp(-(dx * dx + dy * dy) * 2.2) * (0.9 + s.boost * 0.6)
-          if (v > best) { best = v; bi = i }
+          const r = reach * (1 + s.boost * 0.45)
+          const dx = (wx - s.x) / r
+          const dy = (wy - s.y) / r
+          const v = Math.exp(-(dx * dx + dy * dy) * 1.9) * (0.95 + s.boost * 0.65)
+          const w = Math.exp(-(dx * dx + dy * dy) * 2.4)
+          sw += w
+          sh += w * (folderHues[i % folderHues.length] + 0.08 * Math.sin(wx * 0.012 + t * 0.2 + i))
+          if (v > best) best = v
         }
-        // slow breathing drift so the field never sits perfectly still
-        best += Math.sin(cx * 0.013 + t * 0.4) * 0.05 + Math.sin(cy * 0.017 - t * 0.3) * 0.05
-        const lv = Math.min(LEVELS, (best * (LEVELS + 0.55) + BAYER[((ri & 3) << 2) | (ci & 3)] - 0.5) | 0)
+
+        // Rich multi-hue ambient spectrum ribbon across the open canvas so no area is washed out
+        const waveHue =
+          0.5 +
+          0.42 * Math.sin(wx * 0.0045 + wy * 0.0032 + t * 0.18) +
+          0.16 * Math.cos(wx * 0.008 - wy * 0.006 - t * 0.14)
+        let Hnorm = sw > 0.01 ? (sh / sw) * 0.62 + waveHue * 0.38 : waveHue
+        let I = Math.max(best, 0.36 + 0.24 * Math.sin(wx * 0.009 + t * 0.22) * Math.cos(wy * 0.008 - t * 0.18))
+
+        // Direct cursor proximity halo: shifts hue & boosts saturation/dot swell around the pointer
+        let cursorSwell = 0
+        if (curOn) {
+          const cd = Math.hypot(cx - curX, cy - curY)
+          if (cd < 150) {
+            const k = 1 - cd / 150
+            const kk = k * k
+            I = Math.min(1, I + kk * 0.48)
+            Hnorm += kk * 0.22 * Math.sin(t * 1.8 + cd * 0.04)
+            cursorSwell = kk * 0.42
+          }
+        }
+
+        // Water crest / trough modulation
+        let waterSwell = 0
+        if (wh !== 0) {
+          const mag = Math.sqrt(Math.abs(wh))
+          waterSwell = (wh > 0 ? mag : -mag) * 0.55
+          I += wh > 0 ? mag * 0.25 : -mag * 0.1
+          Hnorm += wh * 0.06
+        }
+
+        const nDrift = Math.sin(wx * 0.02 + t * 0.45) * 0.06 + Math.sin(wy * 0.022 - t * 0.35) * 0.06
+        const intensity = Math.max(0, Math.min(1, I + nDrift))
+        const lv = Math.min(LEVELS, (intensity * (LEVELS + 0.65) + BAYER[brow | (ci & 3)] - 0.45) | 0)
         if (lv <= 0) continue
-        const sz = (cell - 1) * LV_SIZE[lv]
-        ctx!.fillStyle = fillsOf(src[bi].color)[lv]
-        ctx!.fillRect(cx - sz / 2 + 0.5, cy - sz / 2 + 0.5, sz, sz)
+
+        const hue01 = ((Hnorm % 1) + 1) % 1
+        const hueIdx = Math.min(HUE_N - 1, Math.round(hue01 * (HUE_N - 1)))
+        let sz = (cell - 1) * LV_SIZE[lv] * Math.max(0.32, 1 + waterSwell + cursorSwell)
+        if (sz > cell) sz = cell
+        ctx!.fillStyle = PAL[hueIdx * L1 + lv]
+        ctx!.fillRect(cx - sz * 0.5 + 0.5, cy - sz * 0.5 + 0.5, sz, sz)
       }
     }
   }
 
+  let prevNow = performance.now()
   function frame(now: number) {
     raf = 0
     if (stopped || document.hidden) return
     raf = requestAnimationFrame(frame)
     if (now - last < 1000 / FPS) return
+    const dt = Math.min(0.05, (now - prevNow) / 1000 || 0.033)
+    prevNow = now
     last = now
-    draw(now / 1000)
+    draw(now / 1000, dt)
   }
+
   const kick = () => {
-    if (reduced) draw(0)
-    else if (!raf && !stopped && !document.hidden) raf = requestAnimationFrame(frame)
+    if (reduced) draw(0, 0.016)
+    else if (!raf && !stopped && !document.hidden) {
+      prevNow = performance.now()
+      raf = requestAnimationFrame(frame)
+    }
   }
-  const onResize = () => {
-    layout()
-    if (reduced) draw(0)
+
+  const onMove = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect()
+    const nx = e.clientX - r.left
+    const ny = e.clientY - r.top
+    if (nx < 0 || ny < 0 || nx > r.width || ny > r.height) {
+      curOn = false
+      return
+    }
+    if (curOn && !reduced) {
+      const dx = nx - curX
+      const dy = ny - curY
+      const dist = Math.hypot(dx, dy)
+      if (dist > 1.5) {
+        const steps = Math.min(8, Math.max(1, Math.ceil(dist / (cell * 0.8))))
+        for (let s = 1; s <= steps; s++) {
+          const px = curX + (dx * s) / steps
+          const py = curY + (dy * s) / steps
+          stampDrop(px, py, Math.min(1.3, dist * 0.03), cell * 2.1)
+        }
+        stampSwirl(nx, ny, dx, dy, Math.min(0.45, dist * 0.015))
+      }
+    }
+    curX = nx
+    curY = ny
+    curOn = true
+  }
+
+  const onDown = (e: PointerEvent) => {
+    if (reduced) return
+    const r = canvas.getBoundingClientRect()
+    const nx = e.clientX - r.left
+    const ny = e.clientY - r.top
+    if (nx < 0 || ny < 0 || nx > r.width || ny > r.height) return
+    curX = nx
+    curY = ny
+    curOn = true
+    stampDrop(nx, ny, 2.4, cell * 2.8)
+    stampSwirl(nx, ny, 14, -14, 0.65)
+  }
+
+  const onLeave = () => {
+    curOn = false
   }
 
   layout()
   kick()
-  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize)
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { layout(); if (reduced) draw(0, 0.016) })
   ro?.observe(canvas)
+  const host = canvas.parentElement
+  host?.addEventListener('pointermove', onMove, { passive: true })
+  host?.addEventListener('pointerdown', onDown, { passive: true })
+  host?.addEventListener('pointerleave', onLeave, { passive: true })
   document.addEventListener('visibilitychange', kick)
+
   return {
     stop() {
       stopped = true
       cancelAnimationFrame(raf)
       ro?.disconnect()
+      host?.removeEventListener('pointermove', onMove)
+      host?.removeEventListener('pointerdown', onDown)
+      host?.removeEventListener('pointerleave', onLeave)
       document.removeEventListener('visibilitychange', kick)
     },
     refresh: kick,
+    wake(x0: number, y0: number, x1: number, y1: number, strength = 0.8) {
+      if (reduced) return
+      const r = canvas.getBoundingClientRect()
+      stampDrop(x1 - r.left, y1 - r.top, strength, cell * 2)
+      stampSwirl(x1 - r.left, y1 - r.top, x1 - x0, y1 - y0, strength * 0.5)
+    },
+    splash(x: number, y: number, amp = 2.6) {
+      if (reduced) return
+      const r = canvas.getBoundingClientRect()
+      stampDrop(x - r.left, y - r.top, amp, cell * 3)
+      stampSwirl(x - r.left, y - r.top, 20, 20, 0.8)
+    },
   }
 }

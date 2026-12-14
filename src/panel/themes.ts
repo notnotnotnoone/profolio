@@ -56,19 +56,19 @@ export const THEMES: Record<Theme['id'], Theme> = {
       '--frame': 'none',
     },
   },
-  // dark asphalt, highway-green sign frame with white inner border and rivets, amber accents, road-sign sans
+  // white paper box, highway-green sign frame with white inner border and rivets, amber accents, road-sign sans
   completionist: {
     id: 'completionist',
     texture: 'contour lines',
     fontsHref: gf('family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600'),
     vars: {
-      '--bg': '#1c1e21',
-      '--surface': '#25282c',
-      '--fg': '#f4f1e8',
-      '--muted': '#a4abb3',
-      '--accent': '#ff9f1c',
-      '--accent-2': '#1f9d6a',
-      '--border': '#f4f1e8',
+      '--bg': '#ffffff',
+      '--surface': '#f3f6f4',
+      '--fg': '#16221c',
+      '--muted': '#4b5a52',
+      '--accent': '#006b3f',
+      '--accent-2': '#ff9f1c',
+      '--border': '#d5ddd6',
       '--radius': '10px',
       '--font-display': "'Overpass', 'Segoe UI', system-ui, sans-serif",
       '--font-body': "'Overpass', 'Segoe UI', system-ui, sans-serif",

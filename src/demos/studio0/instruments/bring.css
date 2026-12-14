@@ -1,0 +1,238 @@
+/* Bring — Zero-G Cluster (Magnetic Containment Bay).
+   Frosted-glass --fc-tinted containment chamber + center reticle + drifting tactile pill tiles.
+   Strict token discipline: zero raw hex/rgb/rgba/hsl/oklch literals. */
+
+.tp-bring {
+  width: 100%;
+  padding: var(--sp-1) 0;
+}
+
+.tp-bring-bay {
+  position: relative;
+  width: 100%;
+  height: 204px;
+  border-radius: calc(var(--radius-key) + 5px);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 54%, color-mix(in srgb, var(--fc, var(--spec-1)) 20%, transparent) 0%, transparent 56%),
+    color-mix(in srgb, var(--fc, var(--spec-1)) 8%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--fc, var(--spec-1)) 26%, var(--plastic-edge));
+  box-shadow:
+    inset 0 2px 10px var(--shadow-soft),
+    0 1px 0 var(--flash);
+}
+
+.tp-bring.is-all-packed .tp-bring-bay {
+  border-color: color-mix(in srgb, var(--fc, var(--spec-1)) 58%, var(--plastic-edge));
+  box-shadow:
+    inset 0 2px 12px color-mix(in srgb, var(--fc, var(--spec-1)) 18%, transparent),
+    0 0 16px color-mix(in srgb, var(--fc, var(--spec-1)) 18%, transparent);
+}
+
+.tp-bring-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tp-bring-hud {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 0;
+  pointer-events: none;
+}
+
+.tp-bring-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--plastic) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fc, var(--spec-1)) 26%, var(--plastic-edge));
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.tp-bring-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fc, var(--spec-1));
+  box-shadow: 0 0 5px color-mix(in srgb, var(--fc, var(--spec-1)) 65%, transparent);
+}
+
+.tp-bring-count {
+  font-family: var(--font-dot);
+  font-weight: 900;
+  font-size: 1.35rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* Center magnetic core reticle */
+.tp-bring-reticle {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 112px;
+  height: 112px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tp-bring-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.tp-bring-ring-outer {
+  border: 1px dashed color-mix(in srgb, var(--fc, var(--spec-1)) 38%, var(--ink-soft));
+}
+
+.tp-bring-ring-inner {
+  inset: 26px;
+  border: 1px solid color-mix(in srgb, var(--fc, var(--spec-1)) 32%, transparent);
+  background: color-mix(in srgb, var(--fc, var(--spec-1)) 8%, transparent);
+}
+
+.tp-bring-cross-h,
+.tp-bring-cross-v {
+  position: absolute;
+  background: color-mix(in srgb, var(--fc, var(--spec-1)) 28%, transparent);
+}
+
+.tp-bring-cross-h {
+  left: 14px;
+  right: 14px;
+  top: 50%;
+  height: 1px;
+}
+
+.tp-bring-cross-v {
+  top: 14px;
+  bottom: 14px;
+  left: 50%;
+  width: 1px;
+}
+
+.tp-bring-pulse {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--fc, var(--spec-1));
+  animation: tp-bring-pulse 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tp-bring-pulse {
+  0% { opacity: 0.9; transform: scale(0.75); }
+  100% { opacity: 0; transform: scale(1.65); }
+}
+
+.tp-bring-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.tp-bring-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  will-change: transform;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.tp-bring-tile:focus-visible {
+  outline: 2px solid var(--fc, var(--spec-1));
+  outline-offset: 2px;
+}
+
+.tp-bring-tile.is-loose {
+  background: var(--plastic);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--fc, var(--spec-1)) 28%, var(--plastic-edge));
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--ink) 12%, transparent),
+    0 4px 10px color-mix(in srgb, var(--ink) 8%, transparent),
+    inset 0 1px 0 var(--flash);
+}
+
+.tp-bring-tile.is-loose:hover {
+  border-color: var(--fc, var(--spec-1));
+}
+
+.tp-bring-tile.is-packed {
+  background: var(--fc, var(--spec-1));
+  color: var(--flash);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, var(--fc, var(--spec-1)));
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--ink) 18%, var(--fc, var(--spec-1))),
+    0 3px 10px color-mix(in srgb, var(--fc, var(--spec-1)) 34%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--flash) 55%, transparent);
+}
+
+.tp-bring-tile-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: color-mix(in srgb, var(--fc, var(--spec-1)) 55%, var(--ink-soft));
+}
+
+.tp-bring-tile.is-packed .tp-bring-tile-dot {
+  background: var(--flash);
+  box-shadow: 0 0 5px var(--flash);
+}
+
+/* Reduced motion: clean static flex staging */
+.tp-bring-bay.is-reduced {
+  height: auto;
+  min-height: 120px;
+  padding-bottom: 12px;
+}
+
+.tp-bring-bay.is-reduced .tp-bring-stage {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 12px 4px;
+}
+
+.tp-bring-bay.is-reduced .tp-bring-tile {
+  position: relative;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-bring-pulse {
+    animation: none;
+  }
+}

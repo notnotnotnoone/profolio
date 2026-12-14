@@ -1,0 +1,207 @@
+/* Countdown — Burn Grid v3 live 30x60 fire & falling-ash particle chamber.
+   Bright white-plastic (--plastic) + frosted ceramic bay + multi-color live fire + black ash void drop.
+   Strict token discipline: zero raw hex/rgb/rgba/hsl/oklch literals; no heavy var(--ink) card shells. */
+
+.tp-countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-1) 0;
+}
+
+/* Hero telemetry header: Doto 900 countdown readout + pulsing urgency LED pill */
+.tp-cd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.tp-cd-readout {
+  font-family: var(--font-dot);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 5.5vw, 2.25rem);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.tp-countdown.is-late .tp-cd-readout {
+  color: var(--c-tasks);
+}
+
+.tp-cd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fc, var(--spec-1)) 10%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--fc, var(--spec-1)) 26%, var(--plastic-edge));
+  box-shadow: inset 0 1px 0 var(--flash);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: var(--fs-label);
+  line-height: 1;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.tp-cd-status.is-today {
+  background: color-mix(in srgb, var(--spec-7) 22%, var(--paper));
+  border-color: color-mix(in srgb, var(--spec-8) 44%, var(--plastic-edge));
+  color: var(--ink);
+}
+
+.tp-cd-status.is-late {
+  background: color-mix(in srgb, var(--c-tasks) 18%, var(--paper));
+  border-color: color-mix(in srgb, var(--c-tasks) 54%, var(--plastic-edge));
+  color: var(--ink);
+}
+
+.tp-cd-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--spec-8);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--spec-8) 22%, transparent);
+  animation: tp-cd-led-pulse 1.8s ease-in-out infinite;
+}
+
+.tp-cd-led.is-today {
+  background: var(--spec-7);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--spec-7) 34%, transparent),
+    0 0 6px color-mix(in srgb, var(--spec-8) 45%, transparent);
+  animation-duration: 1.2s;
+}
+
+.tp-cd-led.is-late {
+  background: var(--c-tasks);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--c-tasks) 32%, transparent),
+    0 0 7px color-mix(in srgb, var(--c-tasks) 55%, transparent);
+  animation-duration: 0.9s;
+}
+
+@keyframes tp-cd-led-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.22); }
+}
+
+/* Recessed frosted-ceramic thermal chamber */
+.tp-cd-chamber {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: var(--sp-2);
+  border-radius: calc(var(--radius-key) + 5px);
+  background: color-mix(in srgb, var(--fc, var(--spec-1)) 10%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--fc, var(--spec-1)) 28%, var(--plastic-edge));
+  box-shadow:
+    inset 0 2px 6px color-mix(in srgb, var(--ink) 8%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--flash) 50%, transparent),
+    0 2px 8px -5px var(--shadow-soft),
+    0 1px 0 var(--flash);
+}
+
+.tp-countdown.is-late .tp-cd-chamber {
+  background: color-mix(in srgb, var(--c-tasks) 12%, var(--paper));
+  border-color: color-mix(in srgb, var(--c-tasks) 45%, var(--plastic-edge));
+}
+
+.tp-cd-bezel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.tp-cd-meta {
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.tp-cd-ticks {
+  flex: 1;
+  height: 6px;
+  min-width: 12px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 16%, transparent) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+.tp-cd-cells-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.tp-countdown.is-late .tp-cd-cells-count {
+  color: var(--c-tasks);
+}
+
+.tp-cd-bolt {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--plastic);
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, var(--plastic-edge));
+  box-shadow: inset 0 1px 0 var(--flash);
+  position: relative;
+}
+
+.tp-cd-bolt::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 50%;
+  height: 1px;
+  background: color-mix(in srgb, var(--ink) 26%, transparent);
+  transform: translateY(-50%) rotate(-32deg);
+}
+
+/* 30x60 micro-block fire stage + bottom void drop zone */
+.tp-cd-stage {
+  position: relative;
+  width: 100%;
+  height: 184px;
+  border-radius: var(--radius-key);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, var(--plastic-edge));
+  box-shadow:
+    inset 0 2px 6px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 1px 0 var(--flash);
+}
+
+.tp-cd-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-cd-led {
+    animation: none;
+  }
+}

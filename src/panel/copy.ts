@@ -15,13 +15,13 @@ export const COPY: Record<Theme['id'], PanelCopy> = {
     ],
   },
   studio0: {
-    hook: 'Say your schoolwork out loud and watch a crew file it.',
+    hook: 'Say your schoolwork out loud and watch Jev file it.',
     pitch:
-      'STUDIO/0 is a study board. You talk to a voice pill, a fast model picks a folder for each thing you say, and small cursors carry the cards there as you watch. Nothing happens in the backend without something on screen showing it.',
+      'STUDIO/0 is a study board. You talk to the voice pill, Jev picks a folder and task instrument for each thing you say, and carries the card there as you watch. Nothing happens in the backend without something on screen showing it.',
     spec: [
       ['stack', 'React 18, TypeScript, Vite, Tailwind v4'],
       ['server', 'Vercel function calling OpenRouter'],
-      ['offline', 'keyword fallback when the API is down'],
+      ['objects', '11 tactile hardware task instruments'],
     ],
   },
   completionist: {

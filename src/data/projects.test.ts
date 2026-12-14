@@ -6,9 +6,9 @@ describe('projects data', () => {
     expect(FLAGSHIPS.map((p) => p.id)).toEqual(['flexrouter', 'studio0', 'completionist'])
   })
 
-  it('archive holds exactly the six archive projects', () => {
+  it('archive holds all eight other projects including Smarter Shuffle and Clamshell', () => {
     expect(ARCHIVE.map((p) => p.id).sort()).toEqual(
-      ['agora', 'ai-sync', 'clausbook', 'roadmap-gen', 'stash', 'ytphone'],
+      ['agora', 'ai-sync', 'clamshell', 'clausbook', 'roadmap-gen', 'smarter-shuffle', 'stash', 'ytphone'],
     )
   })
 

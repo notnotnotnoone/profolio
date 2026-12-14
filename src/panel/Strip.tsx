@@ -1,9 +1,29 @@
+import type { CSSProperties } from 'react'
 import type { Project } from '../data/projects'
+import { useGlStatus } from '../gl/GlStatus'
+import { groundFirst } from '../gl/uniforms'
 
-/** Closed column. Display only: Deck wraps it in role="button", so nothing interactive inside. */
+/**
+ * Fallback when WebGL is off: the strip's ground, with its inks washing in
+ * faintly from the top and fading out before the name at the bottom.
+ */
+function fallbackBackground(palette: Project['palette']): CSSProperties {
+  const [ground, a, b, c, d] = groundFirst(palette)
+  return {
+    backgroundColor: ground,
+    backgroundImage: `linear-gradient(180deg, ${a}4d 0%, ${b}40 22%, ${c}33 44%, ${d}1f 66%, ${ground}00 88%)`,
+  }
+}
+
+/**
+ * Closed column. Display only: Deck wraps it in role="button", so nothing
+ * interactive inside. With WebGL up it is transparent and the texture layer
+ * shows through; otherwise it paints a palette gradient.
+ */
 export function Strip({ project, index }: { project: Project; index: 0 | 1 | 2 }) {
+  const { available } = useGlStatus()
   return (
-    <div className="strip">
+    <div className="strip" data-gl={available ? 'on' : 'off'} style={available ? undefined : fallbackBackground(project.palette)}>
       <span className="strip-index">{`${String(index + 1).padStart(2, '0')}/03`}</span>
       <span className="strip-name">{project.name}</span>
       <span className="strip-rail" aria-hidden="true">

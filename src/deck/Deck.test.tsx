@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { useReducer } from 'react'
 import { Deck } from './Deck'
-import { columnWidths, type DeckState } from './deckState'
+import { columnWidths, deckReducer, type DeckState } from './deckState'
 
 const state: DeckState = { phase: 'open', open: 1 }
 const renderPanel = (i: number, isOpen: boolean) => <span>{`panel-${i}-${isOpen ? 'open' : 'closed'}`}</span>
@@ -37,5 +38,39 @@ describe('Deck', () => {
     expect(screen.getByTestId('deck-col-0')).toHaveAttribute('data-strip-index', '0')
     expect(screen.getByTestId('deck-col-1')).not.toHaveAttribute('data-strip-index')
     expect(screen.getByTestId('deck-col-2')).toHaveAttribute('data-strip-index', '2')
+  })
+
+  it('opening a strip with Enter or Space moves focus to the opened panel heading', () => {
+    function Live() {
+      const [s, dispatch] = useReducer(deckReducer, state)
+      return (
+        <Deck
+          state={s}
+          dispatch={dispatch}
+          renderPanel={(i, isOpen) => (isOpen ? <h2 tabIndex={-1}>{`heading-${i}`}</h2> : <span>{`strip-${i}`}</span>)}
+        />
+      )
+    }
+    render(<Live />)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'strip-2' }), { key: 'Enter' })
+    expect(screen.getByRole('heading', { name: 'heading-2' })).toHaveFocus()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'strip-0' }), { key: ' ' })
+    expect(screen.getByRole('heading', { name: 'heading-0' })).toHaveFocus()
+  })
+
+  it('opening a strip with a click leaves focus alone', () => {
+    function Live() {
+      const [s, dispatch] = useReducer(deckReducer, state)
+      return (
+        <Deck
+          state={s}
+          dispatch={dispatch}
+          renderPanel={(i, isOpen) => (isOpen ? <h2 tabIndex={-1}>{`heading-${i}`}</h2> : <span>{`strip-${i}`}</span>)}
+        />
+      )
+    }
+    render(<Live />)
+    fireEvent.click(screen.getByRole('button', { name: 'strip-2' }))
+    expect(screen.getByRole('heading', { name: 'heading-2' })).not.toHaveFocus()
   })
 })

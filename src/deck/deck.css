@@ -17,6 +17,14 @@
 .deck-col:not([data-open='true']) {
   cursor: pointer;
 }
+.deck-col:focus {
+  outline: none;
+}
+/* the column clips (overflow: hidden), so the ring is drawn inside it, in the strip's own theme */
+.deck-col:focus-visible > .panel {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
 
 /*
  * Row layout: the open panel is always laid out at its final open width

@@ -56,7 +56,7 @@ export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, spec
           <header className="panel-header">
             <div className="panel-brand">
               <Logo size={32} />
-              <h2>{project.name}</h2>
+              <h2 tabIndex={-1}>{project.name}</h2>
               <time dateTime={project.shipped}>{formatShipped(project.shipped)}</time>
             </div>
             <LinkButton slot={project.primary} kind="primary" />

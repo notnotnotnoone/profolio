@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { FLAGSHIPS } from '../data/projects'
 import { FlagshipPanel } from './FlagshipPanel'
 import { THEMES } from './themes'
@@ -61,5 +61,17 @@ describe('FlagshipPanel', () => {
   it('renders extra after the stage', () => {
     render(panel(2, true, { extra: <div>roadmap</div> }))
     expect(screen.getByText('roadmap')).toBeInTheDocument()
+  })
+
+  it('a stage or extra that throws shows one quiet line, and the rest of the panel stays', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const Boom = () => {
+      throw new Error('demo blew up')
+    }
+    render(panel(2, true, { stage: <Boom />, extra: <Boom /> }))
+    expect(screen.getAllByText("This demo didn't load. The links above still work.")).toHaveLength(2)
+    expect(screen.getByRole('heading', { name: FLAGSHIPS[2].name })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download ↗' })).toBeInTheDocument()
+    quiet.mockRestore()
   })
 })

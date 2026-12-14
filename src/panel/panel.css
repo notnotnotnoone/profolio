@@ -65,6 +65,8 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 }
 .panel-stage > :first-child { flex: 1; min-height: 0; }
 
+.panel-stage-error { margin: 0; align-self: center; font: 400 0.8rem var(--font-mono); color: var(--muted); }
+
 .panel-footer {
   flex: none; display: flex; justify-content: space-between;
   padding: 8px var(--pad); border-top: 1px solid var(--border);

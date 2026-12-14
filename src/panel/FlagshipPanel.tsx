@@ -3,6 +3,7 @@ import type { Project } from '../data/projects'
 import { formatShipped } from '../archive/Archive'
 import { LOGOS } from '../logos'
 import { LinkButton } from './LinkButton'
+import { StageBoundary } from './StageBoundary'
 import { Strip } from './Strip'
 import type { Theme } from './themes'
 import './panel.css'
@@ -75,8 +76,8 @@ export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, spec
               </dl>
             </div>
             <div className="panel-stage">
-              {stage}
-              {extra}
+              <StageBoundary>{stage}</StageBoundary>
+              {extra && <StageBoundary>{extra}</StageBoundary>}
             </div>
           </div>
           <footer className="panel-footer">

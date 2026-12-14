@@ -55,6 +55,24 @@ a:hover { color: var(--ink-soft); }
 .footer__replay:hover { border-color: var(--ink); }
 .deck-placeholder { height: 90vh; }
 
+/* Phone: handle and links share the first row, the headline sits under them in two short lines. */
+@media (max-width: 767px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.4rem;
+    padding: 0.7rem 1rem 0.75rem;
+  }
+  .topbar__nav { gap: 1rem; }
+  .topbar__headline {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 0.68rem;
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

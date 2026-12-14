@@ -66,8 +66,10 @@
 /* Phone: the open panel is one scrolling column (pitch, then stage) with no spine. */
 @media (max-width: 767px) {
   .deck-col[data-open='true'] .panel-spine { display: none; }
-  .deck-col[data-open='true'] .panel-header { height: auto; flex-wrap: wrap; padding: 10px var(--pad); }
-  .deck-col[data-open='true'] .link-btn { width: auto; padding: 0 14px; }
+  .deck-col[data-open='true'] .panel-header { height: auto; flex-wrap: wrap; row-gap: 10px; padding: 12px var(--pad); }
+  /* brand on its own row, then Live and Repo side by side at equal widths */
+  .deck-col[data-open='true'] .panel-brand { flex: 1 0 100%; }
+  .deck-col[data-open='true'] .link-btn { flex: 1 1 0; width: auto; padding: 0 14px; }
   .deck-col[data-open='true'] .panel-body {
     flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
   }

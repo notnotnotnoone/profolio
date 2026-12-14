@@ -15,12 +15,11 @@ export function Studio0PitchBackdrop() {
       () => {
         const w = canvas.clientWidth || 360
         const h = canvas.clientHeight || 520
+        // 3 authentic STUDIO/0 territories (warm tasks top-left, cool decks top/mid-right, green cas bottom)
         return [
-          { x: w * 0.18, y: h * 0.14, color: '#ff8a24', boost: 0.15 },
-          { x: w * 0.84, y: h * 0.22, color: '#2e7bff', boost: 0.15 },
-          { x: w * 0.52, y: h * 0.48, color: '#ff5692', boost: 0.15 },
-          { x: w * 0.2, y: h * 0.82, color: '#3ed46b', boost: 0.15 },
-          { x: w * 0.84, y: h * 0.84, color: '#10d1ee', boost: 0.15 },
+          { x: w * 0.16, y: h * 0.14, color: '#ff9f2e', boost: 0.2 },
+          { x: w * 0.88, y: h * 0.34, color: '#3ba8ff', boost: 0.2 },
+          { x: w * 0.34, y: h * 0.88, color: '#3ed46b', boost: 0.2 },
         ]
       },
       prefersReduced(),

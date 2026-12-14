@@ -15,6 +15,8 @@ export type StripFeel = {
 const IDLE: StripFeel = { strip: null, mode: 'idle', progress: 0, x: 0, y: 0 }
 
 const inScrollOwner = (t: EventTarget | null) => t instanceof Element && t.closest('[data-scroll-owner]') !== null
+/** Sideways wheel and swipe only switch panels when they happen over the deck itself. */
+const inDeck = (t: EventTarget | null) => t instanceof Element && t.closest('.deck') !== null
 
 function isEditable(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false
@@ -37,7 +39,8 @@ function stripAt(x: number, y: number, open: PanelIndex): { index: PanelIndex; e
  * Panel-switching inputs (spec §6.3): arrow keys, cursor fling/drift into a
  * closed strip, and trackpad sideways push. Returns the strip "feel" for the
  * WebGL layer as a ref, read once per frame: bog republishes every frame and
- * must not re-render the app. Events inside `[data-scroll-owner]` never switch panels.
+ * must not re-render the app. Wheel and swipe count only inside `.deck`, and events
+ * inside `[data-scroll-owner]` never switch panels.
  */
 export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void): MutableRefObject<StripFeel> {
   const feel = useRef<StripFeel>(IDLE)
@@ -152,7 +155,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
 
     const onWheel = (e: WheelEvent) => {
       const s = stateRef.current
-      if (s.phase !== 'open' || inScrollOwner(e.target)) return
+      if (s.phase !== 'open' || !inDeck(e.target) || inScrollOwner(e.target)) return
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
       e.preventDefault() // keep sideways swipes from triggering browser back/forward
       clearTimeout(wheelTimer)
@@ -186,7 +189,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       const t = e.touches[0] ?? e.changedTouches[0]
       touchStart =
         t && e.touches.length <= 1 && isPhone()
-          ? { x: t.clientX, y: t.clientY, ok: !inScrollOwner(e.target) && !isEditable(e.target) }
+          ? { x: t.clientX, y: t.clientY, ok: inDeck(e.target) && !inScrollOwner(e.target) && !isEditable(e.target) }
           : null
     }
     const onTouchEnd = (e: TouchEvent) => {

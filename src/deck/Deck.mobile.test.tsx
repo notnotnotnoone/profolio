@@ -71,6 +71,18 @@ describe('Deck on a phone', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
+  it('ignores swipes that start outside .deck', () => {
+    const dispatch = vi.fn()
+    render(
+      <>
+        <section aria-label="archive" />
+        <Harness state={OPEN_1} dispatch={dispatch} />
+      </>,
+    )
+    swipe(screen.getByRole('region', { name: 'archive' }), [300, 400], [100, 400])
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
   it('has no fling or bog: mouse movement into a strip does nothing', () => {
     const dispatch = vi.fn()
     render(<Harness state={OPEN_1} dispatch={dispatch} />)

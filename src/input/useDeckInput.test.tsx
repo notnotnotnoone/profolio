@@ -134,11 +134,13 @@ describe('useDeckInput: cursor', () => {
   })
 })
 
+const deckEl = () => document.querySelector('.deck') as HTMLElement
+
 describe('useDeckInput: trackpad', () => {
   it('a sideways push past WHEEL_BREAK dispatches NEXT once', () => {
     const dispatch = setup()
     for (let i = 0; i < 6; i++) {
-      fireEvent.wheel(document.body, { deltaX: 60, deltaY: 0 })
+      fireEvent.wheel(deckEl(), { deltaX: 60, deltaY: 0 })
       advance(16)
     }
     expect(dispatch).toHaveBeenCalledTimes(1)
@@ -147,7 +149,7 @@ describe('useDeckInput: trackpad', () => {
 
   it('gentle pressure sinks the neighbouring strip without switching', () => {
     const dispatch = setup()
-    fireEvent.wheel(document.body, { deltaX: -110, deltaY: 0 })
+    fireEvent.wheel(deckEl(), { deltaX: -110, deltaY: 0 })
     expect(dispatch).not.toHaveBeenCalled()
     expect(lastFeel!.current).toMatchObject({ strip: 0, mode: 'bog', progress: 0.5 })
   })
@@ -155,13 +157,23 @@ describe('useDeckInput: trackpad', () => {
   it('a wheel break splash survives the wheel idle timer and ends on its own', () => {
     setup()
     for (let i = 0; i < 6; i++) {
-      fireEvent.wheel(document.body, { deltaX: 60, deltaY: 0 })
+      fireEvent.wheel(deckEl(), { deltaX: 60, deltaY: 0 })
       advance(16)
     }
     expect(lastFeel!.current).toMatchObject({ strip: 2, mode: 'splash' })
     advance(WHEEL_IDLE_MS + 50) // the idle timer has fired, the splash is still playing
     expect(lastFeel!.current).toMatchObject({ strip: 2, mode: 'splash' })
     advance(SPLASH_MS)
+    expect(lastFeel!.current).toMatchObject({ strip: null, mode: 'idle' })
+  })
+
+  it('a sideways push outside .deck (archive, footer) dispatches nothing', () => {
+    const dispatch = setup()
+    for (let i = 0; i < 6; i++) {
+      fireEvent.wheel(document.body, { deltaX: 60, deltaY: 0 })
+      advance(16)
+    }
+    expect(dispatch).not.toHaveBeenCalled()
     expect(lastFeel!.current).toMatchObject({ strip: null, mode: 'idle' })
   })
 

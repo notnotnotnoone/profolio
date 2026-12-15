@@ -88,20 +88,13 @@ describe('useBoot with Deck', () => {
 })
 
 describe('replayBoot', () => {
-  it('scrolls smoothly to the top first, then dispatches REPLAY', () => {
+  it('jumps to the top first so the opening plays in view, then dispatches REPLAY', () => {
     const order: string[] = []
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(((o: ScrollToOptions) => {
       order.push(`scroll:${o.top}:${o.behavior}`)
     }) as typeof window.scrollTo)
-    replayBoot((a) => order.push(a.type), false)
-    expect(order).toEqual(['scroll:0:smooth', 'REPLAY'])
-    scroll.mockRestore()
-  })
-
-  it('jumps without smoothing under reduced motion', () => {
-    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-    replayBoot(() => {}, true)
-    expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'auto' })
+    replayBoot((a) => order.push(a.type))
+    expect(order).toEqual(['scroll:0:auto', 'REPLAY'])
     scroll.mockRestore()
   })
 })

@@ -48,9 +48,13 @@ export function initialDeckState(): DeckState {
     : INITIAL
 }
 
-/** Footer "Replay boot": back to the top first (no smoothing under reduced motion), then the opening. */
-export function replayBoot(dispatch: (a: DeckAction) => void, reducedMotion: boolean): void {
-  window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })
+/**
+ * Footer "Replay boot": jump to the top instantly, then start the opening. A smooth scroll from the
+ * footer takes longer than the 1.2s opening, so the strips used to play off-screen and finish as
+ * the page arrived. The boot animation itself supplies the motion.
+ */
+export function replayBoot(dispatch: (a: DeckAction) => void): void {
+  window.scrollTo({ top: 0, behavior: 'auto' })
   dispatch({ type: 'REPLAY' })
 }
 

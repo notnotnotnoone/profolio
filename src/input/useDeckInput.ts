@@ -145,7 +145,17 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
       if (isEditable(e.target) || inScrollOwner(e.target)) return
       e.preventDefault()
+      const from = document.activeElement
+      // Switching with the arrow keys unmounts whatever was focused inside the old panel (or
+      // leaves focus on a closed strip). Hand keyboard/AT focus to the newly opened heading.
+      const handoff = !from || from === document.body || (from instanceof Element && from.closest('.deck') !== null)
+      const before = stateRef.current.open
       dispatchRef.current({ type: e.key === 'ArrowRight' ? 'NEXT' : 'PREV' })
+      if (!handoff) return
+      requestAnimationFrame(() => {
+        if (stateRef.current.phase !== 'open' || stateRef.current.open === before) return
+        document.querySelector<HTMLElement>('.deck-col[data-open="true"] h2[tabindex="-1"]')?.focus()
+      })
     }
 
     // ---- trackpad ----

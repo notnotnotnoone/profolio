@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ObjectTypesList, STUDIO0_OBJECT_TYPES } from './ObjectTypesList'
 import { Studio0Demo } from './Studio0Demo'
 import { EXAMPLES } from './sortClient'
@@ -67,6 +67,24 @@ describe('Studio0Demo', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /stop and collapse voice pill/i }))
     expect(screen.queryByRole('dialog', { name: /dynamic island voice pill/i })).not.toBeInTheDocument()
+  })
+
+  it('lands focus in the voice pill, closes it on Escape, and returns focus to the mic key', async () => {
+    stubSpeech(
+      class {
+        start() {}
+        stop() {}
+      },
+    )
+    render(<Studio0Demo />)
+    const mic = screen.getByRole('button', { name: /speak a note/i })
+    mic.focus()
+    fireEvent.click(mic)
+    const input = screen.getByLabelText('Spoken phrase')
+    expect(input).toHaveFocus()
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: /dynamic island voice pill/i })).not.toBeInTheDocument()
+    await waitFor(() => expect(mic).toHaveFocus())
   })
 
   it('files a note locally when the API says 429, with no error text anywhere', async () => {

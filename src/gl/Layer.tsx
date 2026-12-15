@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { FLAGSHIPS } from '../data/projects'
 import type { PanelIndex } from '../deck/deckState'
+import type { PeelCue } from '../deck/unfoldCue'
 import type { StripFeel } from '../input/useDeckInput'
 import { acquireGl, disposeGl, drawStrips, type GlBundle, type StripDraw } from './gl'
 import { SPLASH_MS } from '../input/constants'
@@ -17,10 +18,81 @@ type Props = {
   /** Draw a still frame (redrawn on layout changes), never a loop. */
   reducedMotion: boolean
   onStatusChange?: (available: boolean) => void
+  /** Set by the Deck on a switch: peel that strip's live texture across the opening panel. */
+  peel?: MutableRefObject<PeelCue | null>
 }
 
 const PALETTES = FLAGSHIPS.map((p) => paletteUniform(groundFirst(p.palette)))
 const MAX_DPR = 2
+/** Peel wash width in CSS px at the sweeping edge (narrows slightly as it fades). */
+const PEEL_BAND_PX = 170
+
+/**
+ * Draws the opened strip's live texture (still rendered under the panel in the
+ * GL canvas) as a feathered wash riding the moving column edge, fading inward.
+ * Runs right after drawStrips, so the GL drawing buffer is still readable.
+ */
+function paintPeel(
+  ctx: CanvasRenderingContext2D,
+  src: HTMLCanvasElement,
+  cue: PeelCue,
+  t: number,
+  col: Column,
+  box: { w: number; h: number },
+): void {
+  const kx = box.w > 0 ? src.width / box.w : 1
+  const ky = box.h > 0 ? src.height / box.h : 1
+  const [cx, , cw] = col.rect
+  const [sxCss, syCss, swCss, shCss] = cue.stripRect
+  if (swCss <= 0 || shCss <= 0) return
+  // Source slice (device px), kept inside the GL canvas.
+  const sx0 = Math.max(0, Math.round(sxCss * kx))
+  const sx1 = Math.min(src.width, Math.round((sxCss + swCss) * kx))
+  const sy0 = Math.max(0, Math.round(syCss * ky))
+  const sy1 = Math.min(src.height, Math.round((syCss + shCss) * ky))
+  const sw = sx1 - sx0
+  const sh = sy1 - sy0
+  if (sw <= 0 || sh <= 0) return
+
+  const env = Math.pow(1 - t, 0.8)
+  if (env <= 0.01) return
+  const bandCss = PEEL_BAND_PX * (0.62 + 0.38 * (1 - t))
+
+  // side +1: wash extends right from edgeCss (moving left edge); -1: extends left.
+  const band = (edgeCss: number, side: 1 | -1) => {
+    const rawA = side > 0 ? edgeCss : edgeCss - bandCss
+    const rawB = side > 0 ? edgeCss + bandCss : edgeCss
+    const a = Math.max(0, cx, rawA)
+    const b = Math.min(box.w, cx + cw, rawB)
+    const dx0 = Math.round(a * kx)
+    const dx1 = Math.round(b * kx)
+    if (dx1 - dx0 <= 0) return
+
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(dx0, sy0, dx1 - dx0, sh)
+    ctx.clip()
+    // Tile the strip's texture across the band, sliding a little with progress so it reads as unrolling.
+    const phase = (t * 200 * kx) % sw
+    ctx.globalAlpha = Math.min(1, 0.94 * env)
+    for (let x = dx0 - phase; x < dx1; x += sw) {
+      ctx.drawImage(src, sx0, sy0, sw, sh, x, sy0, sw, sh)
+    }
+    // Feather inward: keep the wash crisp near the moving edge, dissolve it toward the panel.
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = 'destination-out'
+    const g = ctx.createLinearGradient(side > 0 ? dx0 : dx1, 0, side > 0 ? dx1 : dx0, 0)
+    g.addColorStop(0, 'rgba(0, 0, 0, 0)')
+    g.addColorStop(0.5, 'rgba(0, 0, 0, 0.45)')
+    g.addColorStop(1, 'rgba(0, 0, 0, 0.98)')
+    ctx.fillStyle = g
+    ctx.fillRect(dx0, sy0, dx1 - dx0, sh)
+    ctx.restore()
+  }
+
+  if (cue.dir === 'left' || cue.dir === 'both') band(cx, 1)
+  if (cue.dir === 'right' || cue.dir === 'both') band(cx + cw, -1)
+}
 
 /**
  * Every deck column's rect relative to the canvas, measured from the real DOM
@@ -51,11 +123,11 @@ function measure(host: HTMLElement, widths: [number, number, number]): { box: DO
 }
 
 /** One canvas behind the deck that draws every closed strip's breathing texture (spec §6.4). */
-export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: Props) {
+export function Layer({ widths, feel, paused, reducedMotion, onStatusChange, peel }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [bundle, setBundle] = useState<GlBundle | null>(null)
-  const live = useRef({ widths, feel })
-  live.current = { widths, feel }
+  const live = useRef({ widths, feel, peel })
+  live.current = { widths, feel, peel }
   const splash = useRef<{ feel: StripFeel; start: number } | null>(null)
   // The swirly edge: last frame's seams, and the overlay that paints strip bites over the open panel.
   const seams = useRef<{ list: Seam[]; time: number | null }>({ list: [], time: null })
@@ -100,13 +172,18 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
     const ctx = overlay?.getContext('2d') ?? null
 
     /**
-     * Copies the strip texture (drawn past the seam, under the panel) over the
-     * panel's edge, row by row in whole pixels. Moving a CSS clip-path on the
-     * panel instead repainted the whole panel every frame. Hidden when settled.
+     * The overlay carries two transient things over the panel: the neighbor
+     * strip's bite along a swirling seam (copied row by row from the GL canvas),
+     * and the peel wash of an opening strip's texture. Hidden and released back
+     * to zero bytes whenever nothing is moving.
      */
-    const paintBites = (bites: Rect[]) => {
+    const paintOverlay = (
+      bites: Rect[],
+      peelNow: { cue: PeelCue; t: number; col: Column } | null,
+      box: { w: number; h: number },
+    ) => {
       if (!overlay || !ctx) return
-      if (bites.length === 0) {
+      if (bites.length === 0 && !peelNow) {
         if (!overlay.hidden) {
           overlay.hidden = true
           // Release the backing store (a full-deck bitmap) until the next swirl.
@@ -122,24 +199,27 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
       }
       overlay.hidden = false
       ctx.clearRect(0, 0, overlay.width, overlay.height)
-      ctx.save()
-      ctx.beginPath()
-      let x0 = Infinity
-      let x1 = -Infinity
-      for (const [x, y, w, h] of bites) {
-        ctx.rect(x, y, w, h)
-        x0 = Math.min(x0, x)
-        x1 = Math.max(x1, x + w)
+      if (peelNow) paintPeel(ctx, src, peelNow.cue, peelNow.t, peelNow.col, box)
+      if (bites.length > 0) {
+        ctx.save()
+        ctx.beginPath()
+        let x0 = Infinity
+        let x1 = -Infinity
+        for (const [x, y, w, h] of bites) {
+          ctx.rect(x, y, w, h)
+          x0 = Math.min(x0, x)
+          x1 = Math.max(x1, x + w)
+        }
+        ctx.clip()
+        // Same task as the GL draw, so its drawing buffer is still intact.
+        ctx.drawImage(src, x0, 0, x1 - x0, src.height, x0, 0, x1 - x0, src.height)
+        ctx.restore()
       }
-      ctx.clip()
-      // Same task as the GL draw, so its drawing buffer is still intact.
-      ctx.drawImage(src, x0, 0, x1 - x0, src.height, x0, 0, x1 - x0, src.height)
-      ctx.restore()
     }
 
     /** `swirl`: run the seams. Off for the reduced-motion still frame. */
     const draw = (time: number, swirl: boolean) => {
-      const { widths, feel: feelRef } = live.current
+      const { widths, feel: feelRef, peel: peelRef } = live.current
       const feel = feelRef.current
       const { box, cols } = measure(host, widths)
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
@@ -157,16 +237,38 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
         list = stepSeams(prev.list, cols, prev.time === null ? 0 : time - prev.time, (s) => touchDrive(feel, splashT, s))
         seams.current = { list, time }
       }
+      // Peel cue: active only while swirling and inside its window. An expired cue is dropped.
+      const nowMs = time * 1000
+      let cue = peelRef?.current ?? null
+      let peelT = -1
+      if (cue) {
+        const elapsed = nowMs - cue.start
+        if (!swirl) {
+          cue = null
+        } else if (elapsed > cue.duration) {
+          if (peelRef) peelRef.current = null
+          cue = null
+        } else if (elapsed >= 0) {
+          peelT = elapsed / cue.duration
+        }
+      }
       const draws = cols
         .filter((c) => !c.open)
         .map((c): StripDraw => ({ kind: c.index, rect: c.rect, palette: PALETTES[c.index], ...stripEdges(c.index, list) }))
+      // The opening strip's live texture stays rendered at its old box (hidden under
+      // the panel) so the overlay can sample it for the peel wash.
+      if (cue && peelT >= 0) {
+        draws.push({ kind: cue.strip, rect: cue.stripRect, palette: PALETTES[cue.strip] })
+      }
       const local = { ...feel, x: feel.x - box.left, y: feel.y - box.top }
       drawStrips(bundle, box.width, box.height, dpr, time, draws, feelUniforms(local, { w: box.width, h: box.height }, splashT))
       const open = cols.find((c) => c.open)
-      paintBites(open ? panelBites(open, list, dpr) : [])
+      const bites = open ? panelBites(open, list, dpr) : []
+      const peelNow = cue && peelT >= 0 && open && open.index === cue.strip ? { cue, t: peelT, col: open } : null
+      paintOverlay(bites, peelNow, { w: box.width, h: box.height })
     }
     const reset = () => {
-      paintBites([])
+      paintOverlay([], null, { w: 0, h: 0 })
       seams.current = { list: [], time: null }
     }
 

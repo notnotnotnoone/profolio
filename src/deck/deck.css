@@ -104,3 +104,25 @@
     animation: none !important;
   }
 }
+
+/* Unfold: the flying copy of a strip's name, above the deck, removed when it lands. */
+.unfold-ghost-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  overflow: hidden;
+}
+.unfold-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.unfold-ghost > span {
+  display: block;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}

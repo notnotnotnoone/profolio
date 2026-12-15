@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useState } from 'react'
+import { useMemo, useReducer, useRef, useState } from 'react'
 import { TopBar } from './frame/TopBar'
 import { Footer } from './frame/Footer'
 import { Deck } from './deck/Deck'
@@ -14,6 +14,7 @@ import { useDeckInput } from './input/useDeckInput'
 import { Layer } from './gl/Layer'
 import { GlStatusContext } from './gl/GlStatus'
 import { usePageHidden, useReducedMotion } from './gl/environment'
+import type { PeelCue } from './deck/unfoldCue'
 
 export default function App() {
   const [state, dispatch] = useReducer(deckReducer, undefined, initialDeckState)
@@ -23,6 +24,8 @@ export default function App() {
   const reducedMotion = useReducedMotion()
   const [glAvailable, setGlAvailable] = useState(false)
   const glStatus = useMemo(() => ({ available: glAvailable }), [glAvailable])
+  // One-shot peel cue set by the Deck when a strip opens; read per frame by the GL layer.
+  const peelRef = useRef<PeelCue | null>(null)
   return (
     <GlStatusContext.Provider value={glStatus}>
       <TopBar />
@@ -33,10 +36,12 @@ export default function App() {
           paused={hidden}
           reducedMotion={reducedMotion}
           onStatusChange={setGlAvailable}
+          peel={peelRef}
         />
         <Deck
           state={state}
           dispatch={dispatch}
+          peelRef={peelRef}
           renderPanel={(i, isOpen) => {
             const p = FLAGSHIPS[i]
             const id = p.id as keyof typeof THEMES

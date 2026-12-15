@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { useReducer } from 'react'
 import { Deck } from './Deck'
 import { columnWidths, deckReducer, type DeckState } from './deckState'
+import { useDeckInput } from '../input/useDeckInput'
 
 /** Deck columns in order (the open one has no role, so they are found by class). */
 const col = (i: number) => document.querySelectorAll<HTMLElement>('.deck-col')[i]
@@ -74,5 +75,32 @@ describe('Deck', () => {
     render(<Live />)
     fireEvent.click(screen.getByRole('button', { name: 'strip-2' }))
     expect(screen.getByRole('heading', { name: 'heading-2' })).not.toHaveFocus()
+  })
+
+  it('switching panels with the arrow keys hands focus from the old panel to the new heading', async () => {
+    function Live() {
+      const [s, dispatch] = useReducer(deckReducer, state)
+      useDeckInput(s, dispatch)
+      return (
+        <Deck
+          state={s}
+          dispatch={dispatch}
+          renderPanel={(i, isOpen) =>
+            isOpen ? (
+              <>
+                <h2 tabIndex={-1}>{`heading-${i}`}</h2>
+                <button type="button">{`action-${i}`}</button>
+              </>
+            ) : (
+              <span>{`strip-${i}`}</span>
+            )
+          }
+        />
+      )
+    }
+    render(<Live />)
+    screen.getByRole('button', { name: 'action-1' }).focus()
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'heading-2' })).toHaveFocus())
   })
 })

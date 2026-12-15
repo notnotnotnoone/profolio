@@ -53,7 +53,7 @@ export default function App() {
         />
       </div>
       <Archive />
-      <Footer onReplay={() => replayBoot(dispatch, reducedMotion)} />
+      <Footer onReplay={() => replayBoot(dispatch)} />
     </GlStatusContext.Provider>
   )
 }

@@ -43,6 +43,7 @@ export function Studio0Demo() {
   const folderEls = useRef<Record<string, HTMLLIElement | null>>({})
   const boosts = useRef<Record<string, number>>({})
   const gridRef = useRef<OgGridHandle | null>(null)
+  const micRef = useRef<HTMLButtonElement>(null)
   const alive = useRef(true)
   const busyRef = useRef(false)
   const [reduced] = useState(prefersReduced)
@@ -149,14 +150,31 @@ export function Studio0Demo() {
       recRef.current?.stop()
       setListening(false)
       setPillOpen(false)
+      restoreMicFocus()
     }
     void file(text)
+  }
+
+  /**
+   * The pill's controls unmount on close; put focus back on the mic key that opened it. While a
+   * phrase is being filed the mic key is disabled, so hand focus to the note field instead.
+   */
+  function restoreMicFocus() {
+    requestAnimationFrame(() => {
+      const mic = micRef.current
+      if (mic && !mic.disabled) {
+        mic.focus()
+        return
+      }
+      rootRef.current?.querySelector<HTMLInputElement>('.s0-form input')?.focus()
+    })
   }
 
   function closePill() {
     recRef.current?.stop()
     setListening(false)
     setPillOpen(false)
+    restoreMicFocus()
   }
 
   function toggleMic() {
@@ -252,6 +270,7 @@ export function Studio0Demo() {
               Voice uses your browser's speech service
             </span>
             <button
+              ref={micRef}
               type="button"
               className={`s0-key s0-mic${pillOpen ? ' is-live' : ''}`}
               aria-label={pillOpen ? 'Stop voice input' : 'Speak a note (voice)'}

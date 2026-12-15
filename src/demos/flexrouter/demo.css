@@ -6,8 +6,8 @@
   --fx-off: #151515;
   --fx-ink: #f5f5f5;
   --fx-ink-2: #a3a3a3;
-  --fx-ink-3: #6b7280;
-  --fx-ink-4: #525252;
+  --fx-ink-3: #8d96a3;
+  --fx-ink-4: #7b8494;
   --fx-green: #34d399;
   --fx-cyan: #7dd3fc;
   --fx-coral: #fb7185;
@@ -29,6 +29,8 @@
   font-size: 12px;
   line-height: 1.4;
   container-type: inline-size;
+  scrollbar-width: thin;
+  scrollbar-color: #2e2e2e transparent;
 }
 .fx *, .fx *::before, .fx *::after { box-sizing: border-box; }
 .fx-label {
@@ -219,7 +221,10 @@
   text-overflow: ellipsis;
 }
 
-@media (max-width: 1120px) {
+/* The pitch column is 38% of the panel, so at 1280px the grid gets narrow even though the
+   viewport is wide. Switch on the pitch column's own width (two columns need ~361px of
+   content, plus the 40px inner padding). */
+@container (max-width: 405px) {
   .fx-services-grid {
     grid-template-columns: 1fr;
   }

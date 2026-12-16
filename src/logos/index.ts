@@ -1,27 +1,25 @@
 import type { ProjectId } from '../data/projects'
 import type { LogoProps } from './Mark'
 import { Agora } from './Agora'
-import { AiSync } from './AiSync'
-import { Clamshell } from './Clamshell'
-import { Clausbook } from './Clausbook'
+import { Coma } from './Coma'
 import { Completionist } from './Completionist'
 import { Flexrouter } from './Flexrouter'
-import { RoadmapGen } from './RoadmapGen'
-import { SmarterShuffle } from './SmarterShuffle'
+import { Reshuffle } from './Reshuffle'
+import { Roadmap } from './Roadmap'
 import { Stash } from './Stash'
 import { Studio0 } from './Studio0'
+import { Synced } from './Synced'
 import { Ytphone } from './Ytphone'
 
 export const LOGOS: Record<ProjectId, (p: LogoProps) => JSX.Element> = {
   flexrouter: Flexrouter,
   studio0: Studio0,
   completionist: Completionist,
-  clamshell: Clamshell,
-  'smarter-shuffle': SmarterShuffle,
-  agora: Agora,
-  stash: Stash,
-  'ai-sync': AiSync,
-  'roadmap-gen': RoadmapGen,
+  reshuffle: Reshuffle,
+  coma: Coma,
   ytphone: Ytphone,
-  clausbook: Clausbook,
+  synced: Synced,
+  roadmap: Roadmap,
+  stash: Stash,
+  agora: Agora,
 }

@@ -24,8 +24,8 @@ const TOP = arrow(170, 290)
 const BOTTOM = arrow(350, 110)
 
 // Two arrows chasing each other round a config chip: one source of truth, synced both ways. No tile.
-export const AiSync = ({ size }: LogoProps) => (
-  <Mark id="ai-sync" size={size}>
+export const Synced = ({ size }: LogoProps) => (
+  <Mark id="synced" size={size}>
     {([bg, blue, text, green, amber]) => (
       <>
         <path d={TOP.arc} stroke={blue} strokeWidth="3.6" strokeLinecap="round" />

@@ -6,10 +6,13 @@ describe('projects data', () => {
     expect(FLAGSHIPS.map((p) => p.id)).toEqual(['flexrouter', 'studio0', 'completionist'])
   })
 
-  it('archive holds all eight other projects including Smarter Shuffle and Clamshell', () => {
-    expect(ARCHIVE.map((p) => p.id).sort()).toEqual(
-      ['agora', 'ai-sync', 'clamshell', 'clausbook', 'roadmap-gen', 'smarter-shuffle', 'stash', 'ytphone'],
-    )
+  it('archive holds the seven other projects, newest first', () => {
+    expect(ARCHIVE.map((p) => p.id)).toEqual(['reshuffle', 'coma', 'ytphone', 'synced', 'roadmap', 'stash', 'agora'])
+  })
+
+  it('uses the agreed public names: flagships keep their casing, archive is lowercase', () => {
+    expect(FLAGSHIPS.map((p) => p.name)).toEqual(['flexrouter', 'STUDIO/0', 'Completionist'])
+    expect(ARCHIVE.map((p) => p.name)).toEqual(['reshuffle', 'coma', 'ytphone', 'synced', 'roadmap', 'stash', 'agora'])
   })
 
   it('archive is sorted by shipped, newest first', () => {

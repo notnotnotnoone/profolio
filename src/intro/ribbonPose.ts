@@ -240,3 +240,33 @@ export function columnBox(i: I, p: number, g: Geo): ColBox {
     live: p >= LAND_AT,
   }
 }
+
+/** The spiral (curl, spin, unwind) takes this many times as much scroll as its share of the choreography. */
+export const SPIRAL_STRETCH = 2
+export const SPIRAL_SPAN: Span = [0.36, 0.86]
+/** Likewise the finale, where the cards grow into the three 33% columns and hold. */
+export const GROW_STRETCH = 2.5
+export const GROW_SPAN: Span = [0.86, 1]
+
+/** Stretches of p and how many times more scroll each one gets, in order. */
+const SEGMENTS: ReadonlyArray<readonly [Span, number]> = [
+  [[0, SPIRAL_SPAN[0]], 1],
+  [SPIRAL_SPAN, SPIRAL_STRETCH],
+  [GROW_SPAN, GROW_STRETCH],
+]
+/** Total scroll length relative to an unstretched intro (so wheel and key speeds stay the same elsewhere). */
+export const SCROLL_LENGTH = SEGMENTS.reduce((n, [[a, b], k]) => n + (b - a) * k, 0)
+
+/**
+ * Scroll position (0..1) to choreography progress p (0..1). Inside a stretched segment p advances
+ * 1/stretch as fast, so that part takes more scroll without touching the beats.
+ */
+export function scrollToProgress(s: number): number {
+  let d = clamp01(s) * SCROLL_LENGTH
+  for (const [[a, b], k] of SEGMENTS) {
+    const len = (b - a) * k
+    if (d <= len) return a + d / k
+    d -= len
+  }
+  return 1
+}

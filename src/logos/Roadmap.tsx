@@ -2,8 +2,8 @@ import { Mark, type LogoProps } from './Mark'
 
 // An overhead guide sign on two posts, no tile: a route arrow bending off to the next exit, the
 // stops along it in yellow, and a yellow exit tab on the corner.
-export const RoadmapGen = ({ size }: LogoProps) => (
-  <Mark id="roadmap-gen" size={size}>
+export const Roadmap = ({ size }: LogoProps) => (
+  <Mark id="roadmap" size={size}>
     {([slate, green, yellow, white]) => (
       <>
         <rect x="12" y="28" width="3" height="17" rx="1" fill={slate} />

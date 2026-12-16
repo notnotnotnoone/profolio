@@ -1,8 +1,8 @@
 import { Mark, type LogoProps } from './Mark'
 
 // A solar system star with orbiting music-planet rings and a glowing comet arc.
-export const SmarterShuffle = ({ size }: LogoProps) => (
-  <Mark id="smarter-shuffle" size={size}>
+export const Reshuffle = ({ size }: LogoProps) => (
+  <Mark id="reshuffle" size={size}>
     {([space, cyan, blue, amber, coral]) => (
       <g>
         <rect x="4" y="4" width="40" height="40" rx="10" fill={space} />

@@ -5,12 +5,12 @@ import { ARCHIVE, FLAGSHIPS } from '../data/projects'
 import { LOGOS } from '../logos'
 
 describe('Other Projects', () => {
-  it('renders the Other Projects heading and all 8 cards in order', () => {
+  it('renders the Other Projects heading and all cards in order', () => {
     const { container } = render(<Archive />)
     expect(screen.getByRole('heading', { name: 'Other Projects' })).toBeInTheDocument()
     const list = container.querySelector('.archive-list')!
     const cards = Array.from(list.children) as HTMLElement[]
-    expect(cards).toHaveLength(8)
+    expect(cards).toHaveLength(ARCHIVE.length)
     cards.forEach((card, i) => {
       expect(within(card).getByRole('heading', { name: ARCHIVE[i].name })).toBeInTheDocument()
     })
@@ -31,17 +31,12 @@ describe('Other Projects', () => {
       expect(card.querySelector('time')).toHaveTextContent(/^[A-Z][a-z]{2} 2026$/)
       expect(card.querySelectorAll('.archive-link')).toHaveLength(2)
     })
-    const claus = cards.find((c) => within(c).queryByRole('heading', { name: 'ClausBook' }))!
-    expect(within(claus).getByRole('link', { name: 'Live ↗' })).toHaveAttribute(
-      'href',
-      ARCHIVE.find((p) => p.id === 'clausbook')!.primary.href,
-    )
   })
 
   it('every ProjectId has a logo', () => {
     for (const p of [...FLAGSHIPS, ...ARCHIVE]) {
       expect(typeof LOGOS[p.id]).toBe('function')
     }
-    expect(Object.keys(LOGOS)).toHaveLength(11)
+    expect(Object.keys(LOGOS)).toHaveLength(FLAGSHIPS.length + ARCHIVE.length)
   })
 })

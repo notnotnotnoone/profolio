@@ -6,6 +6,11 @@ import {
   columnBox,
   heroPose,
   LAND_AT,
+  scrollToProgress,
+  SPIRAL_SPAN,
+  GROW_SPAN,
+  GROW_STRETCH,
+  SPIRAL_STRETCH,
   ribbonPose,
   ringRadius,
   sliceTransform,
@@ -175,5 +180,36 @@ describe('columnBox: the landed cards grow into the three columns', () => {
         prev = box
       }
     }
+  })
+})
+
+describe('scrollToProgress', () => {
+  it('maps the ends to the ends and never goes backwards', () => {
+    expect(scrollToProgress(0)).toBe(0)
+    expect(scrollToProgress(1)).toBeCloseTo(1, 9)
+    let prev = 0
+    for (let n = 1; n <= 1000; n++) {
+      const p = scrollToProgress(n / 1000)
+      expect(p).toBeGreaterThanOrEqual(prev)
+      prev = p
+    }
+  })
+  it('spends 2x the scroll on the spiral and 2.5x on the three-column finale', () => {
+    const scrollFor = (p0: number, p1: number) => {
+      const inv = (p: number) => {
+        let lo = 0, hi = 1
+        for (let i = 0; i < 60; i++) {
+          const m = (lo + hi) / 2
+          if (scrollToProgress(m) < p) lo = m
+          else hi = m
+        }
+        return lo
+      }
+      return inv(p1) - inv(p0)
+    }
+    const rate = (a: number, b: number) => scrollFor(a, b) / (b - a)
+    const base = rate(0, SPIRAL_SPAN[0])
+    expect(rate(...SPIRAL_SPAN) / base).toBeCloseTo(SPIRAL_STRETCH, 4)
+    expect(rate(...GROW_SPAN) / base).toBeCloseTo(GROW_STRETCH, 4)
   })
 })

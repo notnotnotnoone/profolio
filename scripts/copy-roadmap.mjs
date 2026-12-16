@@ -1,5 +1,5 @@
 // Run by hand: node scripts/copy-roadmap.mjs <path to completionist/docs/roadmap/roadmap.js>
-// Reads the Roadmap-Gen output once and writes the trimmed data the strip needs.
+// Reads the roadmap output once and writes the trimmed data the strip needs.
 // Never run at build time. The source folder is read-only.
 import { readFileSync, writeFileSync } from 'node:fs'
 import vm from 'node:vm'

@@ -1,8 +1,8 @@
 import { Mark, type LogoProps } from './Mark'
 
-// A closed laptop clamshell in dark indigo & twilight amber with a glowing `>_` terminal heartbeat.
-export const Clamshell = ({ size }: LogoProps) => (
-  <Mark id="clamshell" size={size}>
+// A closed laptop lid in dark indigo & twilight amber with a glowing `>_` terminal heartbeat.
+export const Coma = ({ size }: LogoProps) => (
+  <Mark id="coma" size={size}>
     {([bg, sky, amber, mint, ink]) => (
       <g>
         <rect x="4" y="6" width="40" height="36" rx="8" fill={bg} />

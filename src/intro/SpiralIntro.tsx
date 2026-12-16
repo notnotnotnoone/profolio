@@ -1,21 +1,25 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { FLAGSHIPS } from '../data/projects'
+import { ARCHIVE, FLAGSHIPS } from '../data/projects'
+import { LOGOS } from '../logos'
 import { THEMES } from '../panel/themes'
 import { groundFirst } from '../gl/uniforms'
 import { HEADLINE } from '../frame/TopBar'
-import { columnBox, heroPose, ribbonPose, SLICES, sliceTransform, stageScale, worldPose, type Geo, type I } from './ribbonPose'
+import { columnBox, heroPose, ribbonPose, scrollToProgress, SCROLL_LENGTH, SLICES, sliceTransform, stageScale, worldPose, type Geo, type I } from './ribbonPose'
+import { chipSize, hoverPose } from './hoverPose'
 import { captureStripTextures } from './stripTexture'
 import './intro.css'
 
-/** Wheel pixels for the whole intro (about three and a half screens of scrolling). */
-const TRAVEL_PX = 2800
-const KEY_STEP = 0.12
+/** Wheel pixels for the whole intro (about seven screens, plus as much again for the spiral). */
+const TRAVEL_PX = 5600 * SCROLL_LENGTH
+const KEY_STEP = 0.06 / SCROLL_LENGTH
 /** Time constant (s) of the easing between the scroll position and what is drawn. */
 const DAMP = 0.14
 /** Ribbons fade over the settled strips, then the intro hands over to the real deck. */
 const REVEAL_MS = 380
 
 const IDX: I[] = [0, 1, 2]
+/** The archive projects around the flagship row, oldest first so a new project takes the next slot. */
+const HOVER = [...ARCHIVE].reverse()
 
 /** Readable ink on a ground colour. */
 function inkOn(hex: string): string {
@@ -23,14 +27,16 @@ function inkOn(hex: string): string {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55 ? '#12263a' : '#f4f1e8'
 }
 
-/** The strongest ink in a project's palette: the colour of the back of its ribbon. */
-function accentOf(i: I): string {
-  const [, ...inks] = groundFirst(FLAGSHIPS[i].palette)
-  const chroma = (hex: string) => {
-    const c = [1, 3, 5].map((o) => parseInt(hex.slice(o, o + 2), 16))
-    return Math.max(...c) - Math.min(...c)
-  }
-  return inks.reduce((best, c) => (chroma(c) > chroma(best) ? c : best))
+/**
+ * The back of a ribbon: the project's own ground colour, nudged a touch toward its ink so it reads as
+ * the paper's reverse. Quiet and on-palette, never a loud accent.
+ */
+function backOf(i: I): string {
+  const ground = groundFirst(FLAGSHIPS[i].palette)[0]
+  const ink = inkOn(ground)
+  const mix = (a: number, b: number) => Math.round(a + (b - a) * 0.1)
+  const [g, k] = [ground, ink].map((hex) => [1, 3, 5].map((o) => parseInt(hex.slice(o, o + 2), 16)))
+  return `rgb(${mix(g[0], k[0])}, ${mix(g[1], k[1])}, ${mix(g[2], k[2])})`
 }
 
 /**
@@ -76,6 +82,7 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
   const slices = useRef<HTMLDivElement[][]>([[], [], []])
   const backs = useRef<HTMLDivElement[][]>([[], [], []])
   const cols = useRef<HTMLDivElement[]>([])
+  const chips = useRef<HTMLDivElement[]>([])
   const [tex, setTex] = useState<string[] | null>(null)
   const [size, setSize] = useState<Geo>({ L: 810, T: 480, W: 1440, H: 810 })
   const geo = useRef<Geo>(size)
@@ -120,7 +127,7 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
     let finished = false
     let doneTimer: ReturnType<typeof setTimeout> | undefined
 
-    const apply = (p: number) => {
+    const apply = (p: number, now = 0) => {
       const g = geo.current
       const w = worldPose(p, g)
       if (world.current)
@@ -153,6 +160,23 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
         hero.current.style.transform = `translate3d(${h.x.toFixed(1)}px,0,0)`
         hero.current.style.opacity = String(h.opacity)
       }
+      // The archive chips: hovering around the row, pushed to the edges for the spiral, then
+      // squished out vertically by the widening cards.
+      const n = HOVER.length
+      for (let i = 0; i < n; i++) {
+        const chip = chips.current[i]
+        if (!chip) continue
+        const hp = hoverPose(i, n, p, g, now)
+        if (!hp.visible) {
+          chip.style.visibility = 'hidden'
+          continue
+        }
+        chip.style.visibility = 'visible'
+        chip.style.opacity = hp.opacity.toFixed(3)
+        chip.style.transform =
+          `translate3d(${hp.x.toFixed(1)}px,${hp.y.toFixed(1)}px,0) rotate(${hp.rotate.toFixed(2)}deg) ` +
+          `scale(${hp.scaleX.toFixed(3)},${hp.scaleY.toFixed(3)})`
+      }
       el.dataset.hint = p < 0.02 ? 'on' : 'off'
     }
 
@@ -168,9 +192,9 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
       last = t
       cur += (target - cur) * (1 - Math.exp(-dt / DAMP))
       if (Math.abs(target - cur) < 0.0004) cur = target
-      apply(cur)
+      apply(scrollToProgress(cur), t / 1000)
       if (cur >= 0.999 && target >= 1) {
-        apply(1)
+        apply(1, t / 1000)
         finish()
         return
       }
@@ -194,7 +218,7 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
       const y = e.touches[0]?.clientY
       if (y === undefined || lastY === null) return
       e.preventDefault()
-      nudge((lastY - y) / (window.innerHeight * 3))
+      nudge((lastY - y) / (window.innerHeight * 6 * SCROLL_LENGTH))
       lastY = y
     }
     const onKey = (e: KeyboardEvent) => {
@@ -274,7 +298,7 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
                 ref={(el) => {
                   if (el) backs.current[i][k] = el
                 }}
-                style={boxStyle(accentOf(i))}
+                style={boxStyle(backOf(i))}
               />
             </Fragment>
           ))
@@ -292,6 +316,29 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
             <Art i={i} w="100%" h="100%" t={cardT} tex={tex?.[i]} />
           </div>
         ))}
+      </div>
+      <div className="spiral__hover" aria-hidden="true">
+        {HOVER.map((project, i) => {
+          const Logo = LOGOS[project.id]
+          const px = chipSize(size)
+          return (
+            <div
+              key={project.id}
+              className="spiral__chip"
+              data-band={i % 2 === 0 ? 'top' : 'bottom'}
+              data-project={project.id}
+              ref={(el) => {
+                if (el) chips.current[i] = el
+              }}
+              style={{ width: px, height: px, marginLeft: -px / 2, marginTop: -px / 2 }}
+            >
+              <div className="spiral__chip-face" style={{ backgroundColor: groundFirst(project.palette)[0] }}>
+                <Logo size={Math.round(px * 0.68)} />
+                <span className="spiral__chip-name">{project.name}</span>
+              </div>
+            </div>
+          )
+        })}
       </div>
       <p className="spiral__hint" aria-hidden="true">
         Scroll

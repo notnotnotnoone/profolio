@@ -15,7 +15,7 @@ type V = [number, number, number]
 type Op = { n: string; v: number[] }
 
 const parse = (css: string): Op[] =>
-  [...css.matchAll(/(translate3d|scale|rotateX|rotateY|rotateZ)\(([^)]*)\)/g)].map((m) => ({
+  [...css.matchAll(/(translate3d|scale|rotateX|rotateY|rotateZ|skewY)\(([^)]*)\)/g)].map((m) => ({
     n: m[1],
     v: m[2].split(',').map((s) => parseFloat(s)),
   }))
@@ -37,6 +37,8 @@ function apply(o: Op, p: V): V {
       const c = Math.cos(rad(o.v[0])), s = Math.sin(rad(o.v[0]))
       return [x * c + z * s, y, -x * s + z * c]
     }
+    case 'skewY':
+      return [x, y + x * Math.tan(rad(o.v[0])), z]
     default: {
       const c = Math.cos(rad(o.v[0])), s = Math.sin(rad(o.v[0]))
       return [x * c - y * s, x * s + y * c, z]

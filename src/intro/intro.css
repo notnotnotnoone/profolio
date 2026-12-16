@@ -34,7 +34,7 @@
   transition: opacity 340ms ease;
 }
 
-/* One ribbon face: ground, diagonal palette bands, index, and the project name. */
+/* One card face: the deck's column art, with the index and project name over it. */
 .spiral__art {
   position: relative;
   overflow: hidden;
@@ -43,6 +43,11 @@
   position: absolute;
   inset: 0;
   opacity: 0.92;
+}
+.spiral__label {
+  position: absolute;
+  inset: 0;
+  opacity: var(--label, 1);
 }
 .spiral__idx {
   position: absolute;
@@ -62,6 +67,29 @@
   line-height: 1;
   letter-spacing: -0.02em;
   white-space: nowrap;
+}
+
+/* The flat cards that take over from the sheets on the landing and grow into the three columns. */
+.spiral__cards {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.spiral__col {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  will-change: transform, width, height;
+}
+.spiral[data-cards='on'] .spiral__cards {
+  visibility: visible;
+}
+.spiral[data-cards='on'] .spiral__world {
+  visibility: hidden;
+}
+.spiral[data-state='reveal'] .spiral__col {
+  opacity: 0;
+  transition: opacity 340ms ease;
 }
 
 /* Intro text: leaves to the side. */

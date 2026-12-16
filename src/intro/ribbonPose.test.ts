@@ -1,5 +1,19 @@
 import { describe, it, expect } from 'vitest'
-import { beat, BEATS, heroPose, ribbonPose, ringRadius, sliceTransform, worldPose, type Geo, type I } from './ribbonPose'
+import {
+  beat,
+  BEATS,
+  cardSpacing,
+  columnBox,
+  heroPose,
+  LAND_AT,
+  ribbonPose,
+  ringRadius,
+  sliceTransform,
+  stageScale,
+  worldPose,
+  type Geo,
+  type I,
+} from './ribbonPose'
 
 const g: Geo = { L: 810, T: 480, W: 1440, H: 810 }
 const ids: I[] = [0, 1, 2]
@@ -13,13 +27,19 @@ describe('ribbonPose', () => {
     for (const s of [a, b, c]) expect(s.kappa).toBeCloseTo(0, 6)
   })
 
-  it('arrives flat and landscape before it bends', () => {
+  it('arrives as three small cards on ONE row, flat and landscape, before anything bends', () => {
     for (const i of ids) {
       const s = ribbonPose(i, 0.37, g)
-      expect(s.cx).toBeCloseTo(0, 5)
+      expect(s.cx).toBeCloseTo((i - 1) * cardSpacing(g), 5)
+      expect(s.cy).toBeCloseTo(0, 5)
+      expect(s.cz).toBeCloseTo(0, 5)
+      expect(s.scale).toBeCloseTo(stageScale(g), 5)
       expect(s.heading).toBeCloseTo(0, 5)
       expect(s.kappa).toBeCloseTo(0, 6)
     }
+    // three cards fit side by side, with a gap
+    expect(cardSpacing(g)).toBeGreaterThan(g.L * stageScale(g))
+    expect(2 * cardSpacing(g) + g.L * stageScale(g)).toBeLessThan(g.W)
   })
 
   it('closes into a ring of three arcs while spinning', () => {
@@ -32,39 +52,39 @@ describe('ribbonPose', () => {
     }
   })
 
-  it('ends as three upright columns, side by side, facing front', () => {
+  it('lands back on the same centred row, flat, facing front', () => {
     ids.forEach((i) => {
-      const s = ribbonPose(i, 1, g)
-      expect(s.cx).toBeCloseTo((i - 1) * g.T, 5)
+      const s = ribbonPose(i, LAND_AT, g)
+      expect(s.cx).toBeCloseTo((i - 1) * cardSpacing(g), 5)
       expect(s.cy).toBeCloseTo(0, 5)
       expect(s.cz).toBeCloseTo(0, 5)
-      expect(s.roll).toBeCloseTo(-90, 5)
+      expect(s.scale).toBeCloseTo(stageScale(g), 5)
+      expect(s.roll).toBeCloseTo(0, 5)
       expect(s.heading % 360).toBeCloseTo(0, 5)
       expect(s.kappa).toBeCloseTo(0, 6)
       expect(s.slope).toBeCloseTo(0, 6)
     })
   })
 
-  it('arrives one after another, never all together', () => {
+  it('arrives one after another: STUDIO/0 first, then flexrouter from the left, then Completionist from the right', () => {
     const t = 0.16
     const [a, b, c] = ids.map((i) => ribbonPose(i, t, g))
-    expect(Math.abs(a.cx)).toBeLessThan(Math.abs(c.cx)) // left is further along than right
-    expect(Math.abs(c.cx)).toBeGreaterThan(g.W / 2)
-    expect(b.cy).toBeLessThan(0) // still on its way down from the top
+    expect(Math.abs(b.cy)).toBeLessThan(60) // already dropped into the centre
+    expect(a.cx).toBeLessThan(-cardSpacing(g)) // still sliding in from the left
+    expect(Math.abs(a.cx)).toBeLessThan(Math.abs(c.cx))
+    expect(c.cx).toBeGreaterThan(g.W / 2) // not on yet
   })
 
-  it('keeps top-to-bottom order (flexrouter above STUDIO/0 above Completionist) from arrival until they stand up', () => {
-    for (let n = 0; n <= 500; n++) {
-      const p = 0.34 + (n / 500) * (0.84 - 0.34)
-      const [a, b, c] = [0, 1, 2].map((i) => ribbonPose(i as 0 | 1 | 2, p, g).cy)
-      expect(a, `p=${p.toFixed(3)}`).toBeLessThan(b)
-      expect(b, `p=${p.toFixed(3)}`).toBeLessThan(c)
+  it('stays on one centre line from arrival until it curls', () => {
+    for (let n = 0; n <= 200; n++) {
+      const p = 0.36 + (n / 200) * 0.02
+      for (const i of ids) expect(ribbonPose(i, p, g).cy).toBeCloseTo(0, 5)
     }
   })
 
-  it('stages smaller than the ring so every name fits', () => {
-    for (const i of ids) expect(ribbonPose(i, 0.37, g).scale).toBeLessThan(0.7)
-    for (const i of ids) expect(ribbonPose(i, 0.7, g).scale).toBeCloseTo(1, 0)
+  it('is smaller as a card than on the ring', () => {
+    for (const i of ids) expect(ribbonPose(i, 0.37, g).scale).toBeLessThan(0.6)
+    expect(ribbonPose(0, 0.58, g).scale).toBeGreaterThan(stageScale(g) * 1.5)
   })
 
   it('moves continuously (no big jumps between frames)', () => {
@@ -73,7 +93,7 @@ describe('ribbonPose', () => {
       for (let n = 1; n <= 500; n++) {
         const s = ribbonPose(i, n / 500, g)
         expect(Math.abs(s.cx - prev.cx)).toBeLessThan(120)
-        expect(Math.abs(s.heading - prev.heading)).toBeLessThan(25)
+        expect(Math.abs(s.heading - prev.heading)).toBeLessThan(30)
         prev = s
       }
     }
@@ -98,9 +118,62 @@ describe('worldPose, heroPose, sliceTransform', () => {
     expect(beat(-1, BEATS.fly[0])).toBe(0)
     expect(beat(2, BEATS.fly[0])).toBe(1)
   })
+  it('a helix slice shears (edges stay vertical) instead of turning', () => {
+    const helix = { cx: 0, cy: 0, cz: 0, pitch: 0, heading: 0, roll: 0, kappa: 0, slope: 0.2, scale: 1 }
+    expect(sliceTransform(helix, 0, 4, 400)).toContain('skewY(')
+    expect(sliceTransform(helix, 0, 4, 400)).not.toContain('rotateZ(-')
+  })
   it('a flat sheet puts slice centres in a straight line', () => {
     const flat = { cx: 0, cy: 0, cz: 0, pitch: 0, heading: 0, roll: 0, kappa: 0, slope: 0, scale: 1 }
     expect(sliceTransform(flat, 0, 4, 400)).toContain('translate3d(-150.0px,0.0px,0.0px) rotateY(0.00deg)')
     expect(sliceTransform(flat, 3, 4, 400)).toContain('translate3d(150.0px,')
+  })
+})
+
+describe('columnBox: the landed cards grow into the three columns', () => {
+  const sc = stageScale(g)
+  it('is the sheet, unchanged, at the landing', () => {
+    for (const i of ids) {
+      const box = columnBox(i, LAND_AT, g)
+      const sheet = ribbonPose(i, LAND_AT, g)
+      expect(box.live).toBe(true)
+      expect(box.x).toBeCloseTo(sheet.cx, 5)
+      expect(box.y).toBeCloseTo(sheet.cy, 5)
+      expect(box.w).toBeCloseTo(g.L * sheet.scale, 5)
+      expect(box.h).toBeCloseTo(g.T * sheet.scale, 5)
+      expect(columnBox(i, LAND_AT - 0.01, g).live).toBe(false)
+    }
+  })
+  it('swells sideways first: the row fills the width while the cards are still short', () => {
+    for (const i of ids) {
+      const box = columnBox(i, 0.93, g)
+      expect(box.w).toBeCloseTo(g.W / 3, 3)
+      expect(box.x).toBeCloseTo(((i - 1) * g.W) / 3, 3)
+      expect(box.h).toBeLessThan(g.H / 2)
+    }
+  })
+  it('then stretches to the full height and holds as three columns', () => {
+    for (const i of ids) {
+      for (const p of [0.985, 1]) {
+        const box = columnBox(i, p, g)
+        expect(box.w).toBeCloseTo(g.W / 3, 3)
+        expect(box.h).toBeCloseTo(g.H, 3)
+        expect(box.x).toBeCloseTo(((i - 1) * g.W) / 3, 3)
+        expect(box.y).toBe(0)
+      }
+      expect(columnBox(i, 1, g).label).toBe(0)
+    }
+    expect(sc * g.L).toBeLessThan(g.W / 3)
+  })
+  it('only ever grows', () => {
+    for (const i of ids) {
+      let prev = columnBox(i, LAND_AT, g)
+      for (let n = 1; n <= 200; n++) {
+        const box = columnBox(i, LAND_AT + (n / 200) * (1 - LAND_AT), g)
+        expect(box.w).toBeGreaterThanOrEqual(prev.w - 1e-6)
+        expect(box.h).toBeGreaterThanOrEqual(prev.h - 1e-6)
+        prev = box
+      }
+    }
   })
 })

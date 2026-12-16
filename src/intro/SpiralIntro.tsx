@@ -3,7 +3,8 @@ import { FLAGSHIPS } from '../data/projects'
 import { THEMES } from '../panel/themes'
 import { groundFirst } from '../gl/uniforms'
 import { HEADLINE } from '../frame/TopBar'
-import { heroPose, ribbonPose, SLICES, sliceTransform, worldPose, type Geo, type I } from './ribbonPose'
+import { columnBox, heroPose, ribbonPose, SLICES, sliceTransform, stageScale, worldPose, type Geo, type I } from './ribbonPose'
+import { captureStripTextures } from './stripTexture'
 import './intro.css'
 
 /** Wheel pixels for the whole intro (about three and a half screens of scrolling). */
@@ -22,25 +23,42 @@ function inkOn(hex: string): string {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55 ? '#12263a' : '#f4f1e8'
 }
 
-/** One ribbon's face. Painted once per slice, each showing its own segment. */
-function Art({ i, L, T }: { i: I; L: number; T: number }) {
+/** The strongest ink in a project's palette: the colour of the back of its ribbon. */
+function accentOf(i: I): string {
+  const [, ...inks] = groundFirst(FLAGSHIPS[i].palette)
+  const chroma = (hex: string) => {
+    const c = [1, 3, 5].map((o) => parseInt(hex.slice(o, o + 2), 16))
+    return Math.max(...c) - Math.min(...c)
+  }
+  return inks.reduce((best, c) => (chroma(c) > chroma(best) ? c : best))
+}
+
+/**
+ * One card face. Shows the deck's own column art for this project, cover-fitted, so a landscape card
+ * is a crop of the column and stretching it taller only reveals more of it. Without a texture (no
+ * WebGL) it falls back to the ground colour and diagonal palette bands.
+ */
+function Art({ i, w, h, t, tex }: { i: I; w: number | string; h: number | string; t: number; tex?: string }) {
   const project = FLAGSHIPS[i]
   const [ground, a, b, c, d] = groundFirst(project.palette)
   const theme = THEMES[project.id as keyof typeof THEMES]
   const style = {
-    width: L,
-    height: T,
+    width: w,
+    height: h,
     backgroundColor: ground,
     color: inkOn(ground),
     fontFamily: theme.vars['--font-display'],
-    '--t': `${T}px`,
+    '--t': `${t}px`,
+    ...(tex ? { backgroundImage: `url(${tex})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}),
   } as CSSProperties
   const bands = `linear-gradient(104deg, transparent 0 58%, ${a} 58% 69%, ${b} 69% 79%, ${c} 79% 89%, ${d} 89% 100%)`
   return (
     <div className="spiral__art" style={style}>
-      <i className="spiral__bands" style={{ backgroundImage: bands }} />
-      <span className="spiral__idx">{`${String(i + 1).padStart(2, '0')}/03`}</span>
-      <span className="spiral__name">{project.name}</span>
+      {!tex && <i className="spiral__bands" style={{ backgroundImage: bands }} />}
+      <span className="spiral__label">
+        <span className="spiral__idx">{`${String(i + 1).padStart(2, '0')}/03`}</span>
+        <span className="spiral__name">{project.name}</span>
+      </span>
     </div>
   )
 }
@@ -57,6 +75,8 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
   const world = useRef<HTMLDivElement>(null)
   const slices = useRef<HTMLDivElement[][]>([[], [], []])
   const backs = useRef<HTMLDivElement[][]>([[], [], []])
+  const cols = useRef<HTMLDivElement[]>([])
+  const [tex, setTex] = useState<string[] | null>(null)
   const [size, setSize] = useState<Geo>({ L: 810, T: 480, W: 1440, H: 810 })
   const geo = useRef<Geo>(size)
   geo.current = size
@@ -79,6 +99,11 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
     ro?.observe(el)
     return () => ro?.disconnect()
   }, [])
+
+  // The deck's own column textures, captured once the stage has a size (and again if it changes).
+  useLayoutEffect(() => {
+    setTex(captureStripTextures(size.W, size.H))
+  }, [size.W, size.H])
 
   useEffect(() => {
     const el = root.current
@@ -110,6 +135,19 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
           if (b) b.style.transform = sliceTransform(pose, k, SLICES, g.L, true)
         }
       }
+      // From the landing on, flat cards stand in for the sheets and grow into the three columns.
+      let live = false
+      for (const i of IDX) {
+        const box = columnBox(i, p, g)
+        live = box.live
+        const c = cols.current[i]
+        if (!c) continue
+        c.style.width = `${box.w.toFixed(1)}px`
+        c.style.height = `${box.h.toFixed(1)}px`
+        c.style.transform = `translate3d(${(box.x - box.w / 2).toFixed(1)}px,${(box.y - box.h / 2).toFixed(1)}px,0)`
+        c.style.setProperty('--label', box.label.toFixed(3))
+      }
+      el.dataset.cards = live ? 'on' : 'off'
       const h = heroPose(p, g.W)
       if (hero.current) {
         hero.current.style.transform = `translate3d(${h.x.toFixed(1)}px,0,0)`
@@ -198,9 +236,10 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
 
   const { L, T } = size
   const sw = L / SLICES
+  const cardT = T * stageScale(size)
   // Slices overlap their neighbours, so a seam's antialiased edge always lies inside the next slice
   // and the bent paper never shows the page through it.
-  const OVER = 3
+  const OVER = 4
   const boxStyle = (ground: string): CSSProperties => ({
     width: sw + OVER,
     height: T,
@@ -227,7 +266,7 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
                 style={boxStyle(ground)}
               >
                 <div style={{ position: 'absolute', left: -k * sw + OVER / 2, top: 0 }}>
-                  <Art i={i} L={L} T={T} />
+                  <Art i={i} w={L} h={T} t={T} tex={tex?.[i]} />
                 </div>
               </div>
               <div
@@ -235,11 +274,24 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
                 ref={(el) => {
                   if (el) backs.current[i][k] = el
                 }}
-                style={boxStyle(ground)}
+                style={boxStyle(accentOf(i))}
               />
             </Fragment>
           ))
         })}
+      </div>
+      <div className="spiral__cards" aria-hidden="true">
+        {IDX.map((i) => (
+          <div
+            key={i}
+            className="spiral__col"
+            ref={(el) => {
+              if (el) cols.current[i] = el
+            }}
+          >
+            <Art i={i} w="100%" h="100%" t={cardT} tex={tex?.[i]} />
+          </div>
+        ))}
       </div>
       <p className="spiral__hint" aria-hidden="true">
         Scroll

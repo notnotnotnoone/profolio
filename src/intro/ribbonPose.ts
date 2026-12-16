@@ -2,16 +2,19 @@
  * Ribbon spiral intro: the pure choreography.
  *
  * Each flagship is one paper-thin sheet, landscape L x T, where L is the deck's height and T is a
- * third of its width. That is the settled column turned on its side, so the finale is just the sheet
- * standing up (roll -90deg) into its column, with no resize.
+ * third of its width. Its face is the deck's own column art, cover-fitted, so it reads as a small
+ * landscape card.
  *
  * Scroll progress p (0..1) drives overlapping beats. Each sheet has its own window inside a beat, so
  * they arrive, curl and land one after another instead of all at once:
  *   heroOut  the intro text leaves to the side
- *   fly      sheets arrive flat, in separate depth layers, one per row: left, then top, then right
+ *   fly      three small cards arrive on ONE row: STUDIO/0 drops in from the top into the centre, then
+ *            flexrouter slides in from the left and Completionist from the right
  *   curl     each sheet in turn bends into an arc and swings onto the ring, climbing like a helix
  *   spin     the ring turns (eased, fastest in the middle) while the camera looks down on it a little
- *   unwind   the ring opens; each sheet flattens, stands up and slides into its column, left to right
+ *   unwind   the ring opens; each sheet flattens and lands back on that same centred row
+ *   grow     (columnBox) the three cards swell sideways until together they fill the width, then
+ *            stretch up and down until they fill the height: the deck's three columns
  *
  * A sheet is drawn as N vertical slices hinged along an arc of curvature `kappa`, so it reads as bent
  * paper. Everything here is plain math so it can be tested without a DOM.
@@ -45,10 +48,12 @@ type Span = readonly [number, number]
 export const BEATS = {
   heroOut: [0, 0.1] as Span,
   /** Per sheet (left, top, right). */
-  fly: [[0.06, 0.2], [0.13, 0.27], [0.2, 0.34]] as readonly Span[],
-  curl: [[0.38, 0.58], [0.42, 0.62], [0.46, 0.66]] as readonly Span[],
-  spin: [0.46, 0.88] as Span,
-  unwind: [[0.68, 0.96], [0.69, 0.98], [0.7, 1]] as readonly Span[],
+  /** Indexed by sheet (flexrouter, STUDIO/0, Completionist); STUDIO/0 goes first, then left, then right. */
+  fly: [[0.13, 0.25], [0.05, 0.17], [0.21, 0.33]] as readonly Span[],
+  /** The two side cards peel onto the ring first (left, then right), the centre card last, so none cross on the shared row. */
+  curl: [[0.38, 0.58], [0.46, 0.66], [0.42, 0.62]] as readonly Span[],
+  spin: [0.44, 0.74] as Span,
+  unwind: [[0.58, 0.8], [0.59, 0.82], [0.6, 0.84]] as readonly Span[],
 }
 
 export const TURNS = 1
@@ -74,12 +79,25 @@ export const UNWIND_ROWS: Span = [0, 0.25]
 export const UNWIND_OPEN: Span = [0.15, 0.6]
 /** Starts after the last sheet has opened, so a standing sheet never meets one still on the ring. */
 export const UNWIND_STAND: Span = [0.75, 0.96]
+/** The three cards on their centred row: each is this share of the stage width, with this gap between. */
+export const CARD_FRAC = 0.27
+export const CARD_GAP = 0.045
+/** Cards swell sideways to fill the width, then stretch to fill the height. */
+export const GROW_W: Span = [0.86, 0.93]
+export const GROW_H: Span = [0.92, 0.985]
+/** From here the sheets are swapped for the (identical, flat) cards that grow. */
+export const LAND_AT = 0.842
 export const UNWIND_CLOSE: Span = [0.93, 1]
 export const SLICES = 48
 
 export const clamp01 = (t: number) => Math.max(0, Math.min(1, t))
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 export const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
+/** Fast start, hard brake, a small overshoot: the punchy arrival. */
+export const easePunch = (t: number) => {
+  const c = 1.1
+  return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2)
+}
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const rad = (d: number) => (d * Math.PI) / 180
 
@@ -91,28 +109,30 @@ export const ringRadius = (L: number) => (3 * L) / (2 * Math.PI)
 
 export type I = 0 | 1 | 2
 
-/** Scale of the staged sheets: small enough that the three rows fit the stage and every name is readable. */
-export const stageScale = (g: Geo) => Math.min(0.62, (0.86 * g.H) / (3.1 * g.T))
+/** Scale of the sheets while they are small cards: each card is CARD_FRAC of the stage width. */
+export const stageScale = (g: Geo) => (CARD_FRAC * g.W) / g.L
+/** Centre-to-centre distance of neighbouring cards on the row. */
+export const cardSpacing = (g: Geo) => (CARD_FRAC + CARD_GAP) * g.W
 
 export function ribbonPose(i: I, p: number, g: Geo): Pose {
   const R = ringRadius(g.L)
-  const fly = beat(p, BEATS.fly[i], easeOut)
+  const fly = beat(p, BEATS.fly[i], easePunch)
   const curl = beat(p, BEATS.curl[i])
   const unwind = beat(p, BEATS.unwind[i])
   const spin = beat(p, BEATS.spin) * TURNS * 360
   const side = i - 1 // -1, 0, 1
   const sc = stageScale(g)
 
-  // 1. Staging: flat landscape rows (left sheet on top), each in its own depth layer so nothing intersects.
-  const rowGap = sc * g.T * 1.06
-  const stage = { x: 0, y: side * rowGap, z: -side * 50, roll: side * 2 }
+  // 1. Staging: three small landscape cards on one row, left to right: flexrouter, STUDIO/0, Completionist.
+  const sp = cardSpacing(g)
+  const stage = { x: side * sp, y: 0, z: 0, roll: 0 }
   const off = g.W / 2 + (g.L * sc) / 2 + 80
   const start =
     i === 0
-      ? { x: -off, y: stage.y, z: stage.z, roll: -9 }
+      ? { x: -off, y: 0, z: 0, roll: -6 } // slides in from the left
       : i === 1
-        ? { x: 0, y: -(g.H / 2 + g.T * sc), z: 170, roll: 7 } // drops in front of the top row
-        : { x: off, y: stage.y, z: stage.z, roll: 9 }
+        ? { x: 0, y: -(g.H / 2 + g.T * sc), z: 140, roll: 0 } // drops in from the top
+        : { x: off, y: 0, z: 0, roll: 6 } // slides in from the right
   let x = lerp(start.x, stage.x, fly)
   let y = lerp(start.y, stage.y, fly)
   let z = lerp(start.z, stage.z, fly)
@@ -135,29 +155,27 @@ export function ribbonPose(i: I, p: number, g: Geo): Pose {
   let kappa = curl / R
   let slope = -late * helixSlope(g)
 
-  // 3. Unwind, in four overlapping moves, each leaving the sheets apart from each other:
-  // (a) the helix relaxes into three separate height rows, so the sheets are in clear bands;
-  // (b) the ring opens: each sheet swings and flattens onto its own depth plane (parallel planes can't cut);
-  // (c) they stand up into portrait, still in their planes; (d) the planes close to depth 0: the columns.
+  // 3. Unwind, in overlapping moves, each leaving the sheets apart from each other:
+  // (a) the helix relaxes into three separate height bands, so the sheets are in clear bands;
+  // (b) the ring opens: each sheet swings and flattens onto its own depth plane (parallel planes can't cut)
+  //     and slides to its slot on the row;
+  // (c) the bands settle onto the one centre line, (d) the planes close to depth 0: the row of cards.
   if (unwind > 0) {
     const rows = beat(unwind, UNWIND_ROWS)
     const open = beat(unwind, UNWIND_OPEN)
-    const stand = beat(unwind, UNWIND_STAND)
+    const settle = beat(unwind, UNWIND_STAND)
     const close = beat(unwind, UNWIND_CLOSE)
     const endTheta = RING_PHASE + i * 120 + TURNS * 360
     const settled = 360 * Math.round(endTheta / 360)
     const plane = (1 - i) * UNWIND_DEPTH * g.L
-    // The rows are as small as the staging, so they fit the stage; they grow back as the sheets stand up.
-    const rowScale = stageScale(g)
-    y = lerp(y, side * UNWIND_ROW_GAP * g.T * rowScale, rows)
-    scale = lerp(lerp(scale, rowScale, rows), 1, stand)
+    y = lerp(y, side * UNWIND_ROW_GAP * g.T * sc, rows)
+    scale = lerp(scale, sc, rows)
     slope *= 1 - rows
-    x = lerp(x, side * g.T, open)
+    x = lerp(x, side * sp, open)
     z = lerp(lerp(z, plane, open), 0, close)
     heading = lerp(heading, settled, open)
     kappa *= 1 - open
-    y = lerp(y, 0, stand)
-    roll = lerp(roll, -90, stand)
+    y = lerp(y, 0, settle)
   }
   return { cx: x, cy: y, cz: z, pitch, heading, roll, kappa, slope, scale }
 }
@@ -183,12 +201,42 @@ export function sliceTransform(pose: Pose, k: number, n: number, L: number, back
   const lx = pose.kappa < 1e-7 ? s : Math.sin(a) / pose.kappa
   const lz = pose.kappa < 1e-7 ? 0 : -(1 - Math.cos(a)) / pose.kappa
   const ly = -s * pose.slope
+  // The helix climb is a shear, not a turn: slice edges stay vertical, so neighbours meet edge to edge
+  // and the ribbon's top and bottom edges run unbroken (a turned slice leaves a notch at each seam).
   const tilt = -(Math.atan(pose.slope) * 180) / Math.PI
   return (
     `translate3d(${pose.cx.toFixed(1)}px,${pose.cy.toFixed(1)}px,${pose.cz.toFixed(1)}px) scale(${pose.scale.toFixed(3)}) ` +
     `rotateX(${pose.pitch.toFixed(2)}deg) rotateY(${pose.heading.toFixed(2)}deg) rotateZ(${pose.roll.toFixed(2)}deg) ` +
     `translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,${lz.toFixed(1)}px) ` +
-    `rotateY(${((a * 180) / Math.PI).toFixed(2)}deg) rotateZ(${tilt.toFixed(2)}deg)` +
+    `rotateY(${((a * 180) / Math.PI).toFixed(2)}deg) skewY(${tilt.toFixed(2)}deg)` +
     (back ? ' rotateY(180deg)' : '')
   )
+}
+
+export type ColBox = {
+  /** Centre offset from the stage centre, and size, in px. */
+  x: number
+  y: number
+  w: number
+  h: number
+  /** 1 while the card still shows its horizontal name; fades out as it stretches tall. */
+  label: number
+  /** The flat card has taken over from the sheet. */
+  live: boolean
+}
+
+/** The landed card, swelling sideways to its third of the width, then stretching to the full height. */
+export function columnBox(i: I, p: number, g: Geo): ColBox {
+  const side = i - 1
+  const sc = stageScale(g)
+  const gw = beat(p, GROW_W)
+  const gh = beat(p, GROW_H)
+  return {
+    x: lerp(side * cardSpacing(g), (side * g.W) / 3, gw),
+    y: 0,
+    w: lerp(g.L * sc, g.W / 3, gw),
+    h: lerp(g.T * sc, g.H, gh),
+    label: 1 - beat(p, [0.92, 0.95]),
+    live: p >= LAND_AT,
+  }
 }

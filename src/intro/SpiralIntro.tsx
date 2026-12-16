@@ -9,9 +9,9 @@ import { chipSize, hoverPose } from './hoverPose'
 import { captureStripTextures } from './stripTexture'
 import './intro.css'
 
-/** Wheel pixels for the whole intro; the spiral takes the lion's share. */
-const TRAVEL_PX = 5600 * SCROLL_LENGTH
-const KEY_STEP = 0.06 / SCROLL_LENGTH
+/** Wheel pixels for the whole intro; the spiral takes the lion's share. Half the old travel. */
+const TRAVEL_PX = 2800 * SCROLL_LENGTH
+const KEY_STEP = 0.12 / SCROLL_LENGTH
 /** Time constant (s) of the easing between the scroll position and what is drawn. */
 const DAMP = 0.14
 /** Ribbons fade over the settled strips, then the intro hands over to the real deck. */
@@ -218,7 +218,7 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
       const y = e.touches[0]?.clientY
       if (y === undefined || lastY === null) return
       e.preventDefault()
-      nudge((lastY - y) / (window.innerHeight * 6 * SCROLL_LENGTH))
+      nudge((lastY - y) / (window.innerHeight * 3 * SCROLL_LENGTH))
       lastY = y
     }
     const onKey = (e: KeyboardEvent) => {

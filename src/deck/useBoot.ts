@@ -67,8 +67,12 @@ export function useBoot(
   dispatch: (a: DeckAction) => void,
   preload: () => Promise<unknown> = preloadAll,
   phase: 'boot' | 'open' = 'boot',
+  /** While true the opening keeps preloading but won't finish (the scroll intro is still playing). */
+  hold = false,
 ): void {
   const first = useRef(true)
+  const holdRef = useRef(hold)
+  holdRef.current = hold
 
   useEffect(() => {
     const isFirst = first.current
@@ -94,7 +98,7 @@ export function useBoot(
     preload().then(settle, settle)
     const id = setInterval(() => {
       if (cancelled) return
-      if (bootDoneAt({ startedAt, readyAt, now: Date.now() })) {
+      if (!holdRef.current && bootDoneAt({ startedAt, readyAt, now: Date.now() })) {
         clearInterval(id)
         markSeen()
         dispatch({ type: 'BOOT_DONE' })

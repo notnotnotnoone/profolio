@@ -15,13 +15,17 @@ import { Layer } from './gl/Layer'
 import { GlStatusContext } from './gl/GlStatus'
 import { usePageHidden, useReducedMotion } from './gl/environment'
 import type { PeelCue } from './deck/unfoldCue'
+import { SpiralIntro } from './intro/SpiralIntro'
 
 export default function App() {
   const [state, dispatch] = useReducer(deckReducer, undefined, initialDeckState)
-  useBoot(dispatch, undefined, state.phase)
-  const feel = useDeckInput(state, dispatch)
   const hidden = usePageHidden()
   const reducedMotion = useReducedMotion()
+  // The scroll-driven opening plays whenever the deck boots (first visit, Replay boot), unless reduced motion.
+  const [introDone, setIntroDone] = useState(state.phase !== 'boot')
+  const showIntro = state.phase === 'boot' && !introDone && !reducedMotion
+  useBoot(dispatch, undefined, state.phase, showIntro)
+  const feel = useDeckInput(state, dispatch)
   const [glAvailable, setGlAvailable] = useState(false)
   const glStatus = useMemo(() => ({ available: glAvailable }), [glAvailable])
   // One-shot peel cue set by the Deck when a strip opens; read per frame by the GL layer.
@@ -51,9 +55,15 @@ export default function App() {
             )
           }}
         />
+        {showIntro && <SpiralIntro onDone={() => setIntroDone(true)} />}
       </div>
       <Archive />
-      <Footer onReplay={() => replayBoot(dispatch)} />
+      <Footer
+        onReplay={() => {
+          setIntroDone(false)
+          replayBoot(dispatch)
+        }}
+      />
     </GlStatusContext.Provider>
   )
 }

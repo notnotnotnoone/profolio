@@ -41,12 +41,6 @@
   contain: layout paint style;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .deck-col {
-    transition: none;
-  }
-}
-
 /* Phone: stacked cards. Boot = three equal bands; open = one tall card plus two slim ones. */
 @media (max-width: 767px) {
   .deck {
@@ -97,12 +91,6 @@
 @keyframes deck-wipe {
   from { clip-path: inset(0 0 0 100%); }
   to { clip-path: inset(0 0 0 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .deck-col[data-open='true'] {
-    animation: none !important;
-  }
 }
 
 /* Unfold: the flying copy of a strip's name, above the deck, removed when it lands. */

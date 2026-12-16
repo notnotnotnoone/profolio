@@ -83,7 +83,3 @@ a:hover { color: var(--ink-soft); }
     letter-spacing: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
-}

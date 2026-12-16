@@ -69,15 +69,15 @@ describe('useBoot with Deck', () => {
     expect(preload).toHaveBeenCalledTimes(1)
   })
 
-  it('skips the opening under reduced motion from the first render, still preloading', () => {
+  it('ignores reduced motion: a first visit still starts in the boot phase', () => {
     window.matchMedia = ((q: string) =>
       ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList) as typeof window.matchMedia
     const preload = vi.fn(() => Promise.resolve())
     const seen: DeckState[] = []
     render(<Harness preload={preload} seen={seen} />)
-    for (const s of seen) expect(s).toEqual({ phase: 'open', open: 1 })
+    expect(seen[0]).toEqual({ phase: 'boot', open: 1 })
     expect(preload).toHaveBeenCalledTimes(1)
-    expect(sessionStorage.getItem('nnn.booted')).toBe('1')
+    expect(sessionStorage.getItem('nnn.booted')).toBeNull()
     // @ts-expect-error restore jsdom default (no matchMedia)
     delete window.matchMedia
   })

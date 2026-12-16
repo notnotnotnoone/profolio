@@ -242,6 +242,3 @@
   .fx-row { padding: 7px 12px; }
   .fx-kill { padding: 6px 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fx *, .fx *::before, .fx *::after { transition: none !important; animation: none !important; }
-}

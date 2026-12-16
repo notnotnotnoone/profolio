@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  at,
   beat,
   BEATS,
   cardSpacing,
@@ -7,10 +8,13 @@ import {
   heroPose,
   LAND_AT,
   scrollToProgress,
+  SCROLL_LENGTH,
   SPIRAL_SPAN,
   GROW_SPAN,
   GROW_STRETCH,
   SPIRAL_STRETCH,
+  TIMELINE_Q,
+  TURNS,
   ribbonPose,
   ringRadius,
   sliceTransform,
@@ -34,7 +38,7 @@ describe('ribbonPose', () => {
 
   it('arrives as three small cards on ONE row, flat and landscape, before anything bends', () => {
     for (const i of ids) {
-      const s = ribbonPose(i, 0.37, g)
+      const s = ribbonPose(i, at(0.37), g)
       expect(s.cx).toBeCloseTo((i - 1) * cardSpacing(g), 5)
       expect(s.cy).toBeCloseTo(0, 5)
       expect(s.cz).toBeCloseTo(0, 5)
@@ -72,7 +76,7 @@ describe('ribbonPose', () => {
   })
 
   it('arrives one after another: STUDIO/0 first, then flexrouter from the left, then Completionist from the right', () => {
-    const t = 0.16
+    const t = at(0.16)
     const [a, b, c] = ids.map((i) => ribbonPose(i, t, g))
     expect(Math.abs(b.cy)).toBeLessThan(60) // already dropped into the centre
     expect(a.cx).toBeLessThan(-cardSpacing(g)) // still sliding in from the left
@@ -82,21 +86,42 @@ describe('ribbonPose', () => {
 
   it('stays on one centre line from arrival until it curls', () => {
     for (let n = 0; n <= 200; n++) {
-      const p = 0.36 + (n / 200) * 0.02
+      const p = at(0.36 + (n / 200) * 0.02)
       for (const i of ids) expect(ribbonPose(i, p, g).cy).toBeCloseTo(0, 5)
     }
   })
 
   it('is smaller as a card than on the ring', () => {
-    for (const i of ids) expect(ribbonPose(i, 0.37, g).scale).toBeLessThan(0.6)
-    expect(ribbonPose(0, 0.58, g).scale).toBeGreaterThan(stageScale(g) * 1.5)
+    for (const i of ids) expect(ribbonPose(i, at(0.37), g).scale).toBeLessThan(0.6)
+    expect(ribbonPose(0, at(1.0), g).scale).toBeGreaterThan(stageScale(g) * 1.5)
+  })
+
+  it('turns two full rotations, finishing before any sheet peels off', () => {
+    expect(TURNS).toBe(2)
+    for (const i of ids) {
+      const a = ribbonPose(i, BEATS.spin[0], g).heading
+      const b = ribbonPose(i, BEATS.spin[1], g).heading
+      expect(b - a).toBeCloseTo(720, 6)
+      // still fully curled at the end of the spin: no disbanding mid-rotation
+      expect(ribbonPose(i, BEATS.spin[1], g).kappa).toBeCloseTo(1 / ringRadius(g.L), 6)
+    }
+    const firstUnwind = Math.min(...BEATS.unwind.map((s) => s[0]))
+    expect(BEATS.spin[1]).toBeLessThanOrEqual(firstUnwind)
+  })
+
+  it('forms each sheet onto the ring in half the old time, still staggered', () => {
+    for (const s of BEATS.curl) expect((s[1] - s[0]) * TIMELINE_Q).toBeCloseTo(0.1, 9)
+    // left and right start before the centre sheet, so none cross on the shared row
+    expect(BEATS.curl[0][0]).toBeLessThan(BEATS.curl[2][0])
+    expect(BEATS.curl[2][0]).toBeLessThan(BEATS.curl[1][0])
   })
 
   it('moves continuously (no big jumps between frames)', () => {
+    const STEPS = 1000
     for (const i of ids) {
       let prev = ribbonPose(i, 0, g)
-      for (let n = 1; n <= 500; n++) {
-        const s = ribbonPose(i, n / 500, g)
+      for (let n = 1; n <= STEPS; n++) {
+        const s = ribbonPose(i, n / STEPS, g)
         expect(Math.abs(s.cx - prev.cx)).toBeLessThan(120)
         expect(Math.abs(s.heading - prev.heading)).toBeLessThan(30)
         prev = s
@@ -151,7 +176,7 @@ describe('columnBox: the landed cards grow into the three columns', () => {
   })
   it('swells sideways first: the row fills the width while the cards are still short', () => {
     for (const i of ids) {
-      const box = columnBox(i, 0.93, g)
+      const box = columnBox(i, GROW_W[1], g)
       expect(box.w).toBeCloseTo(g.W / 3, 3)
       expect(box.x).toBeCloseTo(((i - 1) * g.W) / 3, 3)
       expect(box.h).toBeLessThan(g.H / 2)
@@ -159,7 +184,7 @@ describe('columnBox: the landed cards grow into the three columns', () => {
   })
   it('then stretches to the full height and holds as three columns', () => {
     for (const i of ids) {
-      for (const p of [0.985, 1]) {
+      for (const p of [GROW_H[1], 1]) {
         const box = columnBox(i, p, g)
         expect(box.w).toBeCloseTo(g.W / 3, 3)
         expect(box.h).toBeCloseTo(g.H, 3)
@@ -194,7 +219,7 @@ describe('scrollToProgress', () => {
       prev = p
     }
   })
-  it('spends 2x the scroll on the spiral and 2.5x on the three-column finale', () => {
+  it('keeps arrival and finale wheel speed, and stretches the spiral', () => {
     const scrollFor = (p0: number, p1: number) => {
       const inv = (p: number) => {
         let lo = 0, hi = 1
@@ -207,9 +232,13 @@ describe('scrollToProgress', () => {
       }
       return inv(p1) - inv(p0)
     }
-    const rate = (a: number, b: number) => scrollFor(a, b) / (b - a)
-    const base = rate(0, SPIRAL_SPAN[0])
-    expect(rate(...SPIRAL_SPAN) / base).toBeCloseTo(SPIRAL_STRETCH, 4)
-    expect(rate(...GROW_SPAN) / base).toBeCloseTo(GROW_STRETCH, 4)
+    /** Scroll spent on a p span, in raw-timeline units (same units as the original intro). */
+    const cost = (a: number, b: number) => scrollFor(a, b) * SCROLL_LENGTH
+    expect(cost(0, SPIRAL_SPAN[0])).toBeCloseTo(0.36, 6)
+    expect(cost(...GROW_SPAN)).toBeCloseTo((GROW_SPAN[1] - GROW_SPAN[0]) * GROW_STRETCH, 6)
+    expect(cost(...GROW_SPAN)).toBeCloseTo(0.14 * 2.5, 6)
+    // Spiral: 1.32 raw units (was 0.50) of p-span at SPIRAL_STRETCH 4 (was 2).
+    expect(cost(...SPIRAL_SPAN)).toBeCloseTo((1.32 * SPIRAL_STRETCH) / TIMELINE_Q, 6)
+    expect(cost(...SPIRAL_SPAN)).toBeGreaterThan(2.5)
   })
 })

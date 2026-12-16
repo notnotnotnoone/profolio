@@ -11,7 +11,8 @@
  *   fly      three small cards arrive on ONE row: STUDIO/0 drops in from the top into the centre, then
  *            flexrouter slides in from the left and Completionist from the right
  *   curl     each sheet in turn bends into an arc and swings onto the ring, climbing like a helix
- *   spin     the ring turns (eased, fastest in the middle) while the camera looks down on it a little
+ *   spin     the ring turns two full rotations (eased, fastest in the middle) while the camera looks
+ *            down on it a little; the spin finishes before any sheet starts to unwind
  *   unwind   the ring opens; each sheet flattens and lands back on that same centred row
  *   grow     (columnBox) the three cards swell sideways until together they fill the width, then
  *            stretch up and down until they fill the height: the deck's three columns
@@ -45,18 +46,29 @@ export type Pose = {
 }
 
 type Span = readonly [number, number]
+/**
+ * Raw choreography timeline (q units). Beats are written in these units and intro progress p is the
+ * timeline normalised to 0..1: p = q / TIMELINE_Q. The arrival keeps its original numbers, the
+ * spiral is twice as long, and the finale is shifted to follow it.
+ */
+export const TIMELINE_Q = 1.82
+/** Raw timeline position -> intro progress p (0..1). */
+export const at = (q: number) => q / TIMELINE_Q
+
 export const BEATS = {
-  heroOut: [0, 0.1] as Span,
+  heroOut: [at(0), at(0.1)] as Span,
   /** Per sheet (left, top, right). */
   /** Indexed by sheet (flexrouter, STUDIO/0, Completionist); STUDIO/0 goes first, then left, then right. */
-  fly: [[0.13, 0.25], [0.05, 0.17], [0.21, 0.33]] as readonly Span[],
-  /** The two side cards peel onto the ring first (left, then right), the centre card last, so none cross on the shared row. */
-  curl: [[0.38, 0.58], [0.46, 0.66], [0.42, 0.62]] as readonly Span[],
-  spin: [0.44, 0.74] as Span,
-  unwind: [[0.58, 0.8], [0.59, 0.82], [0.6, 0.84]] as readonly Span[],
+  fly: [[at(0.13), at(0.25)], [at(0.05), at(0.17)], [at(0.21), at(0.33)]] as readonly Span[],
+  /** The two side cards peel onto the ring first (left, then right), the centre card last, so none cross on the shared row. Forming is 2x faster than before. */
+  curl: [[at(0.38), at(0.48)], [at(0.46), at(0.56)], [at(0.42), at(0.52)]] as readonly Span[],
+  /** Two full rotations, finishing before any sheet starts to unwind. */
+  spin: [at(0.56), at(1.16)] as Span,
+  /** After the full spin, each sheet peels off in turn (gentler than before: 2x the progress each). */
+  unwind: [[at(1.16), at(1.6)], [at(1.17), at(1.63)], [at(1.18), at(1.66)]] as readonly Span[],
 }
 
-export const TURNS = 1
+export const TURNS = 2
 /** Where on the ring sheet 0 sits when it is built: at the back, so the stack opens up in front of it. */
 export const RING_PHASE = 180
 /** Least helix climb per sheet (x L). */
@@ -83,10 +95,10 @@ export const UNWIND_STAND: Span = [0.75, 0.96]
 export const CARD_FRAC = 0.27
 export const CARD_GAP = 0.045
 /** Cards swell sideways to fill the width, then stretch to fill the height. */
-export const GROW_W: Span = [0.86, 0.93]
-export const GROW_H: Span = [0.92, 0.985]
+export const GROW_W: Span = [at(1.68), at(1.75)]
+export const GROW_H: Span = [at(1.74), at(1.805)]
 /** From here the sheets are swapped for the (identical, flat) cards that grow. */
-export const LAND_AT = 0.842
+export const LAND_AT = at(1.662)
 export const UNWIND_CLOSE: Span = [0.93, 1]
 export const SLICES = 48
 
@@ -191,7 +203,7 @@ export function worldPose(p: number, g: Geo): { scale: number; tilt: number; z: 
 /** Intro text: slides off to the left and fades. */
 export function heroPose(p: number, stageW: number): { x: number; opacity: number } {
   const t = beat(p, BEATS.heroOut, easeOut)
-  return { x: -t * (stageW * 0.75), opacity: 1 - clamp01((p - 0.03) / 0.09) }
+  return { x: -t * (stageW * 0.75), opacity: 1 - clamp01((p - at(0.03)) / (at(0.12) - at(0.03))) }
 }
 
 /** CSS transform of slice k (of n) of a sheet in pose `pose`. */
@@ -236,21 +248,26 @@ export function columnBox(i: I, p: number, g: Geo): ColBox {
     y: 0,
     w: lerp(g.L * sc, g.W / 3, gw),
     h: lerp(g.T * sc, g.H, gh),
-    label: 1 - beat(p, [0.92, 0.95]),
+    label: 1 - beat(p, [at(1.74), at(1.77)]),
     live: p >= LAND_AT,
   }
 }
 
-/** The spiral (curl, spin, unwind) takes this many times as much scroll as its share of the choreography. */
-export const SPIRAL_STRETCH = 2
-export const SPIRAL_SPAN: Span = [0.36, 0.86]
+/**
+ * Scroll stretches (scroll units per unit of p). The arrival and finale are scaled by TIMELINE_Q so
+ * their raw per-unit wheel speed is unchanged; the spiral gets twice the old stretch on top of
+ * its doubled raw span.
+ */
+export const SPIRAL_STRETCH = 4
+export const SPIRAL_SPAN: Span = [at(0.36), at(1.68)]
 /** Likewise the finale, where the cards grow into the three 33% columns and hold. */
-export const GROW_STRETCH = 2.5
-export const GROW_SPAN: Span = [0.86, 1]
+export const GROW_STRETCH = 2.5 * TIMELINE_Q
+export const GROW_SPAN: Span = [at(1.68), 1]
+const ARRIVAL_STRETCH = TIMELINE_Q
 
 /** Stretches of p and how many times more scroll each one gets, in order. */
 const SEGMENTS: ReadonlyArray<readonly [Span, number]> = [
-  [[0, SPIRAL_SPAN[0]], 1],
+  [[0, SPIRAL_SPAN[0]], ARRIVAL_STRETCH],
   [SPIRAL_SPAN, SPIRAL_STRETCH],
   [GROW_SPAN, GROW_STRETCH],
 ]

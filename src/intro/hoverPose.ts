@@ -17,7 +17,7 @@
  * evenly across the row's width, so any count from 1 to 12 stays balanced without orbits or
  * collision checks. Adding a project re-spaces only its own band.
  */
-import { beat, clamp01, easeInOut, easeOut, stageScale, type Geo } from './ribbonPose'
+import { at, beat, clamp01, easeInOut, easeOut, stageScale, type Geo } from './ribbonPose'
 
 type Span = readonly [number, number]
 
@@ -25,10 +25,10 @@ type Span = readonly [number, number]
 export const HOVER_CAP = 12
 /** Chips are on stage from enter to squeeze; these spans keep them out of the ribbon beats. */
 export const HOVER_BEATS = {
-  enter: [0.12, 0.36] as Span,
-  out: [0.372, 0.5] as Span,
-  back: [0.772, 0.842] as Span,
-  squeeze: [0.855, 0.92] as Span,
+  enter: [at(0.12), at(0.36)] as Span,
+  out: [at(0.372), at(0.5)] as Span,
+  back: [at(1.52), at(1.662)] as Span,
+  squeeze: [at(1.675), at(1.74)] as Span,
 }
 /** Horizontal spread of a band, as a share of the stage width (the row itself spans +-0.45 W). */
 const BAND_X = 0.38
@@ -98,19 +98,18 @@ export function hoverPose(i: number, n: number, p: number, g: Geo, t = 0): Hover
   const ci = Math.min(i, HOVER_CAP - 1)
 
   // Entrance: staggered drift in around the row while the flagships arrive.
-  const enterStart = HOVER_BEATS.enter[0] + ci * 0.011
-  const enterEnd = Math.min(HOVER_BEATS.enter[1], enterStart + 0.1)
-  const enter = beat(p, [enterStart, enterEnd], easeOut)
+  const enterStart = 0.12 + ci * 0.011
+  const enter = beat(p, [at(enterStart), at(Math.min(0.36, enterStart + 0.1))], easeOut)
 
   // Out to the edges as the flagships curl, and back around the row as they unwind.
-  const outStart = HOVER_BEATS.out[0] + ci * 0.003
-  const out = beat(p, [outStart, outStart + 0.09], easeInOut)
-  const backStart = HOVER_BEATS.back[0] + (i % 4) * 0.004
+  const outStart = 0.372 + ci * 0.003
+  const out = beat(p, [at(outStart), at(outStart + 0.09)], easeInOut)
+  const backStart = at(1.52 + (i % 4) * 0.004)
   const back = beat(p, [backStart, HOVER_BEATS.back[1]], easeInOut)
   const away = out * (1 - back)
 
   // Squeeze: the widening row squishes each chip flat, then shoves it off top or bottom.
-  const sqStart = HOVER_BEATS.squeeze[0] + ci * 0.0015
+  const sqStart = at(1.675 + ci * 0.0015)
   const sq = clamp01((p - sqStart) / (HOVER_BEATS.squeeze[1] - sqStart))
   const squish = beat(sq, [0, 0.3], easeOut)
   const fly = Math.pow(clamp01((sq - 0.12) / 0.88), 2.4)

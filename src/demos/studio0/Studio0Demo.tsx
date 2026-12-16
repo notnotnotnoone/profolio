@@ -34,7 +34,8 @@ function speechCtor(): SpeechCtor | undefined {
   const g = globalThis as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor }
   return g.SpeechRecognition ?? g.webkitSpeechRecognition
 }
-const prefersReduced = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** OS reduced-motion is deliberately ignored: the demo always uses its full animation timing. */
+const prefersReduced = () => false
 
 export function Studio0Demo() {
   const rootRef = useRef<HTMLDivElement>(null)

@@ -21,7 +21,7 @@ export default function App() {
   const [state, dispatch] = useReducer(deckReducer, undefined, initialDeckState)
   const hidden = usePageHidden()
   const reducedMotion = useReducedMotion()
-  // The scroll-driven opening plays whenever the deck boots (first visit, Replay boot), unless reduced motion.
+  // The scroll-driven opening plays whenever the deck boots (first visit, Replay boot); OS reduced-motion is ignored.
   const [introDone, setIntroDone] = useState(state.phase !== 'boot')
   const showIntro = state.phase === 'boot' && !introDone && !reducedMotion
   useBoot(dispatch, undefined, state.phase, showIntro)

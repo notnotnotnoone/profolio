@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { ARCHIVE } from '../data/projects'
-import { GROW_H, GROW_W, LAND_AT, stageScale, type Geo } from './ribbonPose'
+import { at, GROW_H, GROW_W, LAND_AT, stageScale, type Geo } from './ribbonPose'
 import { HOVER_BEATS, HOVER_CAP, chipSize, hoverPeriphery, hoverPose, hoverSlot } from './hoverPose'
 
 const geo = (W: number, H: number): Geo => ({ W, H, L: H, T: W / 3 })
@@ -104,7 +104,7 @@ describe('hoverPose: enter, float, edge, return, squeeze', () => {
   })
 
   it('is pushed out to the top and bottom edges for the whole spiral, and still visible', () => {
-    for (const p of [0.52, 0.6, 0.7, 0.76]) {
+    for (const p of [at(0.55), at(0.8), at(1.1), at(1.45)]) {
       for (const { i, pose } of all(p)) {
         const slot = hoverSlot(i, n, desktop)
         const edge = hoverPeriphery(i, n, desktop)
@@ -140,14 +140,15 @@ describe('hoverPose: enter, float, edge, return, squeeze', () => {
       expect(pose.opacity).toBeGreaterThan(0.9)
     }
     // Mid-squeeze: vertically squished, wider, and already moving outward (top chip goes up).
-    const mid = at(0.89)
+    const midP = at(1.7075)
+    const mid = at(midP)
     const home = hoverSlot(0, n, desktop)
     expect(mid.scaleY).toBeLessThan(0.75)
     expect(mid.scaleX).toBeGreaterThan(1.05)
     expect(mid.y).toBeLessThan(home.y - 20)
     expect(mid.x).toBeCloseTo(home.x, 0)
     // A bottom-band chip is shoved the other way.
-    const bottomMid = at(0.89, 0, 1)
+    const bottomMid = at(midP, 0, 1)
     const bottomHome = hoverSlot(1, n, desktop)
     expect(bottomMid.y).toBeGreaterThan(bottomHome.y + 20)
     expect(bottomMid.scaleY).toBeLessThan(0.75)
@@ -156,16 +157,17 @@ describe('hoverPose: enter, float, edge, return, squeeze', () => {
       expect(pose.visible).toBe(false)
       expect(pose.opacity).toBe(0)
     }
-    for (const p of [0.94, 0.97, 1]) {
+    for (const p of [at(1.75), at(1.78), 1]) {
       for (const { pose } of all(p)) expect(pose.visible).toBe(false)
     }
   })
 
   it('moves continuously across the whole scroll, with no jarring jumps', () => {
+    const STEPS = 1200
     for (let i = 0; i < n; i++) {
       let prev = hoverPose(i, n, 0, desktop, 0)
-      for (let step = 1; step <= 600; step++) {
-        const next = hoverPose(i, n, step / 600, desktop, 0)
+      for (let step = 1; step <= STEPS; step++) {
+        const next = hoverPose(i, n, step / STEPS, desktop, 0)
         expect(Math.abs(next.x - prev.x)).toBeLessThan(40)
         expect(Math.abs(next.y - prev.y)).toBeLessThan(40)
         expect(Math.abs(next.opacity - prev.opacity)).toBeLessThan(0.3)

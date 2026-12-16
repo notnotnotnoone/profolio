@@ -32,7 +32,6 @@
   color: var(--ink);
   overflow: hidden;
 }
-.s0[data-reduced] { --move: 0s; }
 
 /* the OG grid, turned well down so text on top reads clearly (spec §6.5) */
 .s0-grid {
@@ -460,8 +459,5 @@
 /* Two-up folders on phones and on the narrow stage of tablet-width row decks (768-820px). */
 @media (max-width: 820px) {
   .s0-folders { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 360px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .s0-folder, .s0-card.rough, .s0-ring, .s0-hand > g, .s0-row i, .vp-float, .vp::before, .vp-led, .s0-mic.is-live .s0-mic-led { animation: none; }
 }
 .s0[data-hidden] * { animation-play-state: paused !important; }

@@ -60,8 +60,8 @@ export function Deck({ state, dispatch, renderPanel, peelRef }: Props) {
       // Rapid re-switches mid-flight let the CSS slide retarget and skip the extra layers.
       const rapid = prev.phase === 'open' && state.phase === 'open' && now < busyUntil.current
       if (!rapid) {
-        const reducedMotion =
-          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+        // OS reduced-motion is deliberately ignored: always play the full unfold.
+        const reducedMotion = false
         cleanupRef.current = playTransition({
           deck,
           ghostHost: ghostRef.current,

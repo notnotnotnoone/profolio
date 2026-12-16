@@ -56,7 +56,6 @@
   background: rgb(255 255 255 / 0.08);
 }
 @keyframes glass-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .glass { animation: none; } }
 
 /* Completionist pitch extra content on the dark asphalt panel */
 .cm-extra {

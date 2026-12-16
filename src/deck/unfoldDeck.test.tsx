@@ -169,7 +169,7 @@ describe('Deck unfold choreography', () => {
     expect(document.querySelector('.unfold-ghost')?.textContent).toBe('Project 2')
   })
 
-  it('skips the extra layers under reduced motion', () => {
+  it('ignores reduced motion: still plays the unfold layers', () => {
     window.matchMedia = vi.fn().mockImplementation((q: string) => ({
       matches: q === '(prefers-reduced-motion: reduce)',
       media: q,
@@ -179,9 +179,9 @@ describe('Deck unfold choreography', () => {
     const peelRef = cue()
     render(<LiveDeck initial={{ phase: 'open', open: 1 }} peelRef={peelRef} />)
     fireEvent.click(screen.getByRole('button', { name: /Project 2/ }))
-    expect(peelRef.current).toBeNull()
-    expect(document.querySelector('.unfold-ghost')).toBeNull()
-    expect(animateCalls).toHaveLength(0)
+    expect(peelRef.current?.strip).toBe(2)
+    expect(document.querySelector('.unfold-ghost')?.textContent).toBe('Project 2')
+    expect(animateCalls.length).toBeGreaterThan(0)
   })
 
   it('skips the ghost on a rapid re-switch and clears the old cue', () => {

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { startGrid } from './grid'
 
-const prefersReduced = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** OS reduced-motion is deliberately ignored: the backdrop grid always animates. */
+const prefersReduced = () => false
 
 export function Studio0PitchBackdrop() {
   const canvasRef = useRef<HTMLCanvasElement>(null)

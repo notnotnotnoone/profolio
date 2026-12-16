@@ -245,9 +245,3 @@
 .spiral[data-state='reveal'] .spiral__skip {
   opacity: 0;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .spiral__hint::after {
-    animation: none;
-  }
-}

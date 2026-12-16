@@ -11,17 +11,10 @@ export function usePageHidden(): boolean {
   return hidden
 }
 
-const REDUCE = '(prefers-reduced-motion: reduce)'
-
-/** Live `prefers-reduced-motion: reduce`. */
+/**
+ * Deliberately ignores the OS `prefers-reduced-motion: reduce` setting: the site always plays its
+ * full motion (spiral intro, GL layer, deck unfolds, demos). Kept as a hook so callers don't change.
+ */
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => window.matchMedia?.(REDUCE).matches ?? false)
-  useEffect(() => {
-    const mq = window.matchMedia?.(REDUCE)
-    if (!mq) return
-    const update = () => setReduced(mq.matches)
-    mq.addEventListener('change', update)
-    return () => mq.removeEventListener('change', update)
-  }, [])
-  return reduced
+  return false
 }

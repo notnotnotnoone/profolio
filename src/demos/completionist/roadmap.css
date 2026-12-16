@@ -64,7 +64,6 @@
 .roadmap-ticker { padding-block: 3px; box-sizing: border-box; }
 .roadmap[data-paused] .roadmap-ticker > div { animation-play-state: paused; }
 @keyframes roadmap-ticker { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .roadmap-ticker > div { animation: none; } }
 
 .roadmap-hint {
   position: absolute; right: 14px; top: 8px; z-index: 2; padding: 2px 8px;

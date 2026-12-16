@@ -20,7 +20,8 @@ export function preloadAll(): Promise<void> {
 
 const POLL_MS = 50
 
-const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+/** The OS reduced-motion setting is deliberately ignored so the opening always plays. */
+const prefersReducedMotion = () => false
 
 function readSeen(): boolean {
   try {
@@ -60,8 +61,7 @@ export function replayBoot(dispatch: (a: DeckAction) => void): void {
 
 /**
  * Runs the opening whenever `phase` is 'boot'. If the deck started open (the opening was skipped,
- * see `initialDeckState`), it still preloads once in the background. A replay always plays,
- * unless reduced motion.
+ * see `initialDeckState`), it still preloads once in the background. A replay always plays.
  */
 export function useBoot(
   dispatch: (a: DeckAction) => void,

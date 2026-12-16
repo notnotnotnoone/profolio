@@ -23,6 +23,9 @@
   isolation: isolate;
   min-height: 360px;
   display: grid;
+  /* Keep the implicit column pinned to the stage: an auto track sizes to the widest
+     child's max-content and pushes the folders, chips and form past the panel clip. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) minmax(64px, auto) auto auto;
   gap: 12px;
   padding: 4px 6px 2px;
@@ -170,8 +173,9 @@
   color: var(--ink);
   font: 500 0.85rem var(--mono);
   outline: none;
+  caret-color: #b34a07;
 }
-.vp-transcript-input::placeholder { color: #6c8498; }
+.vp-transcript-input::placeholder { color: #566f82; }
 
 .s0-hw-btn {
   --kc: var(--spec-8);
@@ -287,6 +291,9 @@
 .s0-desk { position: relative; min-height: 64px; display: grid; align-items: end; justify-items: center; }
 .s0-desk p {
   margin: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
   font: 400 0.78rem/1.3 var(--mono);
   color: var(--ink-soft);
   background: rgba(255, 255, 255, 0.8);
@@ -297,7 +304,8 @@
 /* ---- example chips ---- */
 .s0-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
 .s0-chip {
-  font: 400 0.78rem/1 var(--mono);
+  max-width: 100%;
+  font: 400 0.78rem/1.25 var(--mono);
   color: var(--ink);
   background: rgba(255, 255, 255, 0.86);
   border: 1px solid var(--plastic-edge);
@@ -325,8 +333,9 @@
   border: 1.5px solid var(--plastic-edge);
   border-radius: 12px;
   box-shadow: inset 0 2px 0 rgba(18, 38, 58, 0.04);
+  caret-color: #b34a07;
 }
-.s0-form input::placeholder { color: #7d93a5; }
+.s0-form input::placeholder { color: #566f82; }
 .s0-key {
   --kc: var(--accent, #e8751a);
   position: relative;
@@ -448,7 +457,8 @@
 }
 @keyframes s0-in { from { opacity: 0; } }
 
-@media (max-width: 640px) {
+/* Two-up folders on phones and on the narrow stage of tablet-width row decks (768-820px). */
+@media (max-width: 820px) {
   .s0-folders { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 360px); }
 }
 @media (prefers-reduced-motion: reduce) {

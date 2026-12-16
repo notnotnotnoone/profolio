@@ -20,6 +20,15 @@ body {
 }
 a { color: inherit; text-underline-offset: 3px; }
 a:hover { color: var(--ink-soft); }
+::selection { background: var(--ink); color: var(--paper); }
+.topbar a:focus-visible,
+.footer a:focus-visible,
+.footer__replay:focus-visible,
+.archive-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 
 .topbar, .footer {
   display: flex;
@@ -35,6 +44,8 @@ a:hover { color: var(--ink-soft); }
 .topbar__handle { font-weight: 600; }
 .topbar__headline { margin: 0; flex: 1; color: var(--ink-soft); }
 .topbar__nav, .footer__links { display: flex; gap: 1.25rem; }
+/* Keep the inline bars the same height while giving the lone links a comfortable touch target. */
+.topbar__nav a, .footer__links a { padding: 0.4rem 0.15rem; margin: -0.4rem -0.15rem; }
 
 .footer__about { flex: 1 1 24rem; font-family: var(--sans); font-size: 0.9rem; }
 .footer__about p { margin: 0 0 0.35rem; }

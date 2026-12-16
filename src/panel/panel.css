@@ -47,24 +47,32 @@
 .link-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 a.link-btn:hover { filter: brightness(1.08); }
 a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
-.link-btn--off { opacity: 0.45; cursor: default; background: transparent; border-style: dashed; color: var(--muted); }
+.link-btn--off { cursor: default; background: transparent; border-style: dashed; color: var(--muted); }
 
-.panel-body { flex: 1; min-height: 0; display: flex; }
+.panel-body {
+  flex: 1; min-height: 0; display: flex;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+}
 .panel-pitch {
   flex: 0 0 38%; min-width: 0; position: relative; isolation: isolate; overflow: hidden;
   border-right: 1px solid var(--border);
   display: flex; flex-direction: column;
+  /* lets pitch extras (e.g. flexrouter's provider grid) adapt to this column, not the viewport */
+  container-type: inline-size;
 }
 .panel-pitch-inner {
   position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto;
   padding: var(--pad);
   display: flex; flex-direction: column; gap: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
 }
 .panel-hook { margin: 0; font: 800 clamp(1.3rem, 2vw, 1.9rem)/1.15 var(--font-display); }
 .panel-text { margin: 0; line-height: 1.55; color: var(--muted); }
 .panel-spec { margin: auto 0 0; display: grid; gap: 6px; font: 400 0.78rem var(--font-mono); }
 .panel-spec div { display: flex; gap: 10px; border-top: 1px solid var(--border); padding-top: 6px; }
-.panel-spec dt { flex: 0 0 72px; color: var(--accent); text-transform: uppercase; }
+.panel-spec dt { flex: 0 0 72px; color: var(--accent-ink, var(--accent)); text-transform: uppercase; }
 .panel-spec dd { margin: 0; }
 .panel-stage {
   flex: 1; min-width: 0; padding: var(--pad); display: flex; flex-direction: column; gap: 12px;
@@ -93,6 +101,8 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 [data-theme-id='studio0'] .panel-hook { font-family: var(--font-body); font-weight: 700; }
 [data-theme-id='studio0'] .panel-brand h2 { font-family: var(--font-display); font-weight: 900; }
 [data-theme-id='studio0'] .link-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b9ccd8; }
+/* Tangerine keeps its hue, but white-on-orange text was 2.9:1: use the ink like the keycaps do. */
+[data-theme-id='studio0'] .link-btn--primary { color: var(--fg); }
 
 [data-theme-id='studio0'] .s0-pitch-canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
@@ -162,7 +172,7 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 /* A soft halo in the ground color keeps the labels clear of the moving texture. */
 .strip[data-gl='on'] .strip-index,
 .strip[data-gl='on'] .strip-name { text-shadow: 0 0 3px var(--halo, var(--bg)), 0 0 12px var(--halo, var(--bg)); }
-.strip-index { font: 600 0.75rem var(--font-mono); color: var(--accent); }
+.strip-index { font: 600 0.75rem var(--font-mono); color: var(--accent-ink, var(--accent)); }
 .strip-name {
   flex: 1; writing-mode: vertical-rl; transform: rotate(180deg);
   font: 800 1.6rem var(--font-display); letter-spacing: 0.04em; white-space: nowrap;

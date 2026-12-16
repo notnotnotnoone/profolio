@@ -61,6 +61,7 @@ export function VoicePill({
   reduced,
 }: VoicePillProps) {
   const pillRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const moundRef = useRef<HTMLDivElement>(null)
   const minRef = useRef<HTMLSpanElement>(null)
@@ -68,6 +69,12 @@ export function VoicePill({
   const energyRef = useRef(0.75)
   const t0Ref = useRef<number>(performance.now())
   const micRef = useRef<{ st: MediaStream; ac: AudioContext; an: AnalyserNode; buf: Float32Array<ArrayBuffer> } | null>(null)
+
+  // The pill mounts before the board in the DOM, so without this a keyboard user opening it from
+  // the mic key stays outside it (Tab jumps to the closed strips). Land in the phrase field.
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
 
   useEffect(() => {
     t0Ref.current = performance.now()
@@ -235,7 +242,17 @@ export function VoicePill({
   const labelText = busy ? 'SORTING' : listening ? 'LISTENING' : 'TYPE IT'
 
   return (
-    <div className="vp-float" role="dialog" aria-label="Dynamic Island Voice Pill">
+    <div
+      className="vp-float"
+      role="dialog"
+      aria-label="Dynamic Island Voice Pill"
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        e.preventDefault()
+        e.stopPropagation()
+        onClose()
+      }}
+    >
       <div
         ref={pillRef}
         className={`vp is-live${busy ? ' is-busy' : ''}`}
@@ -269,6 +286,7 @@ export function VoicePill({
 
         <form className="vp-transcript-row" onSubmit={onSubmit}>
           <input
+            ref={inputRef}
             className="vp-transcript-input"
             aria-label="Spoken phrase"
             placeholder={listening ? 'Speak now…' : 'Type a phrase and press Enter…'}

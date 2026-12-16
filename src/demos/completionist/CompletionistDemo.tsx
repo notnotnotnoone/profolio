@@ -40,6 +40,8 @@ function caretOffset(box: HTMLTextAreaElement, pos: number): { left: number; top
 }
 
 const COARSE = '(pointer: coarse)'
+/** Space between the caret line and the top of the glass list (was CSS margin-top). */
+const GLASS_OFFSET = 30
 
 /** Touch-first device (phones): there is no Tab key to press, so the hint says to tap instead. */
 function useCoarsePointer(): boolean {
@@ -57,6 +59,7 @@ function useCoarsePointer(): boolean {
 export function CompletionistDemo() {
   const coarse = useCoarsePointer()
   const boxRef = useRef<HTMLTextAreaElement>(null)
+  const glassRef = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
   const [caret, setCaret] = useState<Caret | null>(null)
   const [selected, setSelected] = useState(0)
@@ -68,7 +71,20 @@ export function CompletionistDemo() {
 
   useLayoutEffect(() => {
     const box = boxRef.current
-    if (open && box && caret) setAnchor(caretOffset(box, caret.start + caret.word.length))
+    if (!open || !box || !caret) return
+    const raw = caretOffset(box, caret.start + caret.word.length)
+    const page = box.parentElement
+    const glass = glassRef.current
+    if (!page || !glass) {
+      setAnchor(raw)
+      return
+    }
+    // Keep the glass fully inside the page: near the right edge it used to spill past the panel
+    // clip and hide the Tab badge; near the last line it ran under the roadmap.
+    const MARGIN = 4
+    const left = Math.min(Math.max(raw.left, MARGIN), Math.max(MARGIN, page.clientWidth - glass.offsetWidth - MARGIN))
+    const top = Math.min(Math.max(raw.top + GLASS_OFFSET, 0), Math.max(0, page.clientHeight - glass.offsetHeight - MARGIN))
+    setAnchor((prev) => (prev.left === left && prev.top === top ? prev : { left, top }))
   }, [open, caret, text])
 
   function sync(box: HTMLTextAreaElement, value: string) {
@@ -144,7 +160,7 @@ export function CompletionistDemo() {
           onKeyDown={onKeyDown}
         />
         {open && (
-          <div className="glass" style={{ left: anchor.left, top: anchor.top }}>
+          <div ref={glassRef} className="glass" style={{ left: anchor.left, top: anchor.top }}>
             <div className="glass__mast">Completionist</div>
             <ul className="glass__list" role="listbox" aria-label="Suggestions">
               {words.map((word, i) => (

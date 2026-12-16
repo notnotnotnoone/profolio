@@ -48,17 +48,33 @@ export const BEATS = {
   fly: [[0.06, 0.2], [0.13, 0.27], [0.2, 0.34]] as readonly Span[],
   curl: [[0.38, 0.58], [0.42, 0.62], [0.46, 0.66]] as readonly Span[],
   spin: [0.46, 0.88] as Span,
-  unwind: [[0.78, 0.95], [0.81, 0.975], [0.84, 1]] as readonly Span[],
+  unwind: [[0.68, 0.96], [0.69, 0.98], [0.7, 1]] as readonly Span[],
 }
 
 export const TURNS = 1
 /** Where on the ring sheet 0 sits when it is built: at the back, so the stack opens up in front of it. */
 export const RING_PHASE = 180
+/** Least helix climb per sheet (x L). */
 export const SLOPE = 0.16
+/** Extra climb beyond one sheet height per turn, so the last sheet clears the first at the seam. */
+export const SEAM_CLEAR = 1.18
+/** Climb per sheet (x L): enough that one turn of the helix rises past a sheet's height. */
+export const helixSlope = (g: Geo) => Math.max(SLOPE, (SEAM_CLEAR * g.T) / (3 * g.L))
 export const TILT_DEG = 14
 export const RING_SCALE = 0.85
 /** How far the camera backs off while the ring is up (x ring radius), so it never balloons past the edges. */
 export const RING_PULLBACK = 0.8
+/** Share of the swing (0-1) before a ribbon starts to grow and climb into the helix. */
+export const CURL_LAG = 0.6
+/** While the sheets flatten and stand up they sit on different depth planes (x L), so none can cut another. */
+export const UNWIND_DEPTH = 0.12
+/** Row spacing (x T) the sheets pass through: more than a sheet's height, so the bands never overlap. */
+export const UNWIND_ROW_GAP = 1.1
+export const UNWIND_ROWS: Span = [0, 0.25]
+export const UNWIND_OPEN: Span = [0.15, 0.6]
+/** Starts after the last sheet has opened, so a standing sheet never meets one still on the ring. */
+export const UNWIND_STAND: Span = [0.75, 0.96]
+export const UNWIND_CLOSE: Span = [0.93, 1]
 export const SLICES = 48
 
 export const clamp01 = (t: number) => Math.max(0, Math.min(1, t))
@@ -106,28 +122,42 @@ export function ribbonPose(i: I, p: number, g: Geo): Pose {
   let scale = sc
 
   // 2. Curl into the ring: each sheet in turn grows, moves onto its third of the circle and bends to follow it.
+  // The swing (position, turn, bend) follows `curl`; size, height and helix tilt follow `late`, which
+  // trails it, so a ribbon stays small in its own height band until it has swung clear of the others.
+  const late = beat(curl, [CURL_LAG, 1])
   const theta = RING_PHASE + i * 120 + spin
   x = lerp(x, R * Math.sin(rad(theta)), curl)
   z = lerp(z, R * Math.cos(rad(theta)), curl)
-  y = lerp(y, -side * SLOPE * g.L, curl)
+  y = lerp(y, side * helixSlope(g) * g.L, late)
   heading = lerp(heading, theta, curl)
   roll = lerp(roll, 0, curl)
-  scale = lerp(scale, 1, curl)
+  scale = lerp(scale, 1, late)
   let kappa = curl / R
-  let slope = curl * SLOPE
+  let slope = -late * helixSlope(g)
 
-  // 3. Unwind: open the ring, flatten, stand up, and slide into the column.
+  // 3. Unwind, in four overlapping moves, each leaving the sheets apart from each other:
+  // (a) the helix relaxes into three separate height rows, so the sheets are in clear bands;
+  // (b) the ring opens: each sheet swings and flattens onto its own depth plane (parallel planes can't cut);
+  // (c) they stand up into portrait, still in their planes; (d) the planes close to depth 0: the columns.
   if (unwind > 0) {
+    const rows = beat(unwind, UNWIND_ROWS)
+    const open = beat(unwind, UNWIND_OPEN)
+    const stand = beat(unwind, UNWIND_STAND)
+    const close = beat(unwind, UNWIND_CLOSE)
     const endTheta = RING_PHASE + i * 120 + TURNS * 360
     const settled = 360 * Math.round(endTheta / 360)
-    x = lerp(x, side * g.T, unwind)
-    y = lerp(y, 0, unwind)
-    z = lerp(z, 0, unwind)
-    heading = lerp(heading, settled, unwind)
-    roll = lerp(roll, -90, unwind)
-    pitch = lerp(pitch, 0, unwind)
-    kappa *= 1 - unwind
-    slope *= 1 - unwind
+    const plane = (1 - i) * UNWIND_DEPTH * g.L
+    // The rows are as small as the staging, so they fit the stage; they grow back as the sheets stand up.
+    const rowScale = stageScale(g)
+    y = lerp(y, side * UNWIND_ROW_GAP * g.T * rowScale, rows)
+    scale = lerp(lerp(scale, rowScale, rows), 1, stand)
+    slope *= 1 - rows
+    x = lerp(x, side * g.T, open)
+    z = lerp(lerp(z, plane, open), 0, close)
+    heading = lerp(heading, settled, open)
+    kappa *= 1 - open
+    y = lerp(y, 0, stand)
+    roll = lerp(roll, -90, stand)
   }
   return { cx: x, cy: y, cz: z, pitch, heading, roll, kappa, slope, scale }
 }

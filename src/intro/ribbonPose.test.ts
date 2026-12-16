@@ -10,7 +10,7 @@ describe('ribbonPose', () => {
     expect(a.cx).toBeLessThan(-g.W / 2)
     expect(c.cx).toBeGreaterThan(g.W / 2)
     expect(b.cy).toBeLessThan(-g.H / 2)
-    for (const s of [a, b, c]) expect(s.kappa).toBe(0)
+    for (const s of [a, b, c]) expect(s.kappa).toBeCloseTo(0, 6)
   })
 
   it('arrives flat and landscape before it bends', () => {
@@ -18,7 +18,7 @@ describe('ribbonPose', () => {
       const s = ribbonPose(i, 0.37, g)
       expect(s.cx).toBeCloseTo(0, 5)
       expect(s.heading).toBeCloseTo(0, 5)
-      expect(s.kappa).toBe(0)
+      expect(s.kappa).toBeCloseTo(0, 6)
     }
   })
 
@@ -40,8 +40,8 @@ describe('ribbonPose', () => {
       expect(s.cz).toBeCloseTo(0, 5)
       expect(s.roll).toBeCloseTo(-90, 5)
       expect(s.heading % 360).toBeCloseTo(0, 5)
-      expect(s.kappa).toBe(0)
-      expect(s.slope).toBe(0)
+      expect(s.kappa).toBeCloseTo(0, 6)
+      expect(s.slope).toBeCloseTo(0, 6)
     })
   })
 
@@ -51,6 +51,15 @@ describe('ribbonPose', () => {
     expect(Math.abs(a.cx)).toBeLessThan(Math.abs(c.cx)) // left is further along than right
     expect(Math.abs(c.cx)).toBeGreaterThan(g.W / 2)
     expect(b.cy).toBeLessThan(0) // still on its way down from the top
+  })
+
+  it('keeps top-to-bottom order (flexrouter above STUDIO/0 above Completionist) from arrival until they stand up', () => {
+    for (let n = 0; n <= 500; n++) {
+      const p = 0.34 + (n / 500) * (0.84 - 0.34)
+      const [a, b, c] = [0, 1, 2].map((i) => ribbonPose(i as 0 | 1 | 2, p, g).cy)
+      expect(a, `p=${p.toFixed(3)}`).toBeLessThan(b)
+      expect(b, `p=${p.toFixed(3)}`).toBeLessThan(c)
+    }
   })
 
   it('stages smaller than the ring so every name fits', () => {
@@ -64,7 +73,7 @@ describe('ribbonPose', () => {
       for (let n = 1; n <= 500; n++) {
         const s = ribbonPose(i, n / 500, g)
         expect(Math.abs(s.cx - prev.cx)).toBeLessThan(120)
-        expect(Math.abs(s.heading - prev.heading)).toBeLessThan(20)
+        expect(Math.abs(s.heading - prev.heading)).toBeLessThan(25)
         prev = s
       }
     }

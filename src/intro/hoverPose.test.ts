@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { ARCHIVE } from '../data/projects'
-import { at, GROW_H, GROW_W, LAND_AT, stageScale, type Geo } from './ribbonPose'
+import { at as atQ, GROW_H, GROW_W, LAND_AT, stageScale, type Geo } from './ribbonPose'
 import { HOVER_BEATS, HOVER_CAP, chipSize, hoverPeriphery, hoverPose, hoverSlot } from './hoverPose'
 
 const geo = (W: number, H: number): Geo => ({ W, H, L: H, T: W / 3 })
@@ -104,7 +104,7 @@ describe('hoverPose: enter, float, edge, return, squeeze', () => {
   })
 
   it('is pushed out to the top and bottom edges for the whole spiral, and still visible', () => {
-    for (const p of [at(0.55), at(0.8), at(1.1), at(1.45)]) {
+    for (const p of [atQ(0.55), atQ(0.8), atQ(1.1), atQ(1.45)]) {
       for (const { i, pose } of all(p)) {
         const slot = hoverSlot(i, n, desktop)
         const edge = hoverPeriphery(i, n, desktop)
@@ -140,7 +140,7 @@ describe('hoverPose: enter, float, edge, return, squeeze', () => {
       expect(pose.opacity).toBeGreaterThan(0.9)
     }
     // Mid-squeeze: vertically squished, wider, and already moving outward (top chip goes up).
-    const midP = at(1.7075)
+    const midP = atQ(1.7075)
     const mid = at(midP)
     const home = hoverSlot(0, n, desktop)
     expect(mid.scaleY).toBeLessThan(0.75)
@@ -157,7 +157,7 @@ describe('hoverPose: enter, float, edge, return, squeeze', () => {
       expect(pose.visible).toBe(false)
       expect(pose.opacity).toBe(0)
     }
-    for (const p of [at(1.75), at(1.78), 1]) {
+    for (const p of [atQ(1.75), atQ(1.78), 1]) {
       for (const { pose } of all(p)) expect(pose.visible).toBe(false)
     }
   })

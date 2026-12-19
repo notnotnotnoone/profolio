@@ -37,10 +37,10 @@ export const COPY: Record<Theme['id'], PanelCopy> = {
   lynxhorizon: {
     hook: 'How much longer? An ETA for your coding agent.',
     pitch:
-      "lynxhorizon-1 reads the session log Claude Code, Codex, OpenCode, or Antigravity already writes and estimates what's left: tokens, tool steps, seconds, and cost. It never predicts seconds directly — it predicts the work, then divides by the speed measured from your live session, so the countdown tightens as the agent runs.",
+      "lynxhorizon-1 is a model that reads the session log Claude Code, Codex, OpenCode, or Antigravity already writes and estimates what's left: tokens, tool steps, seconds, and cost. Lite is XGBoost over BGE-small embeddings; flash and pro are LoRA-tuned RWKV-7 models (0.4B / 1.5B). It predicts the work, then divides by live-measured speed, so the countdown tightens as the agent runs.",
     spec: [
-      ['stack', 'Python, XGBoost + BGE-small, RWKV-7'],
-      ['runs', 'lite locally on CPU; flash and pro on Hugging Face'],
+      ['stack', 'Python · XGBoost + BGE-small · RWKV-7'],
+      ['models', 'lite CPU · flash 0.4B · pro 1.5B'],
       ['try', 'python predict.py session.jsonl --watch'],
     ],
   },

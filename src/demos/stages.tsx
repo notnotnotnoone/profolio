@@ -7,6 +7,7 @@ import { FreeTierProviders } from './flexrouter/FreeTierProviders'
 import { ObjectTypesList } from './studio0/ObjectTypesList'
 import { Studio0PitchBackdrop } from './studio0/Studio0PitchBackdrop'
 import { LynxhorizonDemo } from './lynxhorizon/LynxhorizonDemo'
+import { LynxpaceNote } from './lynxhorizon/LynxpaceNote'
 import { Roadmap } from './completionist/Roadmap'
 
 const Studio0Demo = lazy(() => import('./studio0/Studio0Demo').then((m) => ({ default: m.Studio0Demo }))) // preloaded during the opening (PRELOADERS)
@@ -34,4 +35,5 @@ export const PITCH_EXTRAS: Partial<Record<Theme['id'], ReactNode>> = {
   flexrouter: <FreeTierProviders />,
   studio0: <ObjectTypesList />,
   completionist: <CompletionistPitchExtra />,
+  lynxhorizon: <LynxpaceNote />,
 }

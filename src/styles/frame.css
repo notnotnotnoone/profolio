@@ -47,8 +47,6 @@ a:hover { color: var(--ink-soft); }
 /* Keep the inline bars the same height while giving the lone links a comfortable touch target. */
 .topbar__nav a, .footer__links a { padding: 0.4rem 0.15rem; margin: -0.4rem -0.15rem; }
 
-.footer__about { flex: 1 1 24rem; font-family: var(--sans); font-size: 0.9rem; }
-.footer__about p { margin: 0 0 0.35rem; }
 .footer__status { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
 .footer__dot {
   width: 8px; height: 8px; border-radius: 50%;
@@ -60,6 +58,7 @@ a:hover { color: var(--ink-soft); }
   background: none;
   border: 1px solid var(--rule);
   padding: 0.35rem 0.7rem;
+  margin-left: auto;
   cursor: pointer;
   color: inherit;
 }

@@ -53,6 +53,9 @@ export const HELD_OUT_LINE =
 
 export const REPORT_URL = 'https://github.com/notnotnotnoone/agent-eta/blob/main/docs/whitepaper.md'
 
+/** The local terminal HUD this model was built for. */
+export const LYNXPACE_URL = 'https://github.com/zefa77/lynxpace'
+
 /** The sample session's own `speed_note`, e.g. "~2.5x faster on fast-tier" -> 2.5. */
 export function fastMultiplier(p: Prediction): number {
   const m = /~(\d+(?:\.\d+)?)x faster on fast-tier/.exec(p.speed_note ?? '')

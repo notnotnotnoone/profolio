@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import sessionRaw from './session.json'
 import { LynxhorizonDemo } from './LynxhorizonDemo'
 import { DONE_HOLD_MS, STEP_MS, UI_TICK_MS, type Session } from './logic'
+import { STAT_ROTATE_MS, TECH_STATS } from './benchmarks'
 
 const session = sessionRaw as unknown as Session
 
@@ -137,5 +138,114 @@ describe('LynxhorizonDemo', () => {
     expect(clock()).toHaveTextContent('0:24')
     expect(screen.getByText('decision 1/6')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'How much longer?' })).toBeInTheDocument()
+  })
+})
+
+describe('LynxhorizonDemo benchmarks view', () => {
+  const openBenchmarks = () => {
+    render(<LynxhorizonDemo />)
+    fireEvent.click(screen.getByRole('tab', { name: /benchmarks/i }))
+  }
+  const chartTab = (name: RegExp) => screen.getByRole('tab', { name })
+  const title = () => screen.getByRole('heading', { level: 3 })
+
+  it('switches from the live estimate to the benchmark gallery', () => {
+    render(<LynxhorizonDemo />)
+    expect(screen.getByRole('tab', { name: /live eta/i })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: /benchmarks/i }))
+
+    expect(screen.getByRole('tab', { name: /benchmarks/i })).toHaveAttribute('aria-selected', 'true')
+    expect(title()).toHaveTextContent('The bigger model lost.')
+    expect(screen.getAllByRole('tab').filter((t) => t.className.includes('lx-fig-tab'))).toHaveLength(5)
+    expect(chartTab(/held-out/i)).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('4,027.7')).toBeInTheDocument()
+    expect(screen.getByText('4,512.7')).toBeInTheDocument()
+    expect(screen.getByText('1,231.6')).toBeInTheDocument()
+    // the live controls are gone while benchmarks are up, but the report link stays
+    expect(screen.queryByLabelText('Estimated time remaining')).toBeNull()
+    expect(screen.getByRole('link', { name: /Technical report/ })).toBeInTheDocument()
+  })
+
+  it('cycles all five benchmark charts with the arrows and wraps around', () => {
+    openBenchmarks()
+    const next = screen.getByRole('button', { name: 'Next chart' })
+    const prev = screen.getByRole('button', { name: 'Previous chart' })
+    const count = () => screen.getByText(/^0\d\/05$/)
+    const order = [
+      ['01/05', 'The bigger model lost.'],
+      ['02/05', 'Accuracy per FLOP.'],
+      ['03/05', 'Early turns hurt most.'],
+      ['04/05', 'Sharp median, long tail.'],
+      ['05/05', 'Loss: 3.22 → 0.14.'],
+    ] as const
+
+    expect(count()).toHaveTextContent('01/05')
+    for (const [n, heading] of order.slice(1)) {
+      fireEvent.click(next)
+      expect(count()).toHaveTextContent(n)
+      expect(title()).toHaveTextContent(heading)
+    }
+    fireEvent.click(next)
+    expect(count()).toHaveTextContent('01/05')
+    expect(title()).toHaveTextContent(order[0][1])
+
+    fireEvent.click(prev)
+    expect(count()).toHaveTextContent('05/05')
+    expect(title()).toHaveTextContent(order[4][1])
+  })
+
+  it('jumps to a chart with its tab and supports arrow keys on the tab strip', () => {
+    openBenchmarks()
+    fireEvent.click(chartTab(/by turn stage/i))
+    expect(chartTab(/by turn stage/i)).toHaveAttribute('aria-selected', 'true')
+    expect(title()).toHaveTextContent('Early turns hurt most.')
+    expect(screen.getByRole('img', { name: /Grouped bars of mean absolute token error/ })).toBeInTheDocument()
+
+    fireEvent.keyDown(chartTab(/by turn stage/i), { key: 'ArrowRight' })
+    expect(chartTab(/error tail/i)).toHaveAttribute('aria-selected', 'true')
+    expect(title()).toHaveTextContent('Sharp median, long tail.')
+    expect(screen.getByRole('img', { name: /CDF of lynxhorizon-1 lite/ })).toBeInTheDocument()
+
+    fireEvent.keyDown(chartTab(/error tail/i), { key: 'ArrowLeft' })
+    expect(title()).toHaveTextContent('Early turns hurt most.')
+
+    fireEvent.keyDown(chartTab(/by turn stage/i), { key: 'End' })
+    expect(title()).toHaveTextContent('Loss: 3.22 → 0.14.')
+    fireEvent.keyDown(chartTab(/training loss/i), { key: 'Home' })
+    expect(title()).toHaveTextContent('The bigger model lost.')
+  })
+
+  it('shows a fun stat that rotates on a timer and on demand', () => {
+    openBenchmarks()
+    const ticker = screen.getByRole('complementary', { name: 'Fun technical stats' })
+    expect(within(ticker).getByText('compute gap')).toBeInTheDocument()
+    expect(ticker).toHaveTextContent(TECH_STATS[0].text)
+    expect(ticker).toHaveTextContent(`fun stat 01/${TECH_STATS.length}`)
+
+    step(STAT_ROTATE_MS)
+    expect(within(ticker).getByText('latency')).toBeInTheDocument()
+    expect(ticker).toHaveTextContent(TECH_STATS[1].text)
+
+    const nextStat = within(ticker).getByRole('button', { name: /next/i })
+    fireEvent.click(nextStat)
+    expect(within(ticker).getByText('download size')).toBeInTheDocument()
+    expect(ticker).toHaveTextContent(TECH_STATS[2].text)
+
+    // walking through the rest reaches the last stat, then wraps back to the first
+    for (let i = 3; i < TECH_STATS.length; i++) fireEvent.click(nextStat)
+    expect(within(ticker).getByText(TECH_STATS[TECH_STATS.length - 1].label)).toBeInTheDocument()
+    fireEvent.click(nextStat)
+    expect(within(ticker).getByText(TECH_STATS[0].label)).toBeInTheDocument()
+    expect(ticker).toHaveTextContent(`fun stat 01/${TECH_STATS.length}`)
+  })
+
+  it('keeps benchmark keyboard handling from leaking to the deck and returns to the live view', () => {
+    openBenchmarks()
+    const liveTab = screen.getByRole('tab', { name: /live eta/i })
+    const benchTab = screen.getByRole('tab', { name: /benchmarks/i })
+    fireEvent.keyDown(benchTab, { key: 'ArrowLeft' })
+    expect(liveTab).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByLabelText('Estimated time remaining')).toHaveTextContent('0:56')
+    expect(screen.getByText('decision 1/6')).toBeInTheDocument()
   })
 })

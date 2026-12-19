@@ -261,10 +261,11 @@ export function columnBox(i: I, p: number, g: Geo): ColBox {
 
 /**
  * Scroll stretches (scroll units per unit of p). The arrival and finale are scaled by TIMELINE_Q so
- * their raw per-unit wheel speed is unchanged; the spiral gets twice the old stretch on top of
- * its doubled raw span.
+ * their raw per-unit wheel speed is unchanged; the spiral keeps its doubled raw span, but its
+ * stretch is 1.5x lighter than the old 4 so the ring (the circle part) turns 1.5x faster per
+ * scroll pixel while every beat, rotation and hold stays exactly the same in p.
  */
-export const SPIRAL_STRETCH = 4
+export const SPIRAL_STRETCH = 4 / 1.5
 export const SPIRAL_SPAN: Span = [at(0.36), at(1.68)]
 /** Likewise the finale, where the cards grow into the four 25% columns and hold. */
 export const GROW_STRETCH = 2.5 * TIMELINE_Q

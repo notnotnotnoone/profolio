@@ -8,7 +8,7 @@ import { chipSize, hoverPose } from './hoverPose'
 import { captureStripTextures } from './stripTexture'
 import './intro.css'
 
-/** Wheel pixels for the whole intro; the spiral takes the lion's share. Half the old travel. */
+/** Wheel pixels for the whole intro; the spiral takes most of it, 1.5x faster than the old stretch. */
 const TRAVEL_PX = 2800 * SCROLL_LENGTH
 const KEY_STEP = 0.12 / SCROLL_LENGTH
 /** Time constant (s) of the easing between the scroll position and what is drawn. */

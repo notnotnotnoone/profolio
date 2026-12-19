@@ -245,8 +245,12 @@ describe('scrollToProgress', () => {
     expect(cost(0, SPIRAL_SPAN[0])).toBeCloseTo(0.36, 6)
     expect(cost(...GROW_SPAN)).toBeCloseTo((GROW_SPAN[1] - GROW_SPAN[0]) * GROW_STRETCH, 6)
     expect(cost(...GROW_SPAN)).toBeCloseTo(0.14 * 2.5, 6)
-    // Spiral: 1.32 raw units (was 0.50) of p-span at SPIRAL_STRETCH 4 (was 2).
-    expect(cost(...SPIRAL_SPAN)).toBeCloseTo((1.32 * SPIRAL_STRETCH) / TIMELINE_Q, 6)
-    expect(cost(...SPIRAL_SPAN)).toBeGreaterThan(2.5)
+    // Spiral (the circle part): 1.32 raw units of p-span, 1.5x faster in scroll px than stretch 4.
+    expect(SPIRAL_STRETCH).toBeCloseTo(4 / 1.5, 9)
+    expect(cost(...SPIRAL_SPAN)).toBeCloseTo((1.32 * (4 / 1.5)) / TIMELINE_Q, 6)
+    expect(cost(...SPIRAL_SPAN)).toBeGreaterThan(1.9)
+    // Arrival and finale keep their exact scroll px; only the spiral gets shorter.
+    expect(cost(0, SPIRAL_SPAN[0])).toBeCloseTo(0.36, 6)
+    expect(cost(...GROW_SPAN)).toBeCloseTo(0.35, 6)
   })
 })

@@ -3,12 +3,10 @@ import { render, screen } from '@testing-library/react'
 import { TopBar } from './TopBar'
 
 describe('TopBar', () => {
-  it('shows the handle and the exact headline', () => {
+  it('shows the handle without a headline', () => {
     render(<TopBar />)
     expect(screen.getByText('notnotnotnoone')).toBeInTheDocument()
-    expect(
-      screen.getByText('Apps and tools built to keep working. AI only where it earns its place.'),
-    ).toBeInTheDocument()
+    expect(screen.queryByText(/Apps and tools built to keep working/)).toBeNull()
   })
 
   it('links to GitHub, the only contact route', () => {

@@ -42,7 +42,7 @@ a:hover { color: var(--ink-soft); }
 .topbar { border-bottom: 1px solid var(--rule); }
 .footer { border-top: 1px solid var(--rule); flex-wrap: wrap; }
 .topbar__handle { font-weight: 600; }
-.topbar__headline { margin: 0; flex: 1; color: var(--ink-soft); }
+.topbar__nav { margin-left: auto; }
 .topbar__nav, .footer__links { display: flex; gap: 1.25rem; }
 /* Keep the inline bars the same height while giving the lone links a comfortable touch target. */
 .topbar__nav a, .footer__links a { padding: 0.4rem 0.15rem; margin: -0.4rem -0.15rem; }
@@ -66,20 +66,12 @@ a:hover { color: var(--ink-soft); }
 .footer__replay:hover { border-color: var(--ink); }
 .deck-placeholder { height: 90vh; }
 
-/* Phone: handle and links share the first row, the headline sits under them in two short lines. */
+/* Phone: handle and links share one row. */
 @media (max-width: 767px) {
   .topbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 0.4rem;
     padding: 0.7rem 1rem 0.75rem;
   }
   .topbar__nav { gap: 1rem; }
-  .topbar__headline {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    font-size: 0.68rem;
-    line-height: 1.45;
-    letter-spacing: 0;
-  }
 }

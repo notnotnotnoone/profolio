@@ -3,7 +3,6 @@ import { ARCHIVE, FLAGSHIPS } from '../data/projects'
 import { LOGOS } from '../logos'
 import { THEMES } from '../panel/themes'
 import { groundFirst } from '../gl/uniforms'
-import { HEADLINE } from '../frame/TopBar'
 import { columnBox, heroPose, ribbonPose, RIBBON_COUNT, RIBBON_IDS, scrollToProgress, SCROLL_LENGTH, SLICES, sliceTransform, stageScale, worldPose, type Geo, type I } from './ribbonPose'
 import { chipSize, hoverPose } from './hoverPose'
 import { captureStripTextures } from './stripTexture'
@@ -28,23 +27,26 @@ function inkOn(hex: string): string {
 }
 
 /**
- * The back of a ribbon: the project's own ground colour, nudged a touch toward its ink so it reads as
- * the paper's reverse. Quiet and on-palette, never a loud accent.
- */
-function backOf(i: I): string {
-  const ground = groundFirst(FLAGSHIPS[i].palette)[0]
-  const ink = inkOn(ground)
-  const mix = (a: number, b: number) => Math.round(a + (b - a) * 0.1)
-  const [g, k] = [ground, ink].map((hex) => [1, 3, 5].map((o) => parseInt(hex.slice(o, o + 2), 16)))
-  return `rgb(${mix(g[0], k[0])}, ${mix(g[1], k[1])}, ${mix(g[2], k[2])})`
-}
-
-/**
  * One card face. Shows the deck's own column art for this project, cover-fitted, so a landscape card
  * is a crop of the column and stretching it taller only reveals more of it. Without a texture (no
- * WebGL) it falls back to the ground colour and diagonal palette bands.
+ * WebGL) it falls back to the ground colour and diagonal palette bands. The back twin reuses the same
+ * face without the label, so both sides of a ribbon share one pattern.
  */
-function Art({ i, w, h, t, tex }: { i: I; w: number | string; h: number | string; t: number; tex?: string }) {
+function Art({
+  i,
+  w,
+  h,
+  t,
+  tex,
+  label = true,
+}: {
+  i: I
+  w: number | string
+  h: number | string
+  t: number
+  tex?: string
+  label?: boolean
+}) {
   const project = FLAGSHIPS[i]
   const [ground, a, b, c, d] = groundFirst(project.palette)
   const theme = THEMES[project.id as keyof typeof THEMES]
@@ -61,10 +63,12 @@ function Art({ i, w, h, t, tex }: { i: I; w: number | string; h: number | string
   return (
     <div className="spiral__art" style={style}>
       {!tex && <i className="spiral__bands" style={{ backgroundImage: bands }} />}
-      <span className="spiral__label">
-        <span className="spiral__idx">{`${String(i + 1).padStart(2, '0')}/${String(RIBBON_COUNT).padStart(2, '0')}`}</span>
-        <span className="spiral__name">{project.name}</span>
-      </span>
+      {label && (
+        <span className="spiral__label">
+          <span className="spiral__idx">{`${String(i + 1).padStart(2, '0')}/${String(RIBBON_COUNT).padStart(2, '0')}`}</span>
+          <span className="spiral__name">{project.name}</span>
+        </span>
+      )}
     </div>
   )
 }
@@ -270,12 +274,16 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
     margin: `${-T / 2}px 0 0 ${-(sw + OVER) / 2}px`,
     backgroundColor: ground,
   })
+  const face = (i: I, k: number, label: boolean) => (
+    <div style={{ position: 'absolute', left: -k * sw + OVER / 2, top: 0 }}>
+      <Art i={i} w={L} h={T} t={T} tex={tex?.[i]} label={label} />
+    </div>
+  )
   return (
     <div className="spiral" ref={root} data-state="play" data-hint="on" role="presentation">
       <div className="spiral__bg" />
       <div className="spiral__hero" ref={hero}>
         <h1 className="spiral__handle">notnotnotnoone</h1>
-        <p className="spiral__headline">{HEADLINE}</p>
       </div>
       <div className="spiral__world" ref={world} aria-hidden="true">
         {IDX.map((i) => {
@@ -289,17 +297,17 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
                 }}
                 style={boxStyle(ground)}
               >
-                <div style={{ position: 'absolute', left: -k * sw + OVER / 2, top: 0 }}>
-                  <Art i={i} w={L} h={T} t={T} tex={tex?.[i]} />
-                </div>
+                {face(i, k, true)}
               </div>
               <div
                 className="spiral__slice spiral__slice--back"
                 ref={(el) => {
                   if (el) backs.current[i][k] = el
                 }}
-                style={boxStyle(backOf(i))}
-              />
+                style={boxStyle(ground)}
+              >
+                {face(i, k, false)}
+              </div>
             </Fragment>
           ))
         })}

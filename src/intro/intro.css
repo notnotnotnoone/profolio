@@ -27,7 +27,7 @@
   top: 50%;
   overflow: hidden;
   will-change: transform;
-  /* Seen from behind, a sheet shows its plain back (the --back twin), never mirrored art. */
+  /* Seen from behind, a sheet shows the --back twin with the same pattern (without the label). */
   backface-visibility: hidden;
 }
 .spiral[data-state='reveal'] .spiral__slice {
@@ -178,14 +178,6 @@
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
-}
-.spiral__headline {
-  margin: 1.1rem auto 0;
-  max-width: 30rem;
-  font-family: var(--mono);
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--ink-soft);
 }
 
 .spiral__hint {

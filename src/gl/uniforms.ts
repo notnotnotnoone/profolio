@@ -12,7 +12,7 @@ export const STRIP_MIN_PX = 64
  * each column is `max(64px, pct% of width)`, laid out left to right. Used when
  * the real DOM columns can't be measured; Layer prefers measured rects.
  */
-export function stripRects(widthsPct: [number, number, number], viewport: { w: number; h: number }): Rect[] {
+export function stripRects(widthsPct: readonly number[], viewport: { w: number; h: number }): Rect[] {
   let x = 0
   return widthsPct.map((pct) => {
     const w = Math.max(STRIP_MIN_PX, (pct / 100) * viewport.w)
@@ -42,8 +42,11 @@ function luminance(hex: string): number {
 /**
  * The strip's ground is the palette color farthest from mid-grey (near-black,
  * white, asphalt). Moved to the front; the rest keep their order as inks.
+ * An explicitly light first color is treated as the paper ground, so a dark
+ * ink that is more "extreme" than cream cannot steal the ground role.
  */
 export function groundFirst(p: Project['palette']): Project['palette'] {
+  if (luminance(p[0]) > 0.6) return [...p] as Project['palette']
   const ground = p.reduce((best, c) => (Math.abs(luminance(c) - 0.5) > Math.abs(luminance(best) - 0.5) ? c : best))
   return [ground, ...p.filter((c) => c !== ground)] as Project['palette']
 }
@@ -52,7 +55,7 @@ export function groundFirst(p: Project['palette']): Project['palette'] {
 const FEEL_MODE = { idle: 0, bog: 1, splash: 2 } as const
 
 export type FeelUniforms = {
-  /** Touched strip (0..2), or -1 for none. */
+  /** Touched strip index, or -1 for none. */
   strip: number
   /** 0 idle, 1 bog, 2 splash. */
   mode: 0 | 1 | 2

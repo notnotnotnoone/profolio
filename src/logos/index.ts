@@ -4,6 +4,7 @@ import { Agora } from './Agora'
 import { Coma } from './Coma'
 import { Completionist } from './Completionist'
 import { Flexrouter } from './Flexrouter'
+import { Lynxhorizon } from './Lynxhorizon'
 import { Reshuffle } from './Reshuffle'
 import { Roadmap } from './Roadmap'
 import { Stash } from './Stash'
@@ -15,6 +16,7 @@ export const LOGOS: Record<ProjectId, (p: LogoProps) => JSX.Element> = {
   flexrouter: Flexrouter,
   studio0: Studio0,
   completionist: Completionist,
+  lynxhorizon: Lynxhorizon,
   reshuffle: Reshuffle,
   coma: Coma,
   ytphone: Ytphone,

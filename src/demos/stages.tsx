@@ -6,6 +6,7 @@ import { FlexrouterDemo } from './flexrouter/FlexrouterDemo'
 import { FreeTierProviders } from './flexrouter/FreeTierProviders'
 import { ObjectTypesList } from './studio0/ObjectTypesList'
 import { Studio0PitchBackdrop } from './studio0/Studio0PitchBackdrop'
+import { LynxhorizonDemo } from './lynxhorizon/LynxhorizonDemo'
 import { Roadmap } from './completionist/Roadmap'
 
 const Studio0Demo = lazy(() => import('./studio0/Studio0Demo').then((m) => ({ default: m.Studio0Demo }))) // preloaded during the opening (PRELOADERS)
@@ -15,6 +16,7 @@ export const STAGES: Record<Theme['id'], ReactNode> = {
   flexrouter: <FlexrouterDemo />,
   studio0: <Suspense fallback={<div />}><Studio0Demo /></Suspense>,
   completionist: <CompletionistDemo />,
+  lynxhorizon: <LynxhorizonDemo />,
 }
 
 /** Extra panel content (Completionist roadmap only). */

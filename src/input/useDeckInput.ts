@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MutableRefObject } from 'react'
-import type { DeckAction, DeckState, PanelIndex } from '../deck/deckState'
+import { PANEL_COUNT, type DeckAction, type DeckState, type PanelIndex } from '../deck/deckState'
 import { classifyEntry, contains, wheelPush, type Sample } from './classify'
 import { isPhone } from '../deck/usePhone'
 import { DWELL_MS, SAMPLE_WINDOW_MS, SPLASH_MS, SWIPE_MIN_PX, WHEEL_BREAK, WHEEL_IDLE_MS } from './constants'
@@ -176,7 +176,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       }, WHEEL_IDLE_MS)
       if (wheelLocked) return
       const target = s.open + Math.sign(e.deltaX)
-      if (target < 0 || target > 2) {
+      if (target < 0 || target >= PANEL_COUNT) {
         wheelAcc = 0
         return
       }

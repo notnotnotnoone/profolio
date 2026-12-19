@@ -4,9 +4,9 @@ import { FLAGSHIPS } from '../data/projects'
 import { FlagshipPanel } from './FlagshipPanel'
 import { THEMES } from './themes'
 
-const IDX = [0, 1, 2] as const
+const IDX = [0, 1, 2, 3] as const
 
-function panel(i: 0 | 1 | 2, isOpen: boolean, overrides: Partial<React.ComponentProps<typeof FlagshipPanel>> = {}) {
+function panel(i: 0 | 1 | 2 | 3, isOpen: boolean, overrides: Partial<React.ComponentProps<typeof FlagshipPanel>> = {}) {
   const project = FLAGSHIPS[i]
   return (
     <FlagshipPanel
@@ -49,7 +49,7 @@ describe('FlagshipPanel', () => {
 
   it.each(IDX)('closed panel %i renders only the strip, with nothing interactive', (i) => {
     const { container } = render(panel(i, false))
-    expect(screen.getByText(`0${i + 1}/03`)).toBeInTheDocument()
+    expect(screen.getByText(`0${i + 1}/04`)).toBeInTheDocument()
     expect(screen.getByText(FLAGSHIPS[i].name)).toHaveClass('strip-name')
     expect(container.querySelectorAll('.strip-rail i')).toHaveLength(5)
     expect(screen.queryByText(`stage-${i}`)).toBeNull()
@@ -79,6 +79,7 @@ describe('FlagshipPanel', () => {
     [0, 'flexrouter · number grid'],
     [1, 'studio0 · pixel dither'],
     [2, 'completionist · contour lines'],
+    [3, 'lynxhorizon · halftone chart'],
   ] as const)('panel %i footer reads theme · texture (spec §6.5)', (i, text) => {
     const { container } = render(panel(i, true))
     const footer = container.querySelector('.panel-footer') as HTMLElement

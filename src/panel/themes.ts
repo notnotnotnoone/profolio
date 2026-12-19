@@ -1,5 +1,5 @@
 export type Theme = {
-  id: 'flexrouter' | 'studio0' | 'completionist'
+  id: 'flexrouter' | 'studio0' | 'completionist' | 'lynxhorizon'
   /** the strip's procedural texture (spec §6.4), named in the panel footer */
   texture: string
   vars: Record<`--${string}`, string>
@@ -80,6 +80,33 @@ export const THEMES: Record<Theme['id'], Theme> = {
       '--bg-size': 'auto',
       '--btn-shadow': 'none',
       '--frame': '#006b3f',
+    },
+  },
+  // cream paper, ink, vermillion and cobalt; graph-paper grid, serif display over mono labels
+  lynxhorizon: {
+    id: 'lynxhorizon',
+    texture: 'halftone chart',
+    fontsHref: gf(
+      'family=Instrument+Serif:ital@0;1&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Mono:wght@400;500;600',
+    ),
+    vars: {
+      '--bg': '#F5F0E6',
+      '--surface': '#FBF8F1',
+      '--fg': '#1B1A17',
+      '--muted': '#5F584C',
+      '--accent': '#E4572E',
+      '--accent-ink': '#B83E1C',
+      '--accent-2': '#2B50AA',
+      '--border': '#D6CCBB',
+      '--radius': '3px',
+      '--font-display': "'Instrument Serif', Georgia, serif",
+      '--font-body': "'Newsreader', Georgia, serif",
+      '--font-mono': "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace",
+      '--bg-image':
+        'linear-gradient(rgba(27,26,23,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(27,26,23,0.05) 1px, transparent 1px), linear-gradient(rgba(27,26,23,0.085) 1px, transparent 1px), linear-gradient(90deg, rgba(27,26,23,0.085) 1px, transparent 1px)',
+      '--bg-size': '24px 24px, 24px 24px, 120px 120px, 120px 120px',
+      '--btn-shadow': '0 2px 0 #cdbfa8',
+      '--frame': 'none',
     },
   },
 }

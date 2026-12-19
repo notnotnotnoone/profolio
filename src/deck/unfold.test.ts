@@ -38,7 +38,7 @@ describe('unfold arc', () => {
 })
 
 describe('unfold direction', () => {
-  const open = (n: 0 | 1 | 2): DeckState => ({ phase: 'open', open: n })
+  const open = (n: 0 | 1 | 2 | 3): DeckState => ({ phase: 'open', open: n })
   const boot: DeckState = { phase: 'boot', open: 1 }
 
   it('peels along the column edge that sweeps across the old panel', () => {
@@ -48,6 +48,8 @@ describe('unfold direction', () => {
     expect(peelDir(open(2), open(1))).toBe('right')
     expect(peelDir(open(0), open(2))).toBe('left')
     expect(peelDir(open(2), open(0))).toBe('right')
+    expect(peelDir(open(2), open(3))).toBe('left')
+    expect(peelDir(open(3), open(0))).toBe('right')
   })
 
   it('opens the centre panel from both edges when boot finishes', () => {

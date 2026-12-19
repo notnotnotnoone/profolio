@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { PanelIndex } from '../deck/deckState'
 import type { StripFeel } from '../input/useDeckInput'
 import type { Rect } from './uniforms'
 import {
@@ -15,13 +16,13 @@ import {
 } from './seams'
 
 const H = 900
-/** Three abutting columns at the given pixel widths; `open` marks the opaque panel. */
-function row(widths: [number, number, number], open: 0 | 1 | 2 | null): Column[] {
+/** Abutting columns at the given pixel widths; `open` marks the opaque panel. */
+function row(widths: readonly number[], open: PanelIndex | null): Column[] {
   let x = 0
   return widths.map((w, i) => {
     const rect: Rect = [x, 0, w, H]
     x += w
-    return { index: i as 0 | 1 | 2, rect, open: i === open }
+    return { index: i as PanelIndex, rect, open: i === open }
   })
 }
 
@@ -44,12 +45,20 @@ describe('findSeams', () => {
     ])
   })
 
+  it('finds all three seams in the four-column deck and marks the panel sides', () => {
+    expect(findSeams(row([80, 760, 80, 80], 1))).toEqual([
+      { left: 0, right: 1, x: 80, panel: 'right' },
+      { left: 1, right: 2, x: 840, panel: 'left' },
+      { left: 2, right: 3, x: 920, panel: 'none' },
+    ])
+  })
+
   it('marks a seam between two closed strips as strip-to-strip', () => {
-    expect(findSeams(row([333, 333, 334], null)).map((s) => s.panel)).toEqual(['none', 'none'])
+    expect(findSeams(row([250, 250, 250, 250], null)).map((s) => s.panel)).toEqual(['none', 'none', 'none'])
   })
 
   it('finds no seams in the stacked phone layout', () => {
-    const stacked: Column[] = [0, 1, 2].map((i) => ({ index: i as 0 | 1 | 2, rect: [0, i * 300, 400, 300], open: i === 1 }))
+    const stacked: Column[] = [0, 1, 2, 3].map((i) => ({ index: i as PanelIndex, rect: [0, i * 300, 400, 300], open: i === 1 }))
     expect(findSeams(stacked)).toEqual([])
   })
 })

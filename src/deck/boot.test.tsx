@@ -47,7 +47,7 @@ describe('useBoot with Deck', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('reaches open [10,80,10] by the hard cap even if preload never resolves, ignoring resize', () => {
+  it('reaches open [8,76,8,8] by the hard cap even if preload never resolves, ignoring resize', () => {
     render(<Harness preload={() => new Promise<void>(() => {})} />)
     expect(col(0).closest('.deck')).toHaveAttribute('data-phase', 'boot')
     act(() => {
@@ -55,7 +55,7 @@ describe('useBoot with Deck', () => {
       vi.advanceTimersByTime(BOOT_CAP_MS)
     })
     expect(col(0).closest('.deck')).toHaveAttribute('data-phase', 'open')
-    expect([0, 1, 2].map((i) => parseFloat(col(i).style.flexBasis))).toEqual([10, 80, 10])
+    expect([0, 1, 2, 3].map((i) => parseFloat(col(i).style.flexBasis))).toEqual([8, 76, 8, 8])
     expect(sessionStorage.getItem('nnn.booted')).toBe('1')
   })
 

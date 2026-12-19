@@ -1,5 +1,6 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import type { Project } from '../data/projects'
+import type { PanelIndex } from '../deck/deckState'
 import { formatShipped } from '../archive/Archive'
 import { LOGOS } from '../logos'
 import { LinkButton } from './LinkButton'
@@ -12,7 +13,7 @@ import './panel.css'
 export type FlagshipPanelProps = {
   project: Project
   theme: Theme
-  index: 0 | 1 | 2
+  index: PanelIndex
   isOpen: boolean
   hook: string
   pitch: string

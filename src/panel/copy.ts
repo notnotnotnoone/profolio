@@ -34,4 +34,14 @@ export const COPY: Record<Theme['id'], PanelCopy> = {
       ['privacy', 'ranking runs locally'],
     ],
   },
+  lynxhorizon: {
+    hook: 'How much longer? An ETA for your coding agent.',
+    pitch:
+      "lynxhorizon-1 reads the session log Claude Code, Codex, OpenCode, or Antigravity already writes and estimates what's left: tokens, tool steps, seconds, and cost. It never predicts seconds directly — it predicts the work, then divides by the speed measured from your live session, so the countdown tightens as the agent runs.",
+    spec: [
+      ['stack', 'Python, XGBoost + BGE-small, RWKV-7'],
+      ['runs', 'lite locally on CPU; flash and pro on Hugging Face'],
+      ['try', 'python predict.py session.jsonl --watch'],
+    ],
+  },
 }

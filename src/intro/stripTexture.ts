@@ -1,10 +1,11 @@
 import { FLAGSHIPS } from '../data/projects'
+import { PANEL_INDICES, type PanelIndex } from '../deck/deckState'
 import { acquireGl, drawStrips } from '../gl/gl'
 import { feelUniforms, groundFirst, paletteUniform, stripRects } from '../gl/uniforms'
 
 const MAX_DPR = 2
-/** The deck's opening layout: three equal columns. */
-const BOOT_WIDTHS: [number, number, number] = [33.333, 33.333, 33.333]
+/** The deck's opening layout: four equal columns. */
+const BOOT_WIDTHS: number[] = PANEL_INDICES.map(() => 25)
 const IDLE = { strip: null, mode: 'idle', progress: 0, x: 0, y: 0 } as const
 
 /**
@@ -22,7 +23,7 @@ export function captureStripTextures(w: number, h: number): string[] | null {
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
   const rects = stripRects(BOOT_WIDTHS, { w, h })
   const draws = rects.map((rect, i) => ({
-    kind: i as 0 | 1 | 2,
+    kind: i as PanelIndex,
     rect,
     palette: paletteUniform(groundFirst(FLAGSHIPS[i].palette)),
   }))

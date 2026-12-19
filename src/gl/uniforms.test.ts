@@ -16,9 +16,16 @@ describe('stripRects', () => {
     expect(r.map(([x]) => x)).toEqual([0, 64, 384])
   })
 
-  it('splits the opening widths evenly', () => {
-    const r = stripRects([33.333, 33.333, 33.333], { w: 1200, h: 800 })
-    r.forEach(([, , w]) => expect(w).toBeCloseTo(400, 0))
+  it('lays out the four-column open deck (8 / 76 / 8 / 8)', () => {
+    const r = stripRects([8, 76, 8, 8], { w: 1000, h: 900 })
+    expect(r.map(([x]) => x)).toEqual([0, 80, 840, 920])
+    expect(r.map(([, , w]) => w)).toEqual([80, 760, 80, 80])
+  })
+
+  it('splits the opening widths evenly across four columns', () => {
+    const r = stripRects([25, 25, 25, 25], { w: 1200, h: 800 })
+    expect(r).toHaveLength(4)
+    r.forEach(([, , w]) => expect(w).toBeCloseTo(300, 0))
   })
 })
 
@@ -46,10 +53,12 @@ describe('groundFirst', () => {
     expect(groundFirst(FLAGSHIPS[0].palette)[0]).toBe('#0B0F14') // near-black
     expect(groundFirst(FLAGSHIPS[1].palette)[0]).toBe('#FFFFFF') // white
     expect(groundFirst(FLAGSHIPS[2].palette)[0]).toBe('#2B2D31') // asphalt
+    expect(groundFirst(FLAGSHIPS[3].palette)[0]).toBe('#F5F0E6') // cream paper
   })
 
   it('keeps the other colors in their original order', () => {
     expect(groundFirst(FLAGSHIPS[2].palette)).toEqual(['#2B2D31', '#006B3F', '#FF9F1C', '#F4F1E8', '#5A5F66'])
+    expect(groundFirst(FLAGSHIPS[3].palette)).toEqual(['#F5F0E6', '#1B1A17', '#E4572E', '#2B50AA', '#8A8375'])
   })
 })
 

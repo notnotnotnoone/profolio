@@ -48,7 +48,7 @@ function renderPanel(i: PanelIndex, isOpen: boolean) {
   ) : (
     <section className="panel panel--closed">
       <div className="strip">
-        <span className="strip-index">{`0${i + 1}/03`}</span>
+        <span className="strip-index">{`0${i + 1}/04`}</span>
         <span className="strip-name">{`Project ${i}`}</span>
         <span className="strip-rail" />
       </div>
@@ -165,7 +165,7 @@ describe('Deck unfold choreography', () => {
     render(<LiveDeck initial={{ phase: 'open', open: 2 }} peelRef={peelRef} controls />)
     fireEvent.click(screen.getByRole('button', { name: 'replay' }))
     expect(peelRef.current).toBeNull()
-    expect(document.querySelectorAll('.strip-name')).toHaveLength(3)
+    expect(document.querySelectorAll('.strip-name')).toHaveLength(4)
     expect(document.querySelector('.unfold-ghost')?.textContent).toBe('Project 2')
   })
 

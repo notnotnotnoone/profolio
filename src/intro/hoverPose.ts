@@ -1,7 +1,7 @@
 /**
  * The small hover cards around the flagship row: the pure choreography.
  *
- * Every archive project is a small paper chip hovering around the three flagship cards, in one of
+ * Every archive project is a small paper chip hovering around the four flagship cards, in one of
  * two bands (above and below the row, alternating by index) with a slow ambient bob. The chips live
  * in stage space, not in the ribbon world, so the camera's tilt and pullback never touch them.
  *

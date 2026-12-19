@@ -1,5 +1,5 @@
 import type { MutableRefObject } from 'react'
-import { columnWidths, type DeckState, type PanelIndex } from './deckState'
+import { columnWidths, PANEL_COUNT, type DeckState, type PanelIndex } from './deckState'
 import type { PeelCue } from './unfoldCue'
 
 /**
@@ -121,7 +121,7 @@ export function captureSnapshot(deck: HTMLElement): DeckSnapshot {
   const strips: DeckSnapshot['strips'] = {}
   deck.querySelectorAll<HTMLElement>('[data-strip-index]').forEach((col) => {
     const idx = Number(col.dataset.stripIndex)
-    if (idx !== 0 && idx !== 1 && idx !== 2) return
+    if (!Number.isInteger(idx) || idx < 0 || idx >= PANEL_COUNT) return
     const nameEl = col.querySelector<HTMLElement>('.strip-name')
     if (!nameEl) return
     const nameRect = textBox(nameEl)
@@ -573,7 +573,7 @@ function foldBoot(args: {
   const brandPx = parseFloat(snap.skin.fontSize) || 22.4
   const from = centerOf(snap.h2Rect)
   const to: Pt = {
-    x: deckRect.left + (deckRect.width * (index + 0.5)) / 3,
+    x: deckRect.left + (deckRect.width * (index + 0.5)) / PANEL_COUNT,
     y: runRect.top + runRect.height / 2,
   }
 

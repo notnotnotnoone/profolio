@@ -28,7 +28,7 @@
 
 /*
  * Row layout: the open panel is always laid out at its final open width
- * (deck minus two strips) and its column clips it while flex-basis animates.
+ * (deck minus three strips) and its column clips it while flex-basis animates.
  * Letting the content follow the column re-laid-out and re-rasterised every
  * demo on every frame of the 700ms switch (measured: ~15% dropped frames,
  * hitches to 100ms). Fixed width means the switch only moves a clip edge.
@@ -37,11 +37,11 @@
   container-type: inline-size;
 }
 .deck[data-layout='row'] .deck-col[data-open='true'] > .panel {
-  width: calc(100cqw - 2 * max(64px, 10cqw));
+  width: calc(100cqw - 3 * max(64px, 8cqw));
   contain: layout paint style;
 }
 
-/* Phone: stacked cards. Boot = three equal bands; open = one tall card plus two slim ones. */
+/* Phone: stacked cards. Boot = four equal bands; open = one tall card plus three slim ones. */
 @media (max-width: 767px) {
   .deck {
     flex-direction: column;

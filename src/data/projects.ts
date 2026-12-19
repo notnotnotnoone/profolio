@@ -9,6 +9,7 @@ export type ProjectId =
   | 'roadmap'
   | 'stash'
   | 'agora'
+  | 'lynxhorizon'
 
 /** No href = dimmed, non-clickable. */
 export type LinkSlot = { label: string; href?: string }
@@ -37,7 +38,7 @@ export type ArchiveProject = Project & {
 const NO_LIVE: LinkSlot = { label: 'no live site' }
 const repo = (name: string): LinkSlot => ({ label: 'Repo ↗', href: `https://github.com/notnotnotnoone/${name}` })
 
-export const FLAGSHIPS: [Project, Project, Project] = [
+export const FLAGSHIPS: [Project, Project, Project, Project] = [
   {
     id: 'flexrouter',
     name: 'flexrouter',
@@ -64,6 +65,15 @@ export const FLAGSHIPS: [Project, Project, Project] = [
     repo: repo('completionist'),
     // highway green, construction-cone amber, asphalt
     palette: ['#006B3F', '#FF9F1C', '#2B2D31', '#F4F1E8', '#5A5F66'],
+  },
+  {
+    id: 'lynxhorizon',
+    name: 'lynxhorizon-1',
+    shipped: '2026-12',
+    primary: { label: 'Weights ↗', href: 'https://huggingface.co/notnotnotnoone/lynxhorizon-1' },
+    repo: repo('agent-eta'),
+    // cream paper, ink, vermillion, cobalt, warm grey
+    palette: ['#F5F0E6', '#1B1A17', '#E4572E', '#2B50AA', '#8A8375'],
   },
 ]
 

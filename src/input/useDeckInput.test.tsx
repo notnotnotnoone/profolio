@@ -30,10 +30,11 @@ function rect(left: number, right: number) {
 function setup(state: DeckState = OPEN_1) {
   const dispatch = vi.fn()
   render(<Harness state={state} dispatch={dispatch} />)
-  // Columns laid out at [10, 80, 10]% of a 1000px deck.
-  col(0).getBoundingClientRect = () => rect(0, 100)
-  col(1).getBoundingClientRect = () => rect(100, 900)
-  col(2).getBoundingClientRect = () => rect(900, 1000)
+  // Columns laid out at [8, 76, 8, 8]% of a 1000px deck.
+  col(0).getBoundingClientRect = () => rect(0, 80)
+  col(1).getBoundingClientRect = () => rect(80, 840)
+  col(2).getBoundingClientRect = () => rect(840, 920)
+  col(3).getBoundingClientRect = () => rect(920, 1000)
   return dispatch
 }
 
@@ -48,10 +49,10 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
-/** Slow 0.3px/ms entry into strip 2 (x 900..1000). */
+/** Slow 0.3px/ms entry into strip 2 (x 840..920). */
 function driftIntoStrip2() {
-  move(880)
-  for (let x = 883; x <= 910; x += 3) {
+  move(820)
+  for (let x = 823; x <= 852; x += 3) {
     advance(10)
     move(x)
   }
@@ -101,7 +102,7 @@ describe('useDeckInput: cursor', () => {
     const dispatch = setup()
     driftIntoStrip2()
     advance(900)
-    move(850)
+    move(800)
     advance(2000)
     expect(dispatch).not.toHaveBeenCalled()
     expect(lastFeel!.current).toMatchObject({ strip: null, mode: 'idle', progress: 0 })
@@ -109,7 +110,7 @@ describe('useDeckInput: cursor', () => {
 
   it('a fast fling that stops inside a strip opens it with a splash', () => {
     const dispatch = setup()
-    for (let x = 600; x <= 960; x += 40) {
+    for (let x = 600; x <= 880; x += 40) {
       move(x) // 4px/ms
       advance(10)
     }
@@ -120,7 +121,7 @@ describe('useDeckInput: cursor', () => {
 
   it('a fling that leaves the window dispatches nothing', () => {
     const dispatch = setup()
-    for (let x = 600; x <= 960; x += 40) {
+    for (let x = 600; x <= 880; x += 40) {
       move(x)
       advance(10)
     }

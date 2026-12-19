@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MutableRefObject, type ReactNode } from 'react'
-import { columnWidths, type DeckAction, type DeckState, type PanelIndex } from './deckState'
+import { columnWidths, PANEL_INDICES, type DeckAction, type DeckState, type PanelIndex } from './deckState'
 import { usePhone } from './usePhone'
 import {
   captureSnapshot,
@@ -19,7 +19,7 @@ type Props = {
   peelRef?: MutableRefObject<PeelCue | null>
 }
 
-const INDICES: PanelIndex[] = [0, 1, 2]
+const INDICES: readonly PanelIndex[] = PANEL_INDICES
 /** The column slide is 700ms; snapshot the settled layout a little after it. */
 const SETTLE_SNAPSHOT_MS = 840
 

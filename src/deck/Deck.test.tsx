@@ -15,7 +15,7 @@ describe('Deck', () => {
   it('renders every column with its flex-basis', () => {
     render(<Deck state={state} dispatch={() => {}} renderPanel={renderPanel} />)
     const widths = columnWidths(state)
-    ;[0, 1, 2].forEach((i) => {
+    ;[0, 1, 2, 3].forEach((i) => {
       expect(col(i).style.flexBasis).toBe(`${widths[i]}%`)
     })
     expect(screen.getByText('panel-1-open')).toBeInTheDocument()
@@ -25,8 +25,8 @@ describe('Deck', () => {
   it('clicking a closed column dispatches OPEN with its index', () => {
     const dispatch = vi.fn()
     render(<Deck state={state} dispatch={dispatch} renderPanel={renderPanel} />)
-    fireEvent.click(screen.getByRole('button', { name: 'panel-2-closed' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN', index: 2 })
+    fireEvent.click(screen.getByRole('button', { name: 'panel-3-closed' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN', index: 3 })
   })
 
   it('clicking the open column does not dispatch', () => {
@@ -41,6 +41,7 @@ describe('Deck', () => {
     expect(col(0)).toHaveAttribute('data-strip-index', '0')
     expect(col(1)).not.toHaveAttribute('data-strip-index')
     expect(col(2)).toHaveAttribute('data-strip-index', '2')
+    expect(col(3)).toHaveAttribute('data-strip-index', '3')
   })
 
   it('opening a strip with Enter or Space moves focus to the opened panel heading', () => {

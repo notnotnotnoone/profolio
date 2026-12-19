@@ -4,7 +4,7 @@ import { LOGOS } from '../logos'
 import { THEMES } from '../panel/themes'
 import { groundFirst } from '../gl/uniforms'
 import { HEADLINE } from '../frame/TopBar'
-import { columnBox, heroPose, ribbonPose, scrollToProgress, SCROLL_LENGTH, SLICES, sliceTransform, stageScale, worldPose, type Geo, type I } from './ribbonPose'
+import { columnBox, heroPose, ribbonPose, RIBBON_COUNT, RIBBON_IDS, scrollToProgress, SCROLL_LENGTH, SLICES, sliceTransform, stageScale, worldPose, type Geo, type I } from './ribbonPose'
 import { chipSize, hoverPose } from './hoverPose'
 import { captureStripTextures } from './stripTexture'
 import './intro.css'
@@ -17,7 +17,7 @@ const DAMP = 0.14
 /** Ribbons fade over the settled strips, then the intro hands over to the real deck. */
 const REVEAL_MS = 380
 
-const IDX: I[] = [0, 1, 2]
+const IDX = RIBBON_IDS
 /** The archive projects around the flagship row, oldest first so a new project takes the next slot. */
 const HOVER = [...ARCHIVE].reverse()
 
@@ -62,7 +62,7 @@ function Art({ i, w, h, t, tex }: { i: I; w: number | string; h: number | string
     <div className="spiral__art" style={style}>
       {!tex && <i className="spiral__bands" style={{ backgroundImage: bands }} />}
       <span className="spiral__label">
-        <span className="spiral__idx">{`${String(i + 1).padStart(2, '0')}/03`}</span>
+        <span className="spiral__idx">{`${String(i + 1).padStart(2, '0')}/${String(RIBBON_COUNT).padStart(2, '0')}`}</span>
         <span className="spiral__name">{project.name}</span>
       </span>
     </div>
@@ -71,26 +71,26 @@ function Art({ i, w, h, t, tex }: { i: I; w: number | string; h: number | string
 
 /**
  * The scroll-driven opening. Covers the deck-stage; progress comes from wheel, touch and keys (the
- * page itself doesn't scroll), eased so it feels weighty, and drives three paper-thin ribbons from
- * off-screen, through a twisting ring, into the three columns the deck starts in. Then it fades out
+ * page itself doesn't scroll), eased so it feels weighty, and drives four paper-thin ribbons from
+ * off-screen, through a twisting ring, into the four columns the deck starts in. Then it fades out
  * over the real strips and calls `onDone`.
  */
 export function SpiralIntro({ onDone }: { onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null)
   const hero = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
-  const slices = useRef<HTMLDivElement[][]>([[], [], []])
-  const backs = useRef<HTMLDivElement[][]>([[], [], []])
+  const slices = useRef<HTMLDivElement[][]>(RIBBON_IDS.map(() => []))
+  const backs = useRef<HTMLDivElement[][]>(RIBBON_IDS.map(() => []))
   const cols = useRef<HTMLDivElement[]>([])
   const chips = useRef<HTMLDivElement[]>([])
   const [tex, setTex] = useState<string[] | null>(null)
-  const [size, setSize] = useState<Geo>({ L: 810, T: 480, W: 1440, H: 810 })
+  const [size, setSize] = useState<Geo>({ L: 810, T: 360, W: 1440, H: 810 })
   const geo = useRef<Geo>(size)
   geo.current = size
   const doneRef = useRef(onDone)
   doneRef.current = onDone
 
-  // The sheet is the deck turned on its side: as long as the stage is tall, as wide as a third of it.
+  // The sheet is the deck turned on its side: as long as the stage is tall, as wide as a quarter of it.
   useLayoutEffect(() => {
     const el = root.current
     if (!el) return
@@ -98,7 +98,7 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
       const r = el.getBoundingClientRect()
       if (r.width <= 0 || r.height <= 0) return
       setSize((prev) =>
-        prev.W === r.width && prev.H === r.height ? prev : { W: r.width, H: r.height, L: r.height, T: r.width / 3 },
+        prev.W === r.width && prev.H === r.height ? prev : { W: r.width, H: r.height, L: r.height, T: r.width / RIBBON_COUNT },
       )
     }
     measure()
@@ -142,7 +142,7 @@ export function SpiralIntro({ onDone }: { onDone: () => void }) {
           if (b) b.style.transform = sliceTransform(pose, k, SLICES, g.L, true)
         }
       }
-      // From the landing on, flat cards stand in for the sheets and grow into the three columns.
+      // From the landing on, flat cards stand in for the sheets and grow into the four columns.
       let live = false
       for (const i of IDX) {
         const box = columnBox(i, p, g)

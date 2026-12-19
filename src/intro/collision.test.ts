@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ribbonPose, sliceTransform, SLICES, type Geo, type I } from './ribbonPose'
+import { RIBBON_COUNT, RIBBON_IDS, ribbonPose, sliceTransform, SLICES, type Geo, type I } from './ribbonPose'
 
 /**
  * 3D collision check: two ribbons must never cut through each other. One passing in front of another
@@ -120,9 +120,10 @@ function sliceHits(a: Slice, b: Slice): boolean {
   return cut(a, b) || cut(b, a)
 }
 
-/** The one place two ribbons are meant to meet: the end slice of one against the first slice of the next. */
+/** The one place two ribbons are meant to meet: the end slice of one against the first slice of the next around the ring. */
 const isSeam = (a: I, ia: number, b: I, ib: number) =>
-  (b === a + 1 && ia === SLICES - 1 && ib === 0) || (a === 0 && b === 2 && ia === 0 && ib === SLICES - 1)
+  (b === (a + 1) % RIBBON_COUNT && ia === SLICES - 1 && ib === 0) ||
+  (a === (b + 1) % RIBBON_COUNT && ib === SLICES - 1 && ia === 0)
 
 const sizes: Array<[number, number]> = [
   [1440, 810],
@@ -131,11 +132,12 @@ const sizes: Array<[number, number]> = [
   [1280, 720],
 ]
 const STEP = 0.0025
-const PAIRS: Array<[I, I]> = [[0, 1], [0, 2], [1, 2]]
+const PAIRS: Array<[I, I]> = []
+for (let a = 0; a < RIBBON_COUNT; a++) for (let b = a + 1; b < RIBBON_COUNT; b++) PAIRS.push([a as I, b as I])
 
 /** p ranges (and pairs) where two ribbons cut through each other. */
 export function collisions(g: Geo): string[] {
-  const names = ['flexrouter', 'STUDIO/0', 'Completionist']
+  const names = ['flexrouter', 'STUDIO/0', 'Completionist', 'lynxhorizon-1']
   const open = new Map<string, number>()
   const out: string[] = []
   const close = (key: string, end: number) => {
@@ -144,7 +146,7 @@ export function collisions(g: Geo): string[] {
   }
   for (let n = 0; n <= 1 / STEP; n++) {
     const p = n * STEP
-    const m = [mesh(0, p, g), mesh(1, p, g), mesh(2, p, g)]
+    const m = RIBBON_IDS.map((i) => mesh(i, p, g))
     for (const [a, b] of PAIRS) {
       const key = `${names[a]} × ${names[b]}`
       let hit = false
@@ -168,7 +170,7 @@ export function collisions(g: Geo): string[] {
 describe('3D collision: ribbons never cut through each other', () => {
   for (const [W, H] of sizes) {
     it(`${W}x${H}`, () => {
-      const hits = collisions({ W, H, L: H, T: W / 3 })
+      const hits = collisions({ W, H, L: H, T: W / RIBBON_COUNT })
       expect(hits.length, `cut through each other:\n  ${hits.join('\n  ')}`).toBe(0)
     })
   }

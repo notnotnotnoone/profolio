@@ -1,5 +1,6 @@
 import vertSrc from './shaders/quad.vert.glsl?raw'
 import fragSrc from './shaders/strips.frag.glsl?raw'
+import type { PanelIndex } from '../deck/deckState'
 import type { Edge } from './seams'
 import type { FeelUniforms, Rect } from './uniforms'
 
@@ -16,7 +17,7 @@ export type GlBundle = {
 
 /** One strip to draw: its rect (CSS px, relative to the canvas) and its uniforms. */
 export type StripDraw = {
-  kind: 0 | 1 | 2
+  kind: PanelIndex
   rect: Rect
   palette: Float32Array
   /** Swirling edges (seams.ts). The strip is drawn past each one by its amplitude. */

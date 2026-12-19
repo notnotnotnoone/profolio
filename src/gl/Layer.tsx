@@ -10,7 +10,7 @@ import { feelUniforms, groundFirst, paletteUniform, stripRects, type Rect } from
 import './layer.css'
 
 type Props = {
-  widths: [number, number, number]
+  widths: readonly number[]
   /** Read once per frame, so bog's per-frame updates never re-render the app. */
   feel: MutableRefObject<StripFeel>
   /** Tab hidden: no frames at all. */
@@ -101,7 +101,7 @@ function paintPeel(
  * opaque themed surface; Layer draws only the closed ones, but needs the open
  * one for its seams. Falls back to computed widths if no columns exist.
  */
-function measure(host: HTMLElement, widths: [number, number, number]): { box: DOMRect; cols: Column[] } {
+function measure(host: HTMLElement, widths: readonly number[]): { box: DOMRect; cols: Column[] } {
   const box = host.getBoundingClientRect()
   const parent = host.parentElement
   let els = Array.from(parent?.querySelectorAll<HTMLElement>('.deck-col') ?? [])

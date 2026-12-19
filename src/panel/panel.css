@@ -162,6 +162,14 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 }
 [data-theme-id='completionist'] .panel-brand h2 { font-weight: 800; }
 
+[data-theme-id='lynxhorizon'] .panel-brand h2 { font-weight: 400; font-size: 1.75rem; letter-spacing: -0.01em; }
+[data-theme-id='lynxhorizon'] .panel-hook { font-weight: 400; font-size: clamp(1.55rem, 2.1vw, 2.05rem); line-height: 1.08; }
+[data-theme-id='lynxhorizon'] .panel-text { color: #3d372e; font-size: 0.98rem; line-height: 1.5; }
+/* Ink on vermillion clears 4.5:1; cream on vermillion does not. */
+[data-theme-id='lynxhorizon'] .link-btn--primary { color: var(--fg); }
+[data-theme-id='lynxhorizon'] .panel-footer { border-top-color: var(--border); }
+[data-theme-id='lynxhorizon'] .panel-spine { font-family: var(--font-mono); }
+
 /* closed strip */
 /* Transparent so the WebGL layer shows through; Strip paints its own fallback gradient when GL is off. */
 .panel--closed { background: none; }

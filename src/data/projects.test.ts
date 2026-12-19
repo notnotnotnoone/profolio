@@ -3,7 +3,7 @@ import { FLAGSHIPS, ARCHIVE } from './projects'
 
 describe('projects data', () => {
   it('flagships are in panel order', () => {
-    expect(FLAGSHIPS.map((p) => p.id)).toEqual(['flexrouter', 'studio0', 'completionist'])
+    expect(FLAGSHIPS.map((p) => p.id)).toEqual(['flexrouter', 'studio0', 'completionist', 'lynxhorizon'])
   })
 
   it('archive holds the seven other projects, newest first', () => {
@@ -11,7 +11,7 @@ describe('projects data', () => {
   })
 
   it('uses the agreed public names: flagships keep their casing, archive is lowercase', () => {
-    expect(FLAGSHIPS.map((p) => p.name)).toEqual(['flexrouter', 'STUDIO/0', 'Completionist'])
+    expect(FLAGSHIPS.map((p) => p.name)).toEqual(['flexrouter', 'STUDIO/0', 'Completionist', 'lynxhorizon-1'])
     expect(ARCHIVE.map((p) => p.name)).toEqual(['reshuffle', 'coma', 'ytphone', 'synced', 'roadmap', 'stash', 'agora'])
   })
 
@@ -42,6 +42,15 @@ describe('projects data', () => {
       href: 'https://github.com/notnotnotnoone/completionist/releases',
     })
     expect(FLAGSHIPS[1].repo).toEqual({ label: 'Repo ↗', href: 'https://github.com/notnotnotnoone/studio0' })
+  })
+
+  it('routes lynxhorizon-1 to the weights and the agent-eta repo', () => {
+    expect(FLAGSHIPS[3].primary).toEqual({
+      label: 'Weights ↗',
+      href: 'https://huggingface.co/notnotnotnoone/lynxhorizon-1',
+    })
+    expect(FLAGSHIPS[3].repo).toEqual({ label: 'Repo ↗', href: 'https://github.com/notnotnotnoone/agent-eta' })
+    expect(FLAGSHIPS[3].shipped).toBe('2026-12')
   })
 
   it('never contains the owner full name', () => {

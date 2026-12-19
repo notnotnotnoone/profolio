@@ -3,7 +3,7 @@ precision highp float;
 precision highp int;
 
 // One closed strip per draw call. Colors are in linear light; we encode to sRGB at the end.
-uniform int u_kind;     // 0 digits matrix, 1 Bayer 8x8 dither, 2 contour lines
+uniform int u_kind;     // 0 digits matrix, 1 Bayer 8x8 dither, 2 contour lines, 3 halftone chart
 uniform vec3 u_pal[5];  // [0] is the strip's ground, [1..4] are inks
 uniform vec2 u_origin;  // strip bottom-left in device px (gl_FragCoord space)
 uniform vec2 u_size;    // strip size in CSS px
@@ -123,6 +123,44 @@ vec3 contours(vec2 p, float breath, float calm) {
   return mix(base, major ? u_pal[2] : u_pal[3], line * strength);
 }
 
+// ---- 3: halftone chart (lynxhorizon-1) ----
+// Graph-paper grid on cream stock, with a drifting forecast cone plotted in halftone dots:
+// vermillion on the central estimate, cobalt on the outer band, ink on the tail.
+float graphLine(vec2 p, float cell, float w) {
+  vec2 q = abs(fract(p / cell - 0.5) - 0.5) * cell;
+  float d = min(q.x, q.y);
+  return 1.0 - smoothstep(w - 0.5, w + 0.5, d);
+}
+
+vec3 blueprint(vec2 p, float breath, float calm) {
+  // fine graph paper: 22 px minor cells, 110 px major rules
+  float minor = graphLine(p, 22.0, 0.5);
+  float major = graphLine(p, 110.0, 0.9);
+  vec3 col = mix(u_pal[0], u_pal[1], (minor * 0.06 + major * 0.13) * calm);
+
+  // forecast cone climbing the strip as predictions march toward the top
+  float cy = p.y + u_time * 9.0;
+  float center = u_size.x * (0.5 + 0.2 * sin(cy * 0.011 + 0.6) + 0.08 * sin(cy * 0.031 - 1.1));
+  float halfW = u_size.x * (0.17 + 0.08 * (0.5 + 0.5 * sin(cy * 0.013 + 2.0)));
+  float d = (p.x - center) / max(halfW, 1.0); // -1..1 inside the cone
+  float dens = smoothstep(1.35, 0.12, abs(d)) * (0.62 + 0.24 * breath);
+
+  // halftone dots: 7 px cells, dot radius carries the density
+  const float CELL = 7.0;
+  vec2 cell = floor(p / CELL);
+  vec2 f = fract(p / CELL) - 0.5;
+  float jitter = 0.88 + 0.12 * hash(cell);
+  float radius = 0.44 * sqrt(clamp(dens * jitter, 0.0, 1.0));
+  float dotMask = 1.0 - smoothstep(radius - 0.045, radius + 0.045, length(f));
+  vec3 inkc = abs(d) < 0.55 ? u_pal[2] : (d < 0.0 ? u_pal[3] : u_pal[1]);
+  col = mix(col, inkc, dotMask * 0.74 * calm);
+
+  // the central forecast line
+  float line = 1.0 - smoothstep(0.8, 2.4, abs(p.x - center));
+  col = mix(col, u_pal[2], line * 0.5 * calm);
+  return col;
+}
+
 // Curl of a drifting noise potential: divergence-free flow, so the texture swirls instead of bunching.
 vec2 curl(vec2 p, float t) {
   const float e = 4.0;
@@ -188,6 +226,9 @@ void main() {
   float breath = 0.5 + 0.5 * sin(u_time * 6.2831853 / 9.0); // one slow breath every 9 s
   // The index, name and rail run down the strip's centre: keep the texture quieter there.
   float calm = mix(0.35, 1.0, smoothstep(8.0, 30.0, abs(local.x - u_size.x * 0.5)));
-  vec3 col = u_kind == 0 ? digits(p, breath, calm) : u_kind == 1 ? dither(p, breath, calm) : contours(p, breath, calm);
+  vec3 col = u_kind == 0 ? digits(p, breath, calm)
+    : u_kind == 1 ? dither(p, breath, calm)
+    : u_kind == 2 ? contours(p, breath, calm)
+    : blueprint(p, breath, calm);
   outColor = vec4(toSrgb(col), 1.0);
 }

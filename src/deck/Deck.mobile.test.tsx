@@ -45,8 +45,8 @@ describe('Deck on a phone', () => {
   it('tapping a closed panel dispatches OPEN', () => {
     const dispatch = vi.fn()
     render(<Deck state={OPEN_1} dispatch={dispatch} renderPanel={(i) => <span>{`p${i}`}</span>} />)
-    fireEvent.click(screen.getByRole('button', { name: 'p2' }))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN', index: 2 })
+    fireEvent.click(screen.getByRole('button', { name: 'p3' }))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN', index: 3 })
   })
 
   it('swiping left more than 60px dispatches NEXT, right dispatches PREV', () => {

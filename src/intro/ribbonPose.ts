@@ -2,20 +2,20 @@
  * Ribbon spiral intro: the pure choreography.
  *
  * Each flagship is one paper-thin sheet, landscape L x T, where L is the deck's height and T is a
- * third of its width. Its face is the deck's own column art, cover-fitted, so it reads as a small
+ * quarter of its width. Its face is the deck's own column art, cover-fitted, so it reads as a small
  * landscape card.
  *
  * Scroll progress p (0..1) drives overlapping beats. Each sheet has its own window inside a beat, so
  * they arrive, curl and land one after another instead of all at once:
  *   heroOut  the intro text leaves to the side
- *   fly      three small cards arrive on ONE row: STUDIO/0 drops in from the top into the centre, then
- *            flexrouter slides in from the left and Completionist from the right
+ *   fly      four small cards arrive on ONE row: STUDIO/0 drops in from the top, then the others slide
+ *            in from the left and right
  *   curl     each sheet in turn bends into an arc and swings onto the ring, climbing like a helix
  *   spin     the ring turns two full rotations (eased, fastest in the middle) while the camera looks
  *            down on it a little; the spin finishes before any sheet starts to unwind
  *   unwind   the ring opens; each sheet flattens and lands back on that same centred row
- *   grow     (columnBox) the three cards swell sideways until together they fill the width, then
- *            stretch up and down until they fill the height: the deck's three columns
+ *   grow     (columnBox) the four cards swell sideways until together they fill the width, then
+ *            stretch up and down until they fill the height: the deck's four columns
  *
  * A sheet is drawn as N vertical slices hinged along an arc of curvature `kappa`, so it reads as bent
  * paper. Everything here is plain math so it can be tested without a DOM.
@@ -24,7 +24,7 @@
 export type Geo = {
   /** Sheet length (deck height). */
   L: number
-  /** Sheet width (a third of the deck width). */
+  /** Sheet width (a quarter of the deck width). */
   T: number
   /** Stage (deck-stage box) size. */
   W: number
@@ -57,15 +57,14 @@ export const at = (q: number) => q / TIMELINE_Q
 
 export const BEATS = {
   heroOut: [at(0), at(0.1)] as Span,
-  /** Per sheet (left, top, right). */
-  /** Indexed by sheet (flexrouter, STUDIO/0, Completionist); STUDIO/0 goes first, then left, then right. */
-  fly: [[at(0.13), at(0.25)], [at(0.05), at(0.17)], [at(0.21), at(0.33)]] as readonly Span[],
-  /** The two side cards peel onto the ring first (left, then right), the centre card last, so none cross on the shared row. Forming is 2x faster than before. */
-  curl: [[at(0.38), at(0.48)], [at(0.46), at(0.56)], [at(0.42), at(0.52)]] as readonly Span[],
+  /** Indexed by sheet (flexrouter, STUDIO/0, Completionist, lynxhorizon-1); STUDIO/0 drops in first. */
+  fly: [[at(0.13), at(0.25)], [at(0.05), at(0.17)], [at(0.17), at(0.29)], [at(0.23), at(0.35)]] as readonly Span[],
+  /** Outer cards peel onto the ring first, then the inner ones, the centre card last, so none cross on the shared row. */
+  curl: [[at(0.38), at(0.48)], [at(0.44), at(0.54)], [at(0.42), at(0.52)], [at(0.4), at(0.5)]] as readonly Span[],
   /** Two full rotations, finishing before any sheet starts to unwind. */
   spin: [at(0.56), at(1.16)] as Span,
-  /** After the full spin, each sheet peels off in turn (gentler than before: 2x the progress each). */
-  unwind: [[at(1.16), at(1.6)], [at(1.17), at(1.63)], [at(1.18), at(1.66)]] as readonly Span[],
+  /** After the full spin, each sheet peels off in turn. */
+  unwind: [[at(1.16), at(1.56)], [at(1.19), at(1.62)], [at(1.18), at(1.6)], [at(1.17), at(1.58)]] as readonly Span[],
 }
 
 export const TURNS = 2
@@ -76,7 +75,7 @@ export const SLOPE = 0.16
 /** Extra climb beyond one sheet height per turn, so the last sheet clears the first at the seam. */
 export const SEAM_CLEAR = 1.18
 /** Climb per sheet (x L): enough that one turn of the helix rises past a sheet's height. */
-export const helixSlope = (g: Geo) => Math.max(SLOPE, (SEAM_CLEAR * g.T) / (3 * g.L))
+export const helixSlope = (g: Geo) => Math.max(SLOPE, (SEAM_CLEAR * g.T) / (RIBBON_COUNT * g.L))
 export const TILT_DEG = 14
 export const RING_SCALE = 0.85
 /** How far the camera backs off while the ring is up (x ring radius), so it never balloons past the edges. */
@@ -91,9 +90,9 @@ export const UNWIND_ROWS: Span = [0, 0.25]
 export const UNWIND_OPEN: Span = [0.15, 0.6]
 /** Starts after the last sheet has opened, so a standing sheet never meets one still on the ring. */
 export const UNWIND_STAND: Span = [0.75, 0.96]
-/** The three cards on their centred row: each is this share of the stage width, with this gap between. */
-export const CARD_FRAC = 0.27
-export const CARD_GAP = 0.045
+/** The four cards on their centred row: each is this share of the stage width, with this gap between. */
+export const CARD_FRAC = 0.205
+export const CARD_GAP = 0.032
 /** Cards swell sideways to fill the width, then stretch to fill the height. */
 export const GROW_W: Span = [at(1.68), at(1.75)]
 export const GROW_H: Span = [at(1.74), at(1.805)]
@@ -116,10 +115,14 @@ const rad = (d: number) => (d * Math.PI) / 180
 /** Eased progress of p through the [a, b] beat. */
 export const beat = (p: number, [a, b]: Span, ease = easeInOut) => ease(clamp01((p - a) / (b - a)))
 
-/** Radius at which three arcs of length L close into one ring. */
-export const ringRadius = (L: number) => (3 * L) / (2 * Math.PI)
+export const RIBBON_COUNT = 4
+/** Radius at which RIBBON_COUNT arcs of length L close into one ring. */
+export const ringRadius = (L: number) => (RIBBON_COUNT * L) / (2 * Math.PI)
 
-export type I = 0 | 1 | 2
+export type I = 0 | 1 | 2 | 3
+export const RIBBON_IDS: readonly I[] = [0, 1, 2, 3]
+/** Signed slot around the row centre: -1.5, -0.5, 0.5, 1.5 for four sheets. */
+const sideOf = (i: I) => i - (RIBBON_COUNT - 1) / 2
 
 /** Scale of the sheets while they are small cards: each card is CARD_FRAC of the stage width. */
 export const stageScale = (g: Geo) => (CARD_FRAC * g.W) / g.L
@@ -132,10 +135,10 @@ export function ribbonPose(i: I, p: number, g: Geo): Pose {
   const curl = beat(p, BEATS.curl[i])
   const unwind = beat(p, BEATS.unwind[i])
   const spin = beat(p, BEATS.spin) * TURNS * 360
-  const side = i - 1 // -1, 0, 1
+  const side = sideOf(i)
   const sc = stageScale(g)
 
-  // 1. Staging: three small landscape cards on one row, left to right: flexrouter, STUDIO/0, Completionist.
+  // 1. Staging: four small landscape cards on one row, left to right.
   const sp = cardSpacing(g)
   const stage = { x: side * sp, y: 0, z: 0, roll: 0 }
   const off = g.W / 2 + (g.L * sc) / 2 + 80
@@ -144,7 +147,9 @@ export function ribbonPose(i: I, p: number, g: Geo): Pose {
       ? { x: -off, y: 0, z: 0, roll: -6 } // slides in from the left
       : i === 1
         ? { x: 0, y: -(g.H / 2 + g.T * sc), z: 140, roll: 0 } // drops in from the top
-        : { x: off, y: 0, z: 0, roll: 6 } // slides in from the right
+        : i === 2
+          ? { x: off, y: 0, z: 0, roll: 5 } // slides in from the right
+          : { x: off, y: 0, z: 0, roll: 8 } // follows from further right
   let x = lerp(start.x, stage.x, fly)
   let y = lerp(start.y, stage.y, fly)
   let z = lerp(start.z, stage.z, fly)
@@ -153,11 +158,11 @@ export function ribbonPose(i: I, p: number, g: Geo): Pose {
   let roll = lerp(start.roll, stage.roll, fly)
   let scale = sc
 
-  // 2. Curl into the ring: each sheet in turn grows, moves onto its third of the circle and bends to follow it.
+  // 2. Curl into the ring: each sheet in turn grows, moves onto its arc of the circle and bends to follow it.
   // The swing (position, turn, bend) follows `curl`; size, height and helix tilt follow `late`, which
   // trails it, so a ribbon stays small in its own height band until it has swung clear of the others.
   const late = beat(curl, [CURL_LAG, 1])
-  const theta = RING_PHASE + i * 120 + spin
+  const theta = RING_PHASE + (i * 360) / RIBBON_COUNT + spin
   x = lerp(x, R * Math.sin(rad(theta)), curl)
   z = lerp(z, R * Math.cos(rad(theta)), curl)
   y = lerp(y, side * helixSlope(g) * g.L, late)
@@ -168,7 +173,7 @@ export function ribbonPose(i: I, p: number, g: Geo): Pose {
   let slope = -late * helixSlope(g)
 
   // 3. Unwind, in overlapping moves, each leaving the sheets apart from each other:
-  // (a) the helix relaxes into three separate height bands, so the sheets are in clear bands;
+  // (a) the helix relaxes into separate height bands, so the sheets are in clear bands;
   // (b) the ring opens: each sheet swings and flattens onto its own depth plane (parallel planes can't cut)
   //     and slides to its slot on the row;
   // (c) the bands settle onto the one centre line, (d) the planes close to depth 0: the row of cards.
@@ -177,9 +182,9 @@ export function ribbonPose(i: I, p: number, g: Geo): Pose {
     const open = beat(unwind, UNWIND_OPEN)
     const settle = beat(unwind, UNWIND_STAND)
     const close = beat(unwind, UNWIND_CLOSE)
-    const endTheta = RING_PHASE + i * 120 + TURNS * 360
+    const endTheta = RING_PHASE + (i * 360) / RIBBON_COUNT + TURNS * 360
     const settled = 360 * Math.round(endTheta / 360)
-    const plane = (1 - i) * UNWIND_DEPTH * g.L
+    const plane = side * UNWIND_DEPTH * g.L
     y = lerp(y, side * UNWIND_ROW_GAP * g.T * sc, rows)
     scale = lerp(scale, sc, rows)
     slope *= 1 - rows
@@ -194,8 +199,8 @@ export function ribbonPose(i: I, p: number, g: Geo): Pose {
 
 /** Whole-scene camera: backs off and looks down on the ring, then levels out for the finale. */
 export function worldPose(p: number, g: Geo): { scale: number; tilt: number; z: number } {
-  const ring = (beat(p, BEATS.curl[0]) + beat(p, BEATS.curl[1]) + beat(p, BEATS.curl[2])) / 3 // eases in as the sheets start to curl
-  const open = (beat(p, BEATS.unwind[0]) + beat(p, BEATS.unwind[1]) + beat(p, BEATS.unwind[2])) / 3 // levels out with the last sheet, not the first
+  const ring = RIBBON_IDS.reduce((n: number, i) => n + beat(p, BEATS.curl[i]), 0) / RIBBON_COUNT // eases in as the sheets start to curl
+  const open = RIBBON_IDS.reduce((n: number, i) => n + beat(p, BEATS.unwind[i]), 0) / RIBBON_COUNT // levels out with the last sheet, not the first
   const k = ring * (1 - open)
   return { scale: lerp(1, RING_SCALE, k), tilt: TILT_DEG * k, z: -ringRadius(g.L) * RING_PULLBACK * k }
 }
@@ -237,16 +242,17 @@ export type ColBox = {
   live: boolean
 }
 
-/** The landed card, swelling sideways to its third of the width, then stretching to the full height. */
+/** The landed card, swelling sideways to its column of the width, then stretching to the full height. */
 export function columnBox(i: I, p: number, g: Geo): ColBox {
-  const side = i - 1
+  const side = sideOf(i)
   const sc = stageScale(g)
   const gw = beat(p, GROW_W)
   const gh = beat(p, GROW_H)
+  const colW = g.W / RIBBON_COUNT
   return {
-    x: lerp(side * cardSpacing(g), (side * g.W) / 3, gw),
+    x: lerp(side * cardSpacing(g), side * colW, gw),
     y: 0,
-    w: lerp(g.L * sc, g.W / 3, gw),
+    w: lerp(g.L * sc, colW, gw),
     h: lerp(g.T * sc, g.H, gh),
     label: 1 - beat(p, [at(1.74), at(1.77)]),
     live: p >= LAND_AT,
@@ -260,7 +266,7 @@ export function columnBox(i: I, p: number, g: Geo): ColBox {
  */
 export const SPIRAL_STRETCH = 4
 export const SPIRAL_SPAN: Span = [at(0.36), at(1.68)]
-/** Likewise the finale, where the cards grow into the three 33% columns and hold. */
+/** Likewise the finale, where the cards grow into the four 25% columns and hold. */
 export const GROW_STRETCH = 2.5 * TIMELINE_Q
 export const GROW_SPAN: Span = [at(1.68), 1]
 const ARRIVAL_STRETCH = TIMELINE_Q

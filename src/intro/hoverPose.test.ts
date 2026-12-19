@@ -3,7 +3,7 @@ import { ARCHIVE } from '../data/projects'
 import { at as atQ, GROW_H, GROW_W, LAND_AT, stageScale, type Geo } from './ribbonPose'
 import { HOVER_BEATS, HOVER_CAP, chipSize, hoverPeriphery, hoverPose, hoverSlot } from './hoverPose'
 
-const geo = (W: number, H: number): Geo => ({ W, H, L: H, T: W / 3 })
+const geo = (W: number, H: number): Geo => ({ W, H, L: H, T: W / 4 })
 const GEOS: Geo[] = [
   geo(1440, 810),
   geo(1366, 768),

@@ -4,6 +4,9 @@ import { play } from '../sound/sound'
 import { ALL_PROJECTS } from '../world/worlds'
 import './footer.css'
 
+/** Long enough for the deck's first panel to open and uncover undisturbed. */
+const QUIET_MS = 4500
+
 /**
  * The last screen: the handle stacked as a wall of blocks, with every project as a keycap to throw
  * at it. Clicking a keycap opens its repo. The links work whether or not the wall does.
@@ -137,7 +140,7 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
       timer = window.setTimeout(() => {
         stop()
         loadRef.current?.()
-      }, 1800)
+      }, QUIET_MS)
     }
     moves.forEach((m) => window.addEventListener(m, wait, { passive: true }))
     wait()

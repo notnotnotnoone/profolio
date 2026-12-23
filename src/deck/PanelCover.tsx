@@ -17,13 +17,18 @@ export function PanelCover({ state }: { state: DeckState }) {
   const cover = useRef<Cover | null>(null)
   const prev = useRef(state)
 
-  useEffect(
-    () => () => {
-      cover.current?.dispose()
+  // Built and drawn once up front, while the opening is still loading: compiling it on the first
+  // switch froze the page and let the bare panel flash by before its cover.
+  useEffect(() => {
+    const c = (cover.current = createCover())
+    const { clientWidth: w, clientHeight: h } = host.current!
+    // At full size, so the drawing buffer exists as well.
+    for (const kind of [0, 1, 2, 3] as const) c?.draw(kind, w, h, 0, { mode: 'cover', t: 0.5, side: 1 })
+    return () => {
       cover.current = null
-    },
-    [],
-  )
+      c?.dispose()
+    }
+  }, [])
 
   useEffect(() => {
     const before = prev.current
@@ -32,7 +37,6 @@ export function PanelCover({ state }: { state: DeckState }) {
     if (!el || state.phase !== 'open') return
     if (before.phase === 'open' && before.open === state.open) return
     play('open', state.open)
-    cover.current ??= createCover()
     const c = cover.current
     if (!c) return
     // One size for the whole move: resizing the canvas with the column stalled every frame.

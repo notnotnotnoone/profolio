@@ -300,11 +300,13 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange, pee
 
     // Below the deck there is nothing of this to see, and the sections there need the GPU.
     let away = false
+    let warm = 2
     const io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => (away = !e.isIntersecting))
     io?.observe(host)
     let raf = requestAnimationFrame(function tick(now) {
       try {
-        if (!away && !covered.now) draw(now / 1000, true)
+        // The first frames are drawn even when hidden: they are what makes the GPU build the shader.
+        if (!away && (!covered.now || warm-- > 0)) draw(now / 1000, true)
       } catch (err) {
         reset() // never leave a half-drawn seam frozen over the panel
         throw err

@@ -147,6 +147,7 @@
 }
 
 .lx-view {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -252,6 +253,8 @@
 }
 
 .lx-board {
+  flex: 1;
+  max-height: 24rem;
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   border: 1px solid var(--lx-ink);
@@ -275,7 +278,7 @@
   color: var(--lx-soft);
 }
 .lx-clock-value {
-  font: 500 clamp(52px, 13.5cqw, 86px) / 0.92 var(--lx-mono);
+  font: 500 clamp(52px, 16.5cqw, 150px) / 0.92 var(--lx-mono);
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
   color: var(--lx-ink);

@@ -24,7 +24,7 @@ export const SEAM_DRIFT = 0.9
 /** How hard a full bog stirs its seams (0..1); a splash starts at 1. */
 export const BOG_DRIVE = 0.45
 
-export type Column = { index: PanelIndex; rect: Rect; open: boolean }
+export type Column = { index: PanelIndex; rect: Rect; open: boolean; /** Under the pointer or focused. */ hot?: boolean }
 
 /** Which side of the seam, if any, is the opaque open panel. */
 export type SeamPanel = 'none' | 'left' | 'right'

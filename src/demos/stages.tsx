@@ -5,6 +5,7 @@ import { CompletionistPitchExtra } from './completionist/CompletionistPitchExtra
 import { FlexrouterDemo } from './flexrouter/FlexrouterDemo'
 import { FreeTierProviders } from './flexrouter/FreeTierProviders'
 import { ObjectTypesList } from './studio0/ObjectTypesList'
+import { PitchTexture } from '../panel/PitchTexture'
 import { Studio0PitchBackdrop } from './studio0/Studio0PitchBackdrop'
 import { LynxhorizonDemo } from './lynxhorizon/LynxhorizonDemo'
 import { LynxpaceNote } from './lynxhorizon/LynxpaceNote'
@@ -25,9 +26,12 @@ export const EXTRAS: Partial<Record<Theme['id'], ReactNode>> = {
   completionist: <Roadmap />,
 }
 
-/** Full-bleed live backdrop behind the left-column pitch (Studio/0 only). */
+/** Live texture behind the left-column pitch. */
 export const PITCH_BACKDROPS: Partial<Record<Theme['id'], ReactNode>> = {
+  flexrouter: <PitchTexture kind={0} />,
   studio0: <Studio0PitchBackdrop />,
+  completionist: <PitchTexture kind={2} />,
+  lynxhorizon: <PitchTexture kind={3} />,
 }
 
 /** Extra content under the left-column pitch paragraph. */

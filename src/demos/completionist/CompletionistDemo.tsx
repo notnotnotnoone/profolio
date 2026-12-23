@@ -56,6 +56,28 @@ function useCoarsePointer(): boolean {
   return coarse
 }
 
+/** What the demo types to itself until someone takes over. Every suggestion shown is the real ranker's. */
+const SCRIPT = 'this is what it feels like when your computer finishes the thought before you do'.split(' ')
+const KEY_MS = 95
+const ACCEPT_MS = 420
+
+/** One frame of the self-typing demo: the box's text, and how long to show it. */
+export function* selfType(script: readonly string[] = SCRIPT): Generator<{ text: string; ms: number }> {
+  let done = ''
+  for (const word of script) {
+    for (let n = 1; n <= word.length; n++) {
+      const text = done + word.slice(0, n)
+      const caret = readCaret(text, text.length)
+      const top = caret && n < word.length ? suggest(caret.word, caret.prev, data)[0] : undefined
+      const hit = top?.toLowerCase() === word
+      yield { text, ms: hit ? ACCEPT_MS : KEY_MS }
+      if (hit) break
+    }
+    done += `${word} `
+    yield { text: done, ms: KEY_MS * 1.6 }
+  }
+}
+
 export function CompletionistDemo() {
   const coarse = useCoarsePointer()
   const boxRef = useRef<HTMLTextAreaElement>(null)
@@ -65,6 +87,46 @@ export function CompletionistDemo() {
   const [selected, setSelected] = useState(0)
   const [dismissed, setDismissed] = useState(false)
   const [anchor, setAnchor] = useState({ left: 0, top: 0 })
+
+  const [taken, setTaken] = useState(false)
+
+  // Types by itself while it is on screen; the first click, focus or key hands it over, emptied.
+  useEffect(() => {
+    const box = boxRef.current
+    if (taken || !box || typeof IntersectionObserver === 'undefined') return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let run = selfType()
+    const next = () => {
+      const step = run.next()
+      if (step.done) {
+        run = selfType()
+        timer = setTimeout(next, 2600)
+        return
+      }
+      const { text, ms } = step.value
+      setText(text)
+      setCaret(readCaret(text, text.length))
+      setSelected(0)
+      setDismissed(false)
+      timer = setTimeout(next, document.hidden ? 1000 : ms)
+    }
+    const io = new IntersectionObserver(([e]) => {
+      clearTimeout(timer)
+      if (e.isIntersecting) timer = setTimeout(next, 1500)
+    })
+    io.observe(box)
+    return () => {
+      clearTimeout(timer)
+      io.disconnect()
+    }
+  }, [taken])
+
+  function takeOver() {
+    if (taken) return
+    setTaken(true)
+    setText('')
+    setCaret(null)
+  }
 
   const words = useMemo(() => (caret ? suggest(caret.word, caret.prev, data) : []), [caret])
   const open = words.length > 0 && !dismissed
@@ -95,6 +157,7 @@ export function CompletionistDemo() {
   }
 
   function onChange(e: ChangeEvent<HTMLTextAreaElement>) {
+    setTaken(true)
     sync(e.target, e.target.value)
   }
 
@@ -106,6 +169,7 @@ export function CompletionistDemo() {
   function accept(index: number) {
     const box = boxRef.current
     if (!box || !caret) return
+    setTaken(true) // picking a word from the self-typed text keeps that text
     const end = caret.start + caret.word.length
     const next = text.slice(0, caret.start) + words[index] + text.slice(end)
     const pos = caret.start + words[index].length
@@ -156,6 +220,7 @@ export function CompletionistDemo() {
           value={text}
           placeholder="Start typing a sentence…"
           onChange={onChange}
+          onFocus={takeOver}
           onSelect={onSelect}
           onKeyDown={onKeyDown}
         />

@@ -16,7 +16,7 @@
 /* resize: none also drops the native grip, whose first paint cost a ~150ms GPU shader compile. */
 .cdemo__box {
   display: block; width: 100%; height: 100%; box-sizing: border-box; resize: none;
-  padding: 1rem 1.1rem; font: 1.05rem/1.6 var(--sans); color: var(--ink);
+  padding: 1rem 1.1rem; font: clamp(1.1rem, 1.55vw, 1.6rem)/1.5 var(--sans); color: var(--ink);
   background: #fffdf8; border: 1px solid var(--rule); border-radius: 6px; outline: none;
   caret-color: var(--accent, var(--ink));
 }

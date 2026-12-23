@@ -1,0 +1,80 @@
+.footer {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--orange);
+  color: var(--ink);
+}
+.footer__wall { position: absolute; inset: 0; user-select: none; }
+.footer__wall canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.footer__wall[data-off] canvas { display: none; }
+/* Shown only when the wall can't run: the handle, set in type instead of blocks. */
+.footer__plain {
+  display: none;
+  position: absolute;
+  inset: 76px var(--gutter) 1rem;
+  margin: 0;
+  flex-direction: column;
+  justify-content: space-evenly;
+  font: 900 min(27svh, 25vw) / 0.74 var(--display);
+  font-variation-settings: 'wdth' 150;
+  letter-spacing: -0.035em;
+}
+.footer__wall[data-off] .footer__plain { display: flex; }
+.footer__label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  margin-top: -2.9rem;
+  translate: -50% 0;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.footer__bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 76px;
+  padding: 0 var(--gutter);
+  pointer-events: none;
+}
+.footer__bar > * { pointer-events: auto; }
+.footer__links { margin-right: auto; }
+.footer__links a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration-thickness: 2px;
+}
+.footer__links a:hover { color: inherit; text-decoration-thickness: 4px; }
+.footer__bar button {
+  height: 44px;
+  padding: 0 1.15rem;
+  border: 0;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 0.92rem var(--sans);
+  cursor: pointer;
+  transition: transform 180ms var(--out);
+}
+.footer__bar button:hover { transform: scale(1.04); }
+.footer__bar button:active { transform: scale(0.97); }
+.footer__bar :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .footer__bar button { padding: 0 0.9rem; font-size: 0.85rem; }
+}

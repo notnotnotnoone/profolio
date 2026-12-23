@@ -1,10 +1,13 @@
 import vertSrc from './shaders/quad.vert.glsl?raw'
-import fragSrc from './shaders/strips.frag.glsl?raw'
+import stripsSrc from './shaders/strips.frag.glsl?raw'
+import patternsSrc from './shaders/patterns.glsl?raw'
 import type { PanelIndex } from '../deck/deckState'
 import type { Edge } from './seams'
 import type { FeelUniforms, Rect } from './uniforms'
 
-const UNIFORMS = ['u_kind', 'u_pal', 'u_origin', 'u_size', 'u_dpr', 'u_time', 'u_canvas', 'u_feelStrip', 'u_feelMode', 'u_feelProgress', 'u_feelPos', 'u_splashT', 'u_edgeL', 'u_edgeR'] as const
+const fragSrc = stripsSrc.replace('//#include <patterns>', patternsSrc)
+
+const UNIFORMS = ['u_kind', 'u_pal', 'u_origin', 'u_size', 'u_dpr', 'u_time', 'u_canvas', 'u_feelStrip', 'u_feelMode', 'u_feelProgress', 'u_feelPos', 'u_splashT', 'u_edgeL', 'u_edgeR', 'u_vivid'] as const
 type UniformName = (typeof UNIFORMS)[number]
 
 export type GlBundle = {
@@ -23,6 +26,8 @@ export type StripDraw = {
   /** Swirling edges (seams.ts). The strip is drawn past each one by its amplitude. */
   left?: Edge | null
   right?: Edge | null
+  /** 0 = the quiet strip, 1 = full-strength ink. */
+  vivid?: number
 }
 
 const setEdge = (gl: WebGL2RenderingContext, at: WebGLUniformLocation | null, e: Edge | null | undefined) =>
@@ -127,6 +132,7 @@ export function drawStrips(b: GlBundle, cssW: number, cssH: number, dpr: number,
     setEdge(gl, loc.u_edgeL, s.left)
     setEdge(gl, loc.u_edgeR, s.right)
     gl.uniform1i(loc.u_kind, s.kind)
+    gl.uniform1f(loc.u_vivid, s.vivid ?? 0)
     gl.uniform3fv(loc.u_pal, s.palette)
     gl.uniform2f(loc.u_origin, x0, y0)
     gl.uniform2f(loc.u_size, (x1 - x0) / dpr, (y1 - y0) / dpr)

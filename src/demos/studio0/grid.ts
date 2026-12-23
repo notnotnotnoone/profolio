@@ -412,9 +412,10 @@ export function startGrid(canvas: HTMLCanvasElement, _sources: () => Source[], r
   }
 
   let prevNow = performance.now()
+  let away = false
   function frame(now: number) {
     raf = 0
-    if (stopped || document.hidden) return
+    if (stopped || away || document.hidden) return
     raf = requestAnimationFrame(frame)
     if (now - last < 1000 / FPS) return
     const dt = Math.min(0.05, (now - prevNow) / 1000 || 0.033)
@@ -425,7 +426,7 @@ export function startGrid(canvas: HTMLCanvasElement, _sources: () => Source[], r
 
   const kick = () => {
     if (reduced) draw(0, 0.016)
-    else if (!raf && !stopped && !document.hidden) {
+    else if (!raf && !stopped && !away && !document.hidden) {
       prevNow = performance.now()
       raf = requestAnimationFrame(frame)
     }
@@ -482,12 +483,22 @@ export function startGrid(canvas: HTMLCanvasElement, _sources: () => Source[], r
   host?.addEventListener('pointerdown', onDown, { passive: true })
   host?.addEventListener('pointerleave', onLeave, { passive: true })
   document.addEventListener('visibilitychange', kick)
+  // Scrolled out of view, it stops drawing.
+  const io =
+    typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver(([e]) => {
+          away = !e.isIntersecting
+          kick()
+        })
+  io?.observe(canvas)
 
   return {
     stop() {
       stopped = true
       cancelAnimationFrame(raf)
       ro?.disconnect()
+      io?.disconnect()
       host?.removeEventListener('pointermove', onMove)
       host?.removeEventListener('pointerdown', onDown)
       host?.removeEventListener('pointerleave', onLeave)

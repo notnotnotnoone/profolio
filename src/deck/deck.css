@@ -1,6 +1,7 @@
 .deck {
   display: flex;
-  height: 90vh;
+  height: calc(100svh - var(--bar) - var(--tick));
+  min-height: 480px;
   width: 100%;
   overflow: hidden;
 }
@@ -45,8 +46,7 @@
 @media (max-width: 767px) {
   .deck {
     flex-direction: column;
-    height: 90vh;
-    height: 90svh;
+    height: calc(100svh - var(--bar) - var(--tick));
   }
   .deck-col {
     min-width: 0;
@@ -114,3 +114,15 @@
   transform-origin: 50% 50%;
   will-change: transform;
 }
+
+/* The opening panel's cover: its own texture, over the panel, gone within a second and a half. */
+.panel-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.panel-cover > div { position: absolute; left: 0; top: 0; overflow: hidden; }
+.panel-cover canvas { position: absolute; left: 0; top: 0; }

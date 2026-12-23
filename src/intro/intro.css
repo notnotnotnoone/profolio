@@ -1,239 +1,100 @@
-/* Scroll-driven ribbon spiral. Sits on the deck-stage; must not clip (ribbons arrive from outside it). */
-.spiral {
-  position: absolute;
+/* Full-window opening. Sits over everything but the top bar until it lands on the deck. */
+.intro {
+  position: fixed;
   inset: 0;
-  z-index: 5;
-  perspective: 1400px;
-  perspective-origin: 50% 45%;
-}
-.spiral__bg {
-  position: absolute;
-  inset: 0;
-  background: var(--paper);
-  transition: opacity 260ms ease;
-}
-.spiral[data-state='reveal'] .spiral__bg {
-  opacity: 0;
-}
-.spiral__world {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  pointer-events: none;
-}
-.spiral__slice {
-  position: absolute;
-  left: 50%;
-  top: 50%;
+  z-index: 40;
   overflow: hidden;
-  will-change: transform;
-  /* Seen from behind, a sheet shows the --back twin with the same pattern (without the label). */
-  backface-visibility: hidden;
-}
-.spiral[data-state='reveal'] .spiral__slice {
-  opacity: 0;
-  transition: opacity 340ms ease;
-}
-
-/* One card face: the deck's column art, with the index and project name over it. */
-.spiral__art {
-  position: relative;
-  overflow: hidden;
-}
-.spiral__bands {
-  position: absolute;
-  inset: 0;
-  opacity: 0.92;
-}
-.spiral__label {
-  position: absolute;
-  inset: 0;
-  opacity: var(--label, 1);
-}
-.spiral__idx {
-  position: absolute;
-  left: calc(var(--t) * 0.07);
-  top: calc(var(--t) * 0.09);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  opacity: 0.75;
-}
-.spiral__name {
-  position: absolute;
-  left: calc(var(--t) * 0.07);
-  bottom: calc(var(--t) * 0.07);
-  font-size: calc(var(--t) * 0.17);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-/* The flat cards that take over from the sheets on the landing and grow into the three columns. */
-.spiral__cards {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.spiral__col {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  will-change: transform, width, height;
-}
-.spiral[data-cards='on'] .spiral__cards {
-  visibility: visible;
-}
-.spiral[data-cards='on'] .spiral__world {
-  visibility: hidden;
-}
-.spiral[data-state='reveal'] .spiral__col {
-  opacity: 0;
-  transition: opacity 340ms ease;
-}
-
-/* Archive chips: small paper tiles hovering around the flagship row, above the ribbons and below
-   the controls. Their transforms are driven per frame by hoverPose; CSS only styles the faces. */
-.spiral__hover {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.spiral__chip {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: auto;
-  will-change: transform, opacity;
-}
-.spiral__chip-face {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 22%;
-  box-shadow:
-    0 6px 14px rgba(15, 15, 15, 0.16),
-    0 1px 3px rgba(15, 15, 15, 0.14);
-  transition:
-    transform 150ms cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
-}
-.spiral__chip:hover .spiral__chip-face {
-  transform: translateY(-2px) scale(1.07);
-  box-shadow:
-    0 10px 22px rgba(15, 15, 15, 0.2),
-    0 2px 4px rgba(15, 15, 15, 0.14);
-}
-.spiral__chip-name {
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  padding: 0.22rem 0.42rem;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: var(--paper);
+  background: var(--orange);
   color: var(--ink);
-  font-family: var(--mono);
-  font-size: 0.66rem;
+  touch-action: none;
+}
+.intro canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.intro[data-state='play'] canvas,
+.intro[data-state='reveal'] canvas {
+  opacity: 1;
+}
+.intro[data-state='play'] {
+  background: none;
+}
+.intro[data-state='reveal'] {
+  background: none;
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+  pointer-events: none;
+}
+
+.intro__hint {
+  position: absolute;
+  left: 1.5rem;
+  bottom: 0;
+  height: 58px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  pointer-events: none;
+  transition: opacity 260ms ease, transform 400ms var(--out);
+}
+.intro__hint svg {
+  animation: intro-nudge 1.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.intro[data-hint='off'] .intro__hint {
+  opacity: 0;
+  transform: translateY(14px);
+}
+@keyframes intro-nudge {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(4px); }
+}
+
+.intro__skip {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 9px;
+  height: 40px;
+  padding: 0 1.05rem;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 0.9rem var(--sans);
+  cursor: pointer;
+  transition: transform 180ms var(--out);
+}
+.intro__skip:hover { transform: scale(1.04); }
+.intro__skip:active { transform: scale(0.97); }
+.intro__skip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.intro[data-state='load'] .intro__hint,
+.intro[data-state='load'] .intro__skip {
+  opacity: 0;
+}
+
+.intro__token {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 2.6rem 0 0;
+  translate: -50% 0;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.85rem;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.01em;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
   transition: opacity 120ms ease;
-}
-.spiral__chip[data-band='top'] .spiral__chip-name {
-  bottom: calc(100% + 7px);
-}
-.spiral__chip[data-band='bottom'] .spiral__chip-name {
-  top: calc(100% + 7px);
-}
-.spiral__chip:hover .spiral__chip-name {
-  opacity: 1;
-}
-.spiral[data-state='reveal'] .spiral__hover {
-  opacity: 0;
-  transition: opacity 200ms ease;
-}
-
-/* Intro text: leaves to the side. */
-.spiral__hero {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(90%, 44rem);
-  translate: -50% -50%;
-  text-align: center;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-.spiral__handle {
-  margin: 0;
-  font-size: clamp(2.4rem, 8vw, 5.5rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.spiral__hint {
-  position: absolute;
-  left: 50%;
-  bottom: 1.4rem;
-  translate: -50% 0;
-  margin: 0;
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  pointer-events: none;
-  transition: opacity 300ms ease;
-}
-.spiral__hint::after {
-  content: '';
-  display: block;
-  width: 1px;
-  height: 22px;
-  margin: 0.5rem auto 0;
-  background: var(--ink-soft);
-  transform-origin: top;
-  animation: spiral-hint 1.6s ease-in-out infinite;
-}
-.spiral[data-hint='off'] .spiral__hint {
-  opacity: 0;
-}
-@keyframes spiral-hint {
-  0%, 100% { transform: scaleY(0.3); }
-  50% { transform: scaleY(1); }
-}
-
-.spiral__skip {
-  position: absolute;
-  right: 1.25rem;
-  bottom: 1.1rem;
-  padding: 0.4rem 0.7rem;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ink-soft);
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-.spiral__skip:hover {
-  color: var(--ink);
-  border-color: var(--ink-soft);
-}
-.spiral__skip:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-.spiral[data-state='reveal'] .spiral__hint,
-.spiral[data-state='reveal'] .spiral__skip {
-  opacity: 0;
 }

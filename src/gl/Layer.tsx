@@ -4,6 +4,7 @@ import type { PanelIndex } from '../deck/deckState'
 import type { PeelCue } from '../deck/unfoldCue'
 import type { StripFeel } from '../input/useDeckInput'
 import { acquireGl, disposeGl, drawStrips, type GlBundle, type StripDraw } from './gl'
+import { covered } from './covered'
 import { SPLASH_MS } from '../input/constants'
 import { panelBites, stepSeams, stripEdges, touchDrive, type Column, type Seam } from './seams'
 import { feelUniforms, groundFirst, paletteUniform, stripRects, type Rect } from './uniforms'
@@ -24,6 +25,8 @@ type Props = {
 
 const PALETTES = FLAGSHIPS.map((p) => paletteUniform(groundFirst(p.palette)))
 const MAX_DPR = 2
+/** How much ink the closed strips carry beside an open panel. */
+const REST_VIVID = 0.35
 /** Peel wash width in CSS px at the sweeping edge (narrows slightly as it fades). */
 const PEEL_BAND_PX = 170
 
@@ -117,6 +120,7 @@ function measure(host: HTMLElement, widths: readonly number[]): { box: DOMRect; 
       index: (idx === undefined ? k : Number(idx)) as PanelIndex,
       rect: [r.left - box.left, r.top - box.top, r.width, r.height],
       open: idx === undefined,
+      hot: idx !== undefined && el.matches(':hover, :focus-visible'),
     }
   })
   return { box, cols }
@@ -128,6 +132,8 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange, pee
   const [bundle, setBundle] = useState<GlBundle | null>(null)
   const live = useRef({ widths, feel, peel })
   live.current = { widths, feel, peel }
+  /** Ink strength per strip: quiet at rest, full under the pointer. Starts at 0, where the opening lands. */
+  const vivid = useRef([0, 0, 0, 0])
   const splash = useRef<{ feel: StripFeel; start: number } | null>(null)
   // The swirly edge: last frame's seams, and the overlay that paints strip bites over the open panel.
   const seams = useRef<{ list: Seam[]; time: number | null }>({ list: [], time: null })
@@ -252,9 +258,14 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange, pee
           peelT = elapsed / cue.duration
         }
       }
+      const awake = cols.some((c) => c.open)
+      cols.forEach((c) => {
+        const goal = c.hot ? 1 : awake ? REST_VIVID : 0
+        vivid.current[c.index] += (goal - vivid.current[c.index]) * 0.12
+      })
       const draws = cols
         .filter((c) => !c.open)
-        .map((c): StripDraw => ({ kind: c.index, rect: c.rect, palette: PALETTES[c.index], ...stripEdges(c.index, list) }))
+        .map((c): StripDraw => ({ kind: c.index, rect: c.rect, palette: PALETTES[c.index], vivid: vivid.current[c.index], ...stripEdges(c.index, list) }))
       // The opening strip's live texture stays rendered at its old box (hidden under
       // the panel) so the overlay can sample it for the peel wash.
       if (cue && peelT >= 0) {
@@ -287,9 +298,13 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange, pee
       }
     }
 
+    // Below the deck there is nothing of this to see, and the sections there need the GPU.
+    let away = false
+    const io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => (away = !e.isIntersecting))
+    io?.observe(host)
     let raf = requestAnimationFrame(function tick(now) {
       try {
-        draw(now / 1000, true)
+        if (!away && !covered.now) draw(now / 1000, true)
       } catch (err) {
         reset() // never leave a half-drawn seam frozen over the panel
         throw err
@@ -299,6 +314,7 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange, pee
     })
     return () => {
       cancelAnimationFrame(raf)
+      io?.disconnect()
       reset()
     }
   }, [bundle, paused, reducedMotion])

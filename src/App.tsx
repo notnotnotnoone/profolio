@@ -1,7 +1,9 @@
-import { useMemo, useReducer, useRef, useState } from 'react'
+import { useMemo, useReducer, useState } from 'react'
 import { TopBar } from './frame/TopBar'
+import { ProjectBar } from './frame/ProjectBar'
 import { Footer } from './frame/Footer'
 import { Deck } from './deck/Deck'
+import { PanelCover } from './deck/PanelCover'
 import { columnWidths, deckReducer } from './deck/deckState'
 import { initialDeckState, replayBoot, useBoot } from './deck/useBoot'
 import { FLAGSHIPS } from './data/projects'
@@ -14,8 +16,7 @@ import { useDeckInput } from './input/useDeckInput'
 import { Layer } from './gl/Layer'
 import { GlStatusContext } from './gl/GlStatus'
 import { usePageHidden, useReducedMotion } from './gl/environment'
-import type { PeelCue } from './deck/unfoldCue'
-import { SpiralIntro } from './intro/SpiralIntro'
+import { Intro } from './intro/Intro'
 
 export default function App() {
   const [state, dispatch] = useReducer(deckReducer, undefined, initialDeckState)
@@ -28,8 +29,6 @@ export default function App() {
   const feel = useDeckInput(state, dispatch)
   const [glAvailable, setGlAvailable] = useState(false)
   const glStatus = useMemo(() => ({ available: glAvailable }), [glAvailable])
-  // One-shot peel cue set by the Deck when a strip opens; read per frame by the GL layer.
-  const peelRef = useRef<PeelCue | null>(null)
   return (
     <GlStatusContext.Provider value={glStatus}>
       <TopBar />
@@ -40,12 +39,10 @@ export default function App() {
           paused={hidden}
           reducedMotion={reducedMotion}
           onStatusChange={setGlAvailable}
-          peel={peelRef}
         />
         <Deck
           state={state}
           dispatch={dispatch}
-          peelRef={peelRef}
           renderPanel={(i, isOpen) => {
             const p = FLAGSHIPS[i]
             const id = p.id as keyof typeof THEMES
@@ -55,10 +52,13 @@ export default function App() {
             )
           }}
         />
-        {showIntro && <SpiralIntro onDone={() => setIntroDone(true)} />}
+        <PanelCover state={state} />
       </div>
+      {showIntro && <Intro onDone={() => setIntroDone(true)} />}
+      <ProjectBar />
       <Archive />
       <Footer
+        early={!showIntro}
         onReplay={() => {
           setIntroDone(false)
           replayBoot(dispatch)

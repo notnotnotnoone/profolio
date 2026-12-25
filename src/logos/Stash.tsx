@@ -1,17 +1,13 @@
 import { Mark, type LogoProps } from './Mark'
 
-// A cardboard storage box from the corner, no tile: taped flaps, a cream label, a green tag pinned on.
+// A storage box seen square on: lid, body and the label slot that says what is inside.
 export const Stash = ({ size }: LogoProps) => (
-  <Mark id="stash" size={size}>
-    {([dark, amber, cream, green, rust]) => (
-      <g stroke={dark} strokeWidth="1.6" strokeLinejoin="round">
-        <path d="M24 24v20L5.5 34.5v-20Z" fill={amber} />
-        <path d="M24 24v20l18.5-9.5v-20Z" fill={rust} />
-        <path d="M24 4.5 42.5 14 24 24 5.5 14.5Z" fill={cream} />
-        <path d="M14.8 9.3 33.3 19" stroke={amber} strokeWidth="3.4" strokeLinecap="butt" />
-        <path d="M9.5 24.5l9 4.6v5.4l-9-4.6Z" fill={cream} strokeWidth="1.2" />
-        <circle cx="35" cy="29.5" r="2.8" fill={green} strokeWidth="1.4" />
-      </g>
+  <Mark id="stash" size={size} mono>
+    {() => (
+      <>
+        <rect x="5" y="5" width="38" height="9" fill="currentColor" />
+        <path fillRule="evenodd" d="M8 18H40V43H8ZM17 26V31H31V26Z" fill="currentColor" />
+      </>
     )}
   </Mark>
 )

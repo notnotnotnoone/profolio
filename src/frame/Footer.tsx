@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { Crest, crestSize, Sea } from '../archive/crest'
+import { ramp } from '../archive/roll'
 import type { Wall } from '../finale/wall'
 import { play } from '../sound/sound'
 import { ALL_PROJECTS } from '../world/worlds'
@@ -8,18 +10,20 @@ import './footer.css'
 const QUIET_MS = 4500
 
 /**
- * The last screen: the handle stacked as a wall of blocks, with every project as a keycap to throw
+ * The last screen, which rises over the pinned archive behind a wavy edge: the handle stacked as a wall of blocks, with every project as a keycap to throw
  * at it. Clicking a keycap opens its repo. The links work whether or not the wall does.
  */
 export function Footer({ onReplay, early = false }: { onReplay: () => void; early?: boolean }) {
   const loadRef = useRef<(() => void) | null>(null)
+  const root = useRef<HTMLElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const label = useRef<HTMLSpanElement>(null)
   const wallRef = useRef<Wall | null>(null)
 
   useEffect(() => {
     const el = host.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
+    const foot = root.current
+    if (!el || !foot || typeof IntersectionObserver === 'undefined') return
     const canvas = document.createElement('canvas')
     canvas.setAttribute('aria-hidden', 'true')
     el.append(canvas)
@@ -30,6 +34,24 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
     let share = 0
     let raf = 0
     let last = 0
+    let top = 0
+    let from = 0
+    const crest = foot.querySelector('.crest') as HTMLElement
+    const sea = new Sea()
+    const measure = () => {
+      top = foot.offsetTop
+      foot.style.setProperty('--crest', `${crestSize(el.clientHeight)}px`)
+    }
+    /** The rising edge: flat until it is under way, and livelier the faster the page moves. */
+    const pour = (dt: number) => {
+      const h = el.clientHeight || 1
+      const y = window.scrollY
+      const speed = dt > 0 ? (y - from) / dt / h : 0
+      from = y
+      sea.step(speed / 1.6, 1, dt)
+      const come = 1 - (top - y) / h
+      sea.pose(crest, el.clientWidth, crestSize(h), ramp(0, 0.2, come))
+    }
 
     const spot = (e: { clientX: number; clientY: number }): [number, number] => {
       const r = canvas.getBoundingClientRect()
@@ -58,7 +80,7 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
         if (dead) return made.dispose()
         wall = made
         wallRef.current = made
-        if (share > 0.45) made.start()
+        if (share > 0.36) made.start()
       } catch (err) {
         console.warn('[finale] off:', err)
         el.dataset.off = 'true'
@@ -69,6 +91,7 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
       const now = t / 1000
       const dt = last ? Math.min(0.05, now - last) : 0
       last = now
+      pour(dt)
       wall?.render(dt, now)
       if (seen) raf = requestAnimationFrame(tick)
     }
@@ -77,14 +100,17 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
     const io = new IntersectionObserver(
       ([e]) => {
         share = e.intersectionRatio
-        if (share > 0.45) wall?.start()
+        if (share > 0.36) wall?.start()
         if (e.isIntersecting === seen) return
         seen = e.isIntersecting
         cancelAnimationFrame(raf)
         last = 0
+        from = window.scrollY
         if (seen) raf = requestAnimationFrame(tick)
+        // It reaches above the footer, so left standing it would show at the foot of the last project.
+        else crest.style.visibility = 'hidden'
       },
-      { threshold: [0, 0.25, 0.46, 0.75] },
+      { threshold: [0, 0.2, 0.37, 0.75] },
     )
     io.observe(el)
 
@@ -104,12 +130,20 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
       const t = e.touches[0]
       if (t && wall?.hits(...spot(t))) e.preventDefault()
     }
-    const ro = new ResizeObserver(() => wall?.resize(el.clientWidth, el.clientHeight))
+    const leave = () => wall?.leave()
+    const ro = new ResizeObserver(() => {
+      measure()
+      wall?.resize(el.clientWidth, el.clientHeight)
+    })
     ro.observe(el)
+    // Anything above that changes height moves this down the page.
+    ro.observe(document.body)
+    measure()
     canvas.addEventListener('pointerdown', down)
     canvas.addEventListener('pointermove', move)
     canvas.addEventListener('pointerup', up)
     canvas.addEventListener('pointercancel', up)
+    canvas.addEventListener('pointerleave', leave)
     canvas.addEventListener('touchstart', touch, { passive: false })
     return () => {
       dead = true
@@ -148,7 +182,8 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
   }, [early])
 
   return (
-    <footer className="footer" id="contact">
+    <footer className="footer" id="contact" ref={root}>
+      <Crest />
       <div className="footer__wall" ref={host}>
         <p className="footer__plain" aria-hidden="true">
           <span>not</span>
@@ -162,7 +197,7 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
         <nav className="footer__links" aria-label="Contact">
           <a href="https://github.com/notnotnotnoone">GitHub</a>
         </nav>
-        <button type="button" onClick={() => wallRef.current?.reset()}>
+        <button type="button" onClick={() => wallRef.current?.restack()}>
           Stack it again
         </button>
         <button type="button" onClick={onReplay}>

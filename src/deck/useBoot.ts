@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { BOOT_STORAGE_KEY, bootDoneAt, shouldSkipBoot } from './boot'
+import { foldDeck } from './Deck'
 import { INITIAL, type DeckAction, type DeckState } from './deckState'
 import { warmUp } from '../gl/gl'
 import { loadThemeFonts } from '../panel/fonts'
@@ -52,11 +53,12 @@ export function initialDeckState(): DeckState {
 /**
  * Footer "Replay boot": jump to the top instantly, then start the opening. A smooth scroll from the
  * footer takes longer than the 1.2s opening, so the strips used to play off-screen and finish as
- * the page arrived. The boot animation itself supplies the motion.
+ * the page arrived. The deck folds itself into strips before the app hears of it: the opening covers
+ * the page the moment it does, and measures the strips to know where to land.
  */
 export function replayBoot(dispatch: (a: DeckAction) => void): void {
   window.scrollTo({ top: 0, behavior: 'auto' })
-  dispatch({ type: 'REPLAY' })
+  foldDeck(() => dispatch({ type: 'REPLAY' }))
 }
 
 /**

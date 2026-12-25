@@ -11,16 +11,19 @@ uniform sampler2D u_field;    // signed distance to the word's letters, px
 uniform float u_grow;         // px the letters have swollen by; large = solid
 uniform vec4 u_melt;          // pointer x, y (sheet px), radius, px of extra swell
 uniform sampler2D u_front;    // r = text, g = halo
-uniform sampler2D u_back;
-uniform vec2 u_label;         // opacity: outer face, inner face
+uniform float u_label;        // the text's opacity, on the outer face only
 uniform vec2 u_labelSize;     // px the label art spans
 uniform vec3 u_ink;
 uniform float u_lit;
 uniform float u_edge;         // 1 = smooth the sheet's own outline; 0 once it sits on the pixel grid
+uniform float u_thick;
+uniform vec3 u_paint;         // the painted edge of a card
 
 varying vec2 v_p;
 varying vec3 v_world;
 varying vec3 v_normal;
+varying float v_wall;
+varying float v_face;
 
 //#include <patterns>
 
@@ -42,7 +45,14 @@ float studio(vec3 r) {
 void main() {
   vec3 V = normalize(cameraPosition - v_world);
   vec3 N = normalize(v_normal);
+  if (v_wall > 0.5) {
+    float key = max(dot(N, normalize(vec3(-0.45, 0.55, 0.75))), 0.0);
+    gl_FragColor = vec4(u_paint * (0.62 + 0.5 * key), 1.0);
+    return;
+  }
   bool outer = dot(N, V) >= 0.0;
+  // A card has two faces; only the one toward the viewer is drawn.
+  if (u_thick > 0.0 && outer != (v_face > 0.0)) discard;
   if (!outer) N = -N;
   // The inner face is printed the right way round, not seen through the paper.
   vec2 p = outer ? v_p : vec2(u_size.x - v_p.x, v_p.y);
@@ -59,12 +69,12 @@ void main() {
     rim = 1.0 - smoothstep(0.0, 5.0, d);
   }
 
-  if (u_edge > 0.5) {
+  if (u_edge > 0.0) {
     // Coverage of the outline: the four cut edges, and the fold where the sheet turns out of sight.
     vec2 w = max(fwidth(v_p), 1e-4);
     vec2 e = min(v_p, u_size - v_p) / w;
     float ndv = abs(dot(N, V));
-    alpha *= clamp(min(min(e.x, e.y), ndv / max(fwidth(ndv), 1e-5)), 0.0, 1.0);
+    alpha *= mix(1.0, clamp(min(min(e.x, e.y), ndv / max(fwidth(ndv), 1e-5)), 0.0, 1.0), u_edge);
     if (alpha < 0.004) discard;
   }
 
@@ -78,8 +88,8 @@ void main() {
   float text = 0.0;
   // Text sits in a quiet pool of the sheet's own ground colour.
   vec2 q = (p - u_size * 0.5) / u_labelSize + 0.5;
-  if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
-    vec2 t = outer ? texture2D(u_front, q).rg * u_label.x : texture2D(u_back, q).rg * u_label.y;
+  if (outer && u_label > 0.0 && q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+    vec2 t = texture2D(u_front, q).rg * u_label;
     col = mix(col, ground, clamp(t.g * 1.6, 0.0, 0.93));
     text = t.r;
     inked *= 1.0 - clamp(t.g * 1.6, 0.0, 1.0);

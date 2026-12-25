@@ -97,6 +97,37 @@ describe('stepSeams', () => {
   })
 })
 
+describe('a thrown seam bows', () => {
+  const thrown = () => {
+    let seams = stepSeams([], row([600, 400], null), 0, () => 0)
+    for (let i = 1; i <= 8; i++) seams = stepSeams(seams, row([600 - i * 60, 400 + i * 60], null), 1 / 60, () => 0)
+    return seams
+  }
+  const hold = (seams: Seam[], s: number) => {
+    const seen: number[] = []
+    for (let t = 0; t < s; t += 1 / 60) {
+      seams = stepSeams(seams, row([120, 880], null), 1 / 60, () => 0)
+      seen.push(seams[0].bend!)
+    }
+    return { seams, seen }
+  }
+
+  it('ahead of itself, deepest where it was struck', () => {
+    const [s] = thrown()
+    expect(s.bend).toBeLessThan(-20)
+    const straight = { ...s, amp: 0 }
+    const hit = { at: 300, length: H }
+    expect(seamOffset(straight, 300, hit)).toBeCloseTo(s.bend!)
+    expect(Math.abs(seamOffset(straight, 850, hit))).toBeLessThan(Math.abs(s.bend!) * 0.6)
+  })
+
+  it('sloshes through to the other side when it stops, then lies exactly straight', () => {
+    const { seams, seen } = hold(thrown(), 3)
+    expect(Math.max(...seen)).toBeGreaterThan(3)
+    expect(settled(seams)).toBe(true)
+  })
+})
+
 describe('seamWave and seamOffset', () => {
   it('the wave stays within -1..1', () => {
     for (let y = 0; y < 2000; y += 7) for (let ph = 0; ph < 30; ph += 1.3) expect(Math.abs(seamWave(y, ph))).toBeLessThanOrEqual(1)
@@ -157,6 +188,16 @@ describe('panelBites', () => {
         expect(y + h).toBeLessThanOrEqual(Math.round(H * dpr))
       })
     }
+  })
+
+  it('bites into a leaving panel too, which a strip can bow over', () => {
+    const [s] = stepSeams([], row([400, 600], null), 0, () => 0)
+    const bowed: Seam = { ...s, bend: 40 }
+    const cols = row([400, 600], null)
+    expect(panelBites(cols[1], [bowed], 1)).toEqual([])
+    const bites = panelBites({ ...cols[1], leaving: true }, [bowed], 1)
+    expect(bites.length).toBeGreaterThan(0)
+    bites.forEach(([x, , w]) => expect(x >= 400 && x + w <= 440).toBe(true))
   })
 
   it('ignores seams between two strips', () => {

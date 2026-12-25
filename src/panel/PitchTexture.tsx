@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { PanelIndex } from '../deck/deckState'
-import { createCover } from '../gl/cover'
+import { deckMotion } from '../deck/motion'
+import { borrowBackdrop, returnBackdrop } from '../gl/cover'
 
 /**
  * The project's texture, alive behind its pitch: barely there under the words, full strength in
@@ -13,7 +14,7 @@ export function PitchTexture({ kind }: { kind: PanelIndex }) {
     const el = host.current
     const pitch = el?.parentElement
     if (!el || !pitch) return
-    const cover = createCover()
+    const cover = borrowBackdrop()
     if (!cover) return
     el.append(cover.canvas)
     let gap: [number, number] = [0, 0]
@@ -46,9 +47,14 @@ export function PitchTexture({ kind }: { kind: PanelIndex }) {
 
     let raf = 0
     let visible = true
+    let drawn = false
     const tick = (now: number) => {
       mouse[2] += (over - mouse[2]) * 0.12
-      if (size.w > 0 && !document.hidden) cover.draw(kind, size.w, size.h, now / 1000, { mode: 'backdrop', gap, mouse })
+      // While the deck is being thrown this is under a cover, or leaving: one picture is enough.
+      if (size.w > 0 && !document.hidden && !(drawn && deckMotion.busy)) {
+        cover.backdrop(kind, size.w, size.h, now / 1000, gap, mouse)
+        drawn = true
+      }
       if (visible) raf = requestAnimationFrame(tick)
     }
     const io = new IntersectionObserver(([e]) => {
@@ -64,7 +70,7 @@ export function PitchTexture({ kind }: { kind: PanelIndex }) {
       ro.disconnect()
       pitch.removeEventListener('pointermove', onMove)
       pitch.removeEventListener('pointerleave', onLeave)
-      cover.dispose()
+      returnBackdrop(cover)
     }
   }, [kind])
 

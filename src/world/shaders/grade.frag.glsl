@@ -25,6 +25,7 @@ void main() {
     vec2 d = (uv - u_hit.xy) * vec2(aspect, 1.0);
     float r = length(d);
     float ring = exp(-pow((r - u_hit.z) / 0.07, 2.0));
+    ring *= smoothstep(0.0, 0.12, r);  // or the middle turns inside out
     uv -= (d / max(r, 1e-3)) * ring * u_hit.w * 0.03 / vec2(aspect, 1.0);
   }
   vec2 off = (uv - 0.5) * dot(uv - 0.5, uv - 0.5) * u_smear * 0.075;

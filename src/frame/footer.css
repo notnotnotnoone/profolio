@@ -1,11 +1,13 @@
 .footer {
   position: relative;
   height: 100svh;
-  overflow: hidden;
+  /* Rises over the archive's last screen, which stays pinned underneath for it. */
+  margin-top: -100svh;
+  --flood: var(--orange);
   background: var(--orange);
   color: var(--ink);
 }
-.footer__wall { position: absolute; inset: 0; user-select: none; }
+.footer__wall { position: absolute; inset: 0; overflow: hidden; user-select: none; }
 .footer__wall canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 .footer__wall[data-off] canvas { display: none; }
 /* Shown only when the wall can't run: the handle, set in type instead of blocks. */

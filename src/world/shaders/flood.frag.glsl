@@ -14,10 +14,28 @@ uniform vec3 u_type[4];
 uniform sampler2D u_names;  // four rows, one name each
 uniform vec4 u_nameAspect;  // width / height of each name's row
 uniform float u_shadow;     // ground shadow under the ring
+uniform float u_ink;        // how strongly the names are printed
+uniform vec4 u_card[4];     // each card's shadow: middle, half size (px)
+uniform vec3 u_cast[4];     // turn, softness px, strength
 varying vec2 v_uv;
 
 float wave(float y, float ph) {
   return 0.6 * sin(y * 0.011 + ph) + 0.3 * sin(y * 0.0237 - 1.6 * ph + 1.3) + 0.1 * sin(y * 0.0551 + 2.7 * ph + 4.1);
+}
+
+// How much light the cards leave on the page here.
+float shade(vec2 px) {
+  float k = 1.0;
+  for (int i = 0; i < 4; i++) {
+    if (u_cast[i].z < 0.001) continue;
+    vec2 d = px - u_card[i].xy;
+    float c = cos(u_cast[i].x), s = sin(u_cast[i].x);
+    d = abs(vec2(d.x * c - d.y * s, d.x * s + d.y * c)) - u_card[i].zw;
+    float soft = u_cast[i].y;
+    vec2 in2 = 1.0 - smoothstep(-soft, soft, d);
+    k *= 1.0 - u_cast[i].z * in2.x * in2.y;
+  }
+  return k;
 }
 
 void main() {
@@ -25,7 +43,7 @@ void main() {
   // Floods rise up the page behind a wavy front. Where one flat colour wins, stop there.
   float front = 1.0 - px.y / u_view.y + wave(px.x * 0.7, u_time * 0.9 + 2.0) * 0.045;
   if (front <= u_paper * 1.12 - 0.06) {
-    gl_FragColor = vec4(u_page, 1.0);
+    gl_FragColor = vec4(u_page * shade(px), 1.0);
     return;
   }
   if (front > u_flood * 1.12 - 0.06) {
@@ -52,11 +70,11 @@ void main() {
   vec2 tuv = vec2(fract(tx / asp), 1.0 - fract(ry));
   float ink = textureGrad(u_names, vec2(tuv.x, (float(idx) + tuv.y) / 4.0),
     vec2(1.0 / (rowH * asp), 0.0), vec2(0.0, 0.25 / rowH)).r;
-  vec3 world = mix(base, type, ink);
+  vec3 world = mix(base, type, ink * u_ink);
 
   // Ground shadow.
   vec2 g = (v_uv - vec2(0.5, 0.075)) * vec2(aspect, 1.0) / vec2(0.62, 0.085);
   world *= 1.0 - 0.38 * u_shadow * exp(-dot(g, g) * 1.6);
 
-  gl_FragColor = vec4(world, 1.0);
+  gl_FragColor = vec4(world * shade(px), 1.0);
 }

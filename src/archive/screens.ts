@@ -9,6 +9,8 @@ uniform float u_angle;    // place on the drum, radians, + is below
 uniform float u_drum;     // drum radius
 uniform vec2 u_tilt;
 uniform vec2 u_at;
+uniform float u_lag;      // how far the inner edge trails the outer one round the drum, radians
+uniform float u_back;     // the whole drum recoils from the viewer
 varying vec2 v_uv;
 varying vec3 v_n;
 varying vec3 v_w;
@@ -27,12 +29,12 @@ void main() {
   float cy = cos(u_tilt.x), sy = sin(u_tilt.x);
   p = vec3(p.x, p.y * cy - p.z * sy, p.y * sy + p.z * cy);
   n = vec3(n.x, n.y * cy - n.z * sy, n.y * sy + n.z * cy);
-  float t = u_angle;
+  float t = u_angle + u_lag * (0.5 - uv.x) * (0.65 + 0.35 * cos(position.y * 3.0));
   float ct = cos(t), st = sin(t);
   p.z += u_drum;
   p = vec3(p.x, p.y * ct - p.z * st, p.y * st + p.z * ct);
   n = vec3(n.x, n.y * ct - n.z * st, n.y * st + n.z * ct);
-  p.z -= u_drum;
+  p.z -= u_drum + u_back;
   p.xy += u_at;
   v_n = n;
   v_w = p;
@@ -83,7 +85,9 @@ void main() {
   gl_FragColor = vec4(toSrgb(clamp(c, 0.0, 1.0)) * a, a);
 }`
 
+/** Radians between neighbours, and the extra that keeps a waiting one wholly under the page. */
 const STEP = 0.92
+const TUCK = 0.36
 const MAX_WIDTH = 1600
 
 /** Decodes and shrinks off the main thread; a full-size screenshot would stall the scroll. */
@@ -97,8 +101,9 @@ async function decode(src: string): Promise<ImageBitmap> {
 }
 
 export type ScreensFrame = {
-  /** Continuous position: 0 = first project, 1 = second. */
+  /** Continuous position: 0 = first project, 1 = second. -1 and past the last, nothing is shown. */
   at: number
+  /** Signed, about -1..1 at a normal roll. */
   speed: number
   now: number
   /** Where the front screen sits, px from the canvas's top-left. */
@@ -120,7 +125,7 @@ export class Screens {
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true })
     this.renderer.setClearColor(0, 0)
-    const plane = new THREE.PlaneGeometry(1, 1, 4, 40)
+    const plane = new THREE.PlaneGeometry(1, 1, 16, 40)
     let uploads: Promise<unknown> = Promise.resolve()
     ARCHIVE.forEach((p, i) => {
       const mat = new THREE.ShaderMaterial({
@@ -135,6 +140,8 @@ export class Screens {
           u_drum: { value: 1 },
           u_tilt: { value: new THREE.Vector2() },
           u_at: { value: new THREE.Vector2() },
+          u_lag: { value: 0 },
+          u_back: { value: 0 },
           u_map: { value: null },
           u_crop: { value: new THREE.Vector4(0, 0, 1, 1) },
           u_ready: { value: 0 },
@@ -152,6 +159,7 @@ export class Screens {
         t.colorSpace = THREE.SRGBColorSpace
         t.anisotropy = 8
         this.renderer.initTexture(t)
+        ;(mat.uniforms.u_map.value as THREE.Texture | null)?.dispose()
         mat.uniforms.u_map.value = t
         mat.uniforms.u_ready.value = 1
         this.ratios[i] = w / h
@@ -160,28 +168,43 @@ export class Screens {
         // The recording plays from an mp4 twin of the gif: a texture can't animate a gif.
         const v = document.createElement('video')
         Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: p.screenshot.replace('.gif', '.mp4') })
-        v.addEventListener('loadeddata', () => !this.dead && adopt(new THREE.VideoTexture(v), v.videoWidth, v.videoHeight), { once: true })
+        // The still stands in until the recording has a frame to show.
+        v.requestVideoFrameCallback?.(() => {
+          if (this.dead) return
+          const t = new THREE.VideoTexture(v)
+          // It only uploads on the next new frame, and is black until then: hand it this one.
+          t.needsUpdate = true
+          adopt(t, v.videoWidth, v.videoHeight)
+        })
         this.videos[i] = v
-      } else {
-        const ready = decode(p.screenshot)
-        // One upload per frame, so they never pile into the same one.
-        uploads = uploads
-          .then(() => Promise.all([ready, new Promise(requestAnimationFrame)]))
-          .then(([bmp]) => {
-            if (this.dead) return bmp.close()
-            const t = new THREE.Texture(bmp)
-            t.flipY = false
-            t.needsUpdate = true
-            adopt(t, bmp.width, bmp.height)
-          })
-          .catch((err) => console.warn('[archive] screenshot missing:', p.name, err))
       }
+      const ready = decode(p.screenshot)
+      // One upload per frame, so they never pile into the same one.
+      uploads = uploads
+        .then(() => Promise.all([ready, new Promise(requestAnimationFrame)]))
+        .then(([bmp]) => {
+          if (this.dead) return bmp.close()
+          // The recording got there first.
+          if (mat.uniforms.u_map.value) return bmp.close()
+          const t = new THREE.Texture(bmp)
+          t.flipY = false
+          t.needsUpdate = true
+          adopt(t, bmp.width, bmp.height)
+        })
+        .catch((err) => console.warn('[archive] screenshot missing:', p.name, err))
     })
   }
 
-  /** Builds the shaders ahead of the first frame that needs them. */
-  async warm(): Promise<void> {
+  /**
+   * Builds the shaders ahead of the first frame that needs them, and draws once: some drivers put
+   * off the real work until the first draw.
+   */
+  async warm(w: number, h: number): Promise<void> {
+    this.resize(w, h)
     await this.renderer.compileAsync(this.scene, this.camera)
+    if (this.dead) return
+    this.renderer.render(this.scene, this.camera)
+    this.renderer.clear()
   }
 
   resize(w: number, h: number): void {
@@ -194,6 +217,8 @@ export class Screens {
   }
 
   render(f: ScreensFrame): void {
+    const rush = Math.min(1.25, Math.abs(f.speed))
+    const lean = Math.max(-1.25, Math.min(1.25, f.speed))
     const { w, h } = this.size
     const x = f.slot.x + f.slot.w / 2 - w / 2
     const y = h / 2 - (f.slot.y + f.slot.h / 2)
@@ -201,7 +226,7 @@ export class Screens {
     const drum = h * (w < h ? 1.45 : 1.05)
     this.panes.forEach((m, i) => {
       const off = i - f.at
-      m.visible = Math.abs(off) < 1.6
+      m.visible = Math.abs(off) < 1.45
       const v = this.videos[i]
       if (v) {
         if (Math.abs(off) < 0.7) void v.play().catch(() => {})
@@ -212,14 +237,17 @@ export class Screens {
       const near = 1 - Math.min(1, Math.abs(off))
       // Turning brings the outer edge closer, so leave it room before the side of the page.
       const fit = w < h ? 1 : 0.93
-      u.u_size.value.set(f.slot.w * fit, f.slot.h * fit)
+      // Drawn out along the way it is going, and thinner for it.
+      u.u_size.value.set(f.slot.w * fit * (1 - rush * 0.04), f.slot.h * fit * (1 + rush * 0.09))
       u.u_at.value.set(x, y)
       u.u_drum.value = drum
-      u.u_angle.value = off * STEP
+      u.u_angle.value = off * (STEP + TUCK * Math.min(1, Math.abs(off)))
+      u.u_lag.value = lean * 0.34
+      u.u_back.value = rush * h * 0.16
       // Flat when it is the one being read; rolled round the drum on its way in and out.
-      u.u_bend.value = (0.12 + 0.88 * Math.min(1, Math.abs(off) * 1.6) + f.speed * 0.5) / drum
-      u.u_tilt.value.set(f.pointer.y * 0.07 * near, (-0.16 + f.pointer.x * 0.14) * (0.4 + 0.6 * near))
-      u.u_split.value = f.speed
+      u.u_bend.value = (0.12 + 0.88 * Math.min(1, Math.abs(off) * 1.6) + rush * 0.7) / drum
+      u.u_tilt.value.set(f.pointer.y * 0.07 * near + lean * 0.1, (-0.16 + f.pointer.x * 0.14) * (0.4 + 0.6 * near))
+      u.u_split.value = rush
       u.u_dim.value = Math.min(0.5, Math.abs(off) * 0.4)
       // Cover-fit from the top; a very tall page pans slowly instead of being cut off.
       const pane = f.slot.w / f.slot.h

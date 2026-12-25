@@ -62,7 +62,7 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
   container-type: inline-size;
 }
 .panel-pitch-inner {
-  position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto;
+  position: relative; z-index: 1; flex: 1; min-height: 0; overflow: hidden auto;
   padding: var(--pad);
   display: flex; flex-direction: column; gap: 14px;
   scrollbar-width: thin;

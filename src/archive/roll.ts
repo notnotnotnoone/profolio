@@ -1,27 +1,60 @@
-/** The archive's scroll feel, kept as plain math. */
+/** The archive's scroll feel, kept as plain math. Positions are in stops: 0 = first project. */
 
-const smooth = (t: number) => t * t * (3 - 2 * t)
+export type Spring = { x: number; v: number }
 
-/** Holds on each project for a while, then rolls to the next: a detent in the drum. */
-export function settle(x: number, hold = 0.2): number {
-  const n = Math.floor(x)
-  const f = x - n
-  return n + smooth(Math.max(0, Math.min(1, (f - hold) / (1 - hold * 2))))
-}
-
-/** The same three sines as the deck's seams. Height of the edge at x, -1..1. */
-export const ripple = (x: number, ph: number) =>
-  0.6 * Math.sin(x * 0.0078 + ph) + 0.3 * Math.sin(x * 0.0165 - 1.6 * ph + 1.3) + 0.1 * Math.sin(x * 0.038 + 2.7 * ph + 4.1)
-
-/** clip-path for a layer that has risen `f` of the way up a w x h box, behind a wavy edge. */
-export function wavyClip(f: number, w: number, h: number, t: number, steps = 40): string {
-  if (f >= 0.999) return 'none'
-  const amp = Math.min(46, h * 0.05) * Math.min(1, Math.sin(Math.PI * f) * 1.8)
-  const y = h * (1 - f)
-  const pts: string[] = []
-  for (let i = 0; i <= steps; i++) {
-    const x = (w * i) / steps
-    pts.push(`${x.toFixed(1)}px ${Math.max(0, y + amp * ripple(x, t * 0.9)).toFixed(1)}px`)
+/**
+ * Advances a damped spring by its exact solution, so any frame rate gives the same motion.
+ * `w` is stiffness in rad/s; `z` is damping: 1 just stops, below 1 overshoots.
+ */
+export function spring(s: Spring, to: number, w: number, z: number, dt: number): void {
+  const x0 = s.x - to
+  const e = Math.exp(-z * w * dt)
+  if (z >= 1) {
+    const b = s.v + w * x0
+    s.x = to + (x0 + b * dt) * e
+    s.v = (s.v - w * b * dt) * e
+  } else {
+    const wd = w * Math.sqrt(1 - z * z)
+    const b = (s.v + z * w * x0) / wd
+    const c = Math.cos(wd * dt)
+    const k = Math.sin(wd * dt)
+    s.x = to + (x0 * c + b * k) * e
+    s.v = (s.v * c - (z * w * b + wd * x0) * k) * e
   }
-  return `polygon(${pts.join(',')},${w}px ${h}px,0px ${h}px)`
+  if (Math.abs(s.x - to) < 2e-4 && Math.abs(s.v) < 2e-3) {
+    s.x = to
+    s.v = 0
+  }
 }
+
+export const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x))
+export const ramp = (from: number, to: number, x: number) => {
+  const t = clamp((x - from) / (to - from), 0, 1)
+  return t * t * (3 - 2 * t)
+}
+
+/** The stop the drum is caught on. It lets go a little past halfway, so hovering there can't flap it. */
+export const caught = (x: number, on: number, slack = 0.04) => (Math.abs(x - on) > 0.5 + slack ? Math.round(x) : on)
+
+/**
+ * How far the drum strains out of its detent before letting go. `drive` is the scroll's push, -1..1:
+ * with nobody pushing the drum sits back exactly on its stop, so a project at rest is always still.
+ */
+export function strain(x: number, on: number, drive: number): number {
+  const away = x - on
+  const push = clamp(drive * Math.sign(away), 0, 1)
+  return Math.sign(away) * push * 0.15 * ramp(0.06, 0.54, Math.abs(away))
+}
+
+/**
+ * Page scroll in stops. Below 0 the section is still coming in; past `last` the finale is rising
+ * over it. Both ends run a little fast, so the first project lands as its page does.
+ */
+export function stopsAt(y: number, top: number, travel: number, view: number, last: number): number {
+  if (y < top) return Math.min(0, -1 + (1 + (y - top) / view) * 1.25)
+  if (y > top + travel) return Math.min(last + 1, last + ((y - top - travel) / view) * 1.7)
+  return ((y - top) / travel) * last
+}
+
+/** Top edge of a ground that has risen `f` of the way up, px. Its crest is off the page at both ends. */
+export const tide = (f: number, h: number, crest: number) => Math.round(h + crest - clamp(f, 0, 1) * (h + crest * 2))

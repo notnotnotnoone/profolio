@@ -10,10 +10,14 @@
   flex: 0 0 auto;
   min-width: 64px;
   min-height: 0;
+  /* clip where it exists: focusing something in a half-open panel must not scroll it sideways */
   overflow: hidden;
+  overflow: clip;
   position: relative;
-  transition: flex-basis 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.deck-panel, .deck-strip { height: 100%; }
+/* A leaving panel stays on top of its own strip while its texture closes over it. */
+.deck-col[data-leaving] > .deck-panel { position: absolute; inset: 0; z-index: 1; }
 
 .deck-col:not([data-open='true']) {
   cursor: pointer;
@@ -22,24 +26,30 @@
   outline: none;
 }
 /* the column clips (overflow: hidden), so the ring is drawn inside it, in the strip's own theme */
-.deck-col:focus-visible > .panel {
+.deck-col:focus-visible > .deck-strip > .panel {
   outline: 2px solid var(--accent);
   outline-offset: -4px;
 }
 
 /*
- * Row layout: the open panel is always laid out at its final open width
- * (deck minus three strips) and its column clips it while flex-basis animates.
- * Letting the content follow the column re-laid-out and re-rasterised every
- * demo on every frame of the 700ms switch (measured: ~15% dropped frames,
- * hitches to 100ms). Fixed width means the switch only moves a clip edge.
+ * A panel is always laid out at its final open size (the deck minus three strips), and its column
+ * clips it while deckMotion moves the columns. Letting the content follow the column re-laid-out and
+ * re-rasterised every demo on every frame of a switch (measured: ~15% dropped frames, hitches to
+ * 100ms). Fixed size means a switch only moves clip edges and transforms.
  */
 .deck[data-layout='row'] {
   container-type: inline-size;
 }
-.deck[data-layout='row'] .deck-col[data-open='true'] > .panel {
-  width: calc(100cqw - 3 * max(64px, 8cqw));
+.deck-panel > .panel {
   contain: layout paint style;
+  will-change: transform;
+  transform-origin: 0 0;
+}
+.deck[data-layout='row'] .deck-panel > .panel {
+  width: calc(100cqw - 3 * max(64px, 8cqw));
+}
+.deck[data-layout='stack'] .deck-panel > .panel {
+  height: calc(max(480px, 100svh - var(--bar) - var(--tick)) - 192px);
 }
 
 /* Phone: stacked cards. Boot = four equal bands; open = one tall card plus three slim ones. */
@@ -51,7 +61,6 @@
   .deck-col {
     min-width: 0;
     min-height: 0;
-    transition: flex 600ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .deck[data-phase='boot'] .deck-col {
     flex: 1 1 0;
@@ -61,43 +70,36 @@
   }
   .deck[data-phase='open'] .deck-col[data-open='true'] {
     flex: 1 1 0;
-    animation: deck-wipe 450ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
 /* Phone: the open panel is one scrolling column (pitch, then stage) with no spine. */
 @media (max-width: 767px) {
-  .deck-col[data-open='true'] .panel-spine { display: none; }
-  .deck-col[data-open='true'] .panel-header { height: auto; flex-wrap: wrap; row-gap: 10px; padding: 12px var(--pad); }
+  .deck-panel .panel-spine { display: none; }
+  .deck-panel .panel-header { height: auto; flex-wrap: wrap; row-gap: 10px; padding: 12px var(--pad); }
   /* brand on its own row, then Live and Repo side by side at equal widths */
-  .deck-col[data-open='true'] .panel-brand { flex: 1 0 100%; }
-  .deck-col[data-open='true'] .link-btn { flex: 1 1 0; width: auto; padding: 0 14px; }
-  .deck-col[data-open='true'] .panel-body {
-    flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  .deck-panel .panel-brand { flex: 1 0 100%; }
+  .deck-panel .link-btn { flex: 1 1 0; width: auto; padding: 0 14px; }
+  .deck-panel .panel-body {
+    flex-direction: column; overflow: hidden auto; overscroll-behavior: contain;
   }
-  .deck-col[data-open='true'] .panel-pitch {
+  .deck-panel .panel-pitch {
     flex: none; overflow: hidden; border-right: 0; border-bottom: 1px solid var(--border);
   }
-  .deck-col[data-open='true'] .panel-pitch-inner {
+  .deck-panel .panel-pitch-inner {
     flex: none; overflow: visible;
   }
-  .deck-col[data-open='true'] .panel-stage { flex: none; min-height: 60svh; }
+  .deck-panel .panel-stage { flex: none; min-height: 60svh; }
   /* closed cards: a horizontal bar, not a vertical strip */
-  .deck-col:not([data-open='true']) .strip { flex-direction: row; justify-content: flex-start; align-items: center; padding: 0 16px; gap: 12px; }
-  .deck-col:not([data-open='true']) .strip-name { flex: 1; writing-mode: horizontal-tb; transform: none; font-size: 1.2rem; }
+  .deck-strip .strip { flex-direction: row; justify-content: flex-start; align-items: center; padding: 0 16px; gap: 12px; }
+  .deck-strip .strip-name { flex: 1; writing-mode: horizontal-tb; transform: none; font-size: 1.2rem; }
 }
 
-/* The swirl becomes a plain wipe on phones. */
-@keyframes deck-wipe {
-  from { clip-path: inset(0 0 0 100%); }
-  to { clip-path: inset(0 0 0 0); }
-}
-
-/* Unfold: the flying copy of a strip's name, above the deck, removed when it lands. */
+/* A project's name on its way between strip and header (names.ts), above the deck. */
 .unfold-ghost-layer {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 60;
+  z-index: 4;
   pointer-events: none;
   overflow: hidden;
 }
@@ -107,7 +109,7 @@
   top: 0;
   width: max-content;
   white-space: nowrap;
-  will-change: transform, opacity;
+  will-change: transform;
 }
 .unfold-ghost > span {
   display: block;
@@ -115,14 +117,12 @@
   will-change: transform;
 }
 
-/* The opening panel's cover: its own texture, over the panel, gone within a second and a half. */
+/* The textures standing in front of opening and closing panels (PanelCover). */
 .panel-cover {
   position: absolute;
   inset: 0;
   z-index: 3;
-  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
 }
-.panel-cover > div { position: absolute; left: 0; top: 0; overflow: hidden; }
-.panel-cover canvas { position: absolute; left: 0; top: 0; }
+.panel-cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

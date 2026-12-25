@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { covered } from '../gl/covered'
 import { loadThemeFonts } from '../panel/fonts'
-import { quarterTurns, floodMix, paperMix, type Box, type Stage } from '../world/flight'
+import { barTone, follow, skipProgress, skipTime, type Box, type Stage } from '../world/flight'
 import type { Opening } from '../world/opening'
 import { play, whoosh } from '../sound/sound'
 import './intro.css'
 
 /** Wheel px for the whole opening. */
-const TRAVEL_PX = 7000
+const TRAVEL_PX = 6000
 const KEY_STEP = 0.05
-/** Time constant (s) between the scroll position and what is drawn: enough to feel heavy. */
-const DAMP = 0.16
-const SKIP_S = 2.6
+/** Spring between the scroll position and what is drawn: enough lag to feel heavy, and it keeps its speed. */
+const STIFFNESS = 12
+/** Seconds a skip takes to reach full speed. */
+const SKIP_RAMP = 0.35
 const REVEAL_MS = 320
 /** Fonts are printed onto the sheets, so wait for them, but never for long. */
 const FONT_WAIT_MS = 1800
 /** From here on the deck is drawn too, ready to be uncovered. */
-const UNCOVER_AT = 0.93
+const UNCOVER_AT = 0.95
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
@@ -61,14 +62,16 @@ export function Intro({ onDone }: { onDone: () => void }) {
     el.prepend(canvas)
 
     let world: Opening | null = null
+    let stage = measureStage()
     let dead = false
     let finished = false
     let target = 0
-    let cur = 0
+    const spring = { at: 0, v: 0 }
     let raf = 0
     let last = 0
     let started = 0
-    let auto: { from: number; at: number } | null = null
+    /** A skip in progress: seconds along the fast-forward, and seconds since it was asked for. */
+    let auto: { t: number; age: number } | null = null
     let pointer: { x: number; y: number } | null = null
     let doneTimer: ReturnType<typeof setTimeout> | undefined
     let tone = ''
@@ -95,19 +98,22 @@ export function Intro({ onDone }: { onDone: () => void }) {
       const dt = last ? Math.min(0.05, now - last) : 0
       last = now
       if (auto) {
-        const k = Math.min(1, (now - auto.at) / SKIP_S)
-        target = auto.from + (1 - auto.from) * (k * k * (3 - 2 * k))
+        auto.age += dt
+        auto.t += dt * Math.min(1, auto.age / SKIP_RAMP)
+        target = skipProgress(auto.t)
       }
-      const before = cur
-      cur += (target - cur) * (1 - Math.exp(-dt / DAMP))
-      if (Math.abs(target - cur) < 0.0003) cur = target
+      follow(spring, target, dt, STIFFNESS)
+      if (Math.abs(target - spring.at) < 0.0002 && Math.abs(spring.v) < 0.002) {
+        spring.at = target
+        spring.v = 0
+      }
+      const cur = spring.at
       covered.now = cur < UNCOVER_AT
-      whoosh(dt > 0 ? Math.abs(cur - before) / dt : 0)
+      whoosh(Math.abs(spring.v))
       world.render({ p: cur, now, dt, since: now - started, pointer })
 
       el.dataset.hint = cur < 0.02 ? 'on' : 'off'
-      const front = ((Math.round(quarterTurns(cur)) % 4) + 4) % 4
-      setTone(floodMix(cur) > 0.9 && paperMix(cur) < 0.9 && front === 3 ? 'light' : 'dark')
+      setTone(barTone(cur, stage))
 
       const over = pointer ? world.tokenAt(pointer) : null
       if (label.current) {
@@ -165,9 +171,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
     }
     skip.current = () => {
       if (!world || finished) return
-      auto ??= { from: target, at: performance.now() / 1000 }
+      auto ??= { t: skipTime(target), age: 0 }
     }
-    const onResize = () => world?.resize(measureStage())
+    const onResize = () => {
+      stage = measureStage()
+      world?.resize(stage)
+    }
     const onLost = (e: Event) => {
       e.preventDefault()
       if (!dead) finish()
@@ -180,7 +189,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
           Promise.race([loadThemeFonts(), wait(FONT_WAIT_MS)]),
         ])
         if (dead) return
-        const w = new Opening(canvas, measureStage())
+        stage = measureStage()
+        const w = new Opening(canvas, stage)
         world = w
         canvas.addEventListener('webglcontextlost', onLost)
         await w.prepare()

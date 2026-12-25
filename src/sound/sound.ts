@@ -10,6 +10,9 @@ let air: { gain: GainNode; filter: BiquadFilterNode } | null = null
 let noise: AudioBuffer | null = null
 let on = false
 let lastKnock = 0
+let wind = 0
+let windAt = 0
+let sent = 0
 
 export const soundOn = () => on
 
@@ -50,9 +53,19 @@ export async function setSound(next: boolean): Promise<void> {
 /** Air rushing past; `speed` is roughly 0..0.4 (progress per second). */
 export function whoosh(speed: number): void {
   if (!on || !ctx || !air) return
+  const now = ctx.currentTime
+  const dt = Math.min(0.1, Math.max(0, now - windAt))
+  windAt = now
   const k = Math.min(1, speed * 4)
-  air.gain.gain.setTargetAtTime(k * 0.32, ctx.currentTime, 0.08)
-  air.filter.frequency.setTargetAtTime(180 + k * 1500, ctx.currentTime, 0.08)
+  // Smooth the input itself (fast to rise, slow to fall) so a jittery speed never reaches the
+  // audio params as steps; the params then glide on top of that, so there is no zipper noise.
+  const tc = k > wind ? 0.07 : 0.22
+  wind += (k - wind) * (1 - Math.exp(-dt / tc))
+  if (Math.abs(wind - sent) < 0.002) return
+  sent = wind
+  air.gain.gain.setTargetAtTime(wind * 0.32, now, 0.06)
+  // Pitch is perceived in ratios, so the filter opens exponentially (180 Hz up to ~1.7 kHz).
+  air.filter.frequency.setTargetAtTime(180 * Math.pow(9.3, wind), now, 0.06)
 }
 
 function tone(type: OscillatorType, from: number, to: number, dur: number, vol: number, delay = 0): void {

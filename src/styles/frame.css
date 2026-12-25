@@ -13,6 +13,9 @@
   --tick: 56px;
   --gutter: clamp(1rem, 1.8vw, 1.75rem);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Springs as linear(): a lively overshoot, and a gentler one for small movements. */
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19%, 1.077 22.4%, 1.121 26.6%, 1.133 30%, 1.123 33.6%, 1.074 39.8%, 1.021 48.6%, 0.995 58.6%, 0.997 70%, 1);
+  --spring-soft: linear(0, 0.18 5%, 0.55 12%, 0.86 20%, 1.04 30%, 1.07 38%, 1.03 50%, 0.995 65%, 1);
   --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   --sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
@@ -46,13 +49,50 @@ a:hover { color: var(--ink-soft); }
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  transition: color 200ms ease;
 }
-/* Over the opening the bar is only its text, in whichever ink reads on the flood behind it. */
+/*
+ * Over the opening the bar is only its text, in whichever ink reads on the flood behind it. A tone
+ * change (TopBar sets data-swap) dips the text, swaps the ink at the bottom of the dip and brings it back, so the middle
+ * of the change is never a half-grey word on a mid-tone flood.
+ */
 [data-tone='light'] .topbar { color: var(--paper); }
+.topbar[data-swap='light'] { animation: tone-light 240ms ease-out; }
+.topbar[data-swap='dark'] { animation: tone-dark 240ms ease-out; }
+@keyframes tone-light {
+  0% { color: var(--ink); opacity: 1; }
+  45% { color: var(--ink); opacity: 0.18; }
+  46% { color: var(--paper); opacity: 0.18; }
+  100% { color: var(--paper); opacity: 1; }
+}
+@keyframes tone-dark {
+  0% { color: var(--paper); opacity: 1; }
+  45% { color: var(--paper); opacity: 0.18; }
+  46% { color: var(--ink); opacity: 0.18; }
+  100% { color: var(--ink); opacity: 1; }
+}
+
 .topbar__nav { display: flex; }
-.topbar__nav a { padding: 0.5rem 0; text-decoration: none; }
-.topbar__nav a:hover { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; }
+.topbar__nav a {
+  position: relative;
+  padding: 0.5rem 0;
+  text-decoration: none;
+  transition: transform 220ms var(--spring-soft);
+}
+/* The underline wipes in from the left and out to the right, so it travels with the pointer. */
+.topbar__nav a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.32rem;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 340ms var(--out);
+}
+.topbar__nav a:hover { color: inherit; }
+.topbar__nav a:active { transform: scale(0.95); transition-duration: 90ms; }
 .topbar__sound {
   display: flex;
   align-items: center;
@@ -65,15 +105,42 @@ a:hover { color: var(--ink-soft); }
   font: inherit;
   letter-spacing: inherit;
   cursor: pointer;
+  transition: transform 260ms var(--spring-soft);
 }
+.topbar__sound:active { transform: scale(0.93); transition-duration: 90ms; }
 .topbar__bars { display: flex; align-items: center; gap: 2px; height: 14px; }
-.topbar__bars i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.22); }
-.topbar__sound[aria-pressed='true'] .topbar__bars i { animation: bars 0.9s ease-in-out infinite alternate; }
-.topbar__sound .topbar__bars i:nth-child(2) { animation-delay: -0.55s; }
-.topbar__sound .topbar__bars i:nth-child(3) { animation-delay: -0.2s; }
-.topbar__sound .topbar__bars i:nth-child(4) { animation-delay: -0.75s; }
-@keyframes bars { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
-.topbar :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 3px; }
+.topbar__bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(0.22);
+  transition: transform 300ms var(--spring-soft);
+}
+/* On: the bars kick up in a ripple, then keep breathing at their own rates. */
+.topbar__sound[aria-pressed='true'] .topbar__bars i {
+  animation: bars-kick 460ms var(--spring) var(--k) backwards, bars var(--t) ease-in-out 460ms infinite alternate;
+}
+.topbar__bars i:nth-child(1) { --k: 0ms; --t: 0.62s; --h: 0.85; }
+.topbar__bars i:nth-child(2) { --k: 45ms; --t: 0.83s; --h: 1; }
+.topbar__bars i:nth-child(3) { --k: 90ms; --t: 0.71s; --h: 0.6; }
+.topbar__bars i:nth-child(4) { --k: 135ms; --t: 0.94s; --h: 0.9; }
+@keyframes bars-kick { from { transform: scaleY(0.22); } 50% { transform: scaleY(1.05); } to { transform: scaleY(0.3); } }
+@keyframes bars { from { transform: scaleY(0.3); } to { transform: scaleY(var(--h)); } }
+.topbar :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 3px;
+  animation: ring 260ms var(--out);
+}
+@keyframes ring { from { outline-offset: 10px; outline-color: transparent; } }
+@media (hover: hover) {
+  .topbar__nav a:hover::after { transform: scaleX(1); transform-origin: left; }
+  .topbar__sound:hover { transform: translateY(-1px); }
+  .topbar__sound:hover:active { transform: scale(0.93); }
+  .topbar__sound[aria-pressed='false']:hover .topbar__bars i { transform: scaleY(0.5); }
+  .topbar__sound[aria-pressed='false']:hover .topbar__bars i:nth-child(odd) { transform: scaleY(0.38); }
+}
 
 .projects {
   position: relative;
@@ -83,44 +150,81 @@ a:hover { color: var(--ink-soft); }
   border-top: 1px solid var(--rule);
   background: var(--paper);
 }
+/* One flood slides between items; it sits under the cells and their ink swaps over it. */
+.projects__hl {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100px;
+  background: var(--hc, var(--orange));
+  translate: var(--hx, 0) 0;
+  scale: var(--hw, 1) 1;
+  transform-origin: left;
+  transform: translateY(101%);
+  pointer-events: none;
+  transition:
+    translate 480ms var(--spring-soft),
+    scale 480ms var(--spring-soft),
+    transform 320ms var(--out),
+    background-color 220ms ease,
+    filter 120ms ease;
+}
+.projects[data-hl='snap'] .projects__hl { transition: transform 320ms var(--out), background-color 0s; }
+.projects[data-hl='on'] .projects__hl { transform: none; }
+.projects[data-press] .projects__hl { filter: brightness(0.92); }
 .projects__item {
   position: relative;
   flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
   min-width: 0;
   overflow: hidden;
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .projects__item + .projects__item { border-left: 1px solid var(--rule); }
-/* The project's own colour rises into its cell, the way it will fill the page further down. */
-.projects__item::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--flood);
-  transform: translateY(101%);
-  transition: transform 320ms var(--out);
+.projects__in {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  transition: translate 420ms var(--spring-soft), scale 200ms var(--spring-soft);
 }
-.projects__item > * { position: relative; }
-.projects__item svg { flex: none; }
-.projects__item span { transition: color 160ms ease; }
+.projects__item svg {
+  flex: none;
+  transition: transform 460ms var(--spring), color 160ms ease;
+}
+.projects__name { transition: color 160ms ease; }
+/* The hot item's neighbours lean away from it. */
+.projects__item:has(~ [data-hot]) .projects__in { translate: -5px 0; }
+.projects__item[data-hot] ~ .projects__item .projects__in { translate: 5px 0; }
+.projects__item[data-hot] svg { transform: scale(1.2) rotate(-7deg); }
+.projects__item[data-hot] :is(.projects__name, svg) { color: var(--on); }
+.projects__item[data-hot] .projects__in { scale: 1.03; }
+.projects[data-press] [data-hot] svg { transform: scale(0.9) rotate(0deg); transition-duration: 140ms; }
+.projects[data-press] [data-hot] .projects__in { scale: 0.96; }
 .projects__item:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
-.projects__item:focus-visible::before { transform: none; }
-.projects__item:focus-visible span { color: var(--on); }
-.projects__item:active::before { filter: brightness(0.93); }
-@media (hover: hover) {
-  .projects__item:hover::before { transform: none; }
-  .projects__item:hover span { color: var(--on); }
+
+/* Entrance: as the deck lands each cell's contents spring up in a left-to-right wave. */
+.projects[data-wave='wait'] .projects__in { translate: 0 140%; }
+.projects[data-wave='wait'] .projects__hl { visibility: hidden; }
+.projects[data-wave='in'] .projects__in {
+  animation: wave-in 640ms var(--spring) calc(var(--i) * 40ms) backwards;
 }
+.projects[data-wave='in'] svg {
+  animation: logo-in 700ms var(--spring) calc(var(--i) * 40ms + 60ms) backwards;
+}
+@keyframes wave-in { from { translate: 0 140%; } }
+@keyframes logo-in { from { transform: scale(0.5) rotate(-28deg); } }
 
 @media (max-width: 860px) {
-  .projects__item span { display: none; }
+  .projects__name { display: none; }
 }
 @media (max-width: 767px) {
   .topbar { gap: 1rem; font-size: 0.88rem; }

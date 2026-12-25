@@ -76,21 +76,6 @@ export function hookTexture(world: World, aspect: number, aniso: number): THREE.
   return texture(c, aniso)
 }
 
-/** The inner face: just the name, as large as the sheet allows. */
-export function nameTexture(world: World, aspect: number, aniso: number): THREE.CanvasTexture {
-  const H = Math.round(W / aspect)
-  const { c, ctx } = canvas(W, H)
-  ctx.font = sized(world.font, 100)
-  const px = Math.min((W * 0.88) / ctx.measureText(world.name).width, (H * 0.8) / 100) * 100
-  printed(ctx, (g) => {
-    g.font = sized(world.font, px)
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.fillText(world.name, W / 2, H / 2)
-  })
-  return texture(c, aniso)
-}
-
 /** The four names as repeating wallpaper rows, stacked in one texture. */
 export function wallpaper(aniso: number): { map: THREE.CanvasTexture; aspects: [number, number, number, number] } {
   const rowH = 256

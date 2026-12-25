@@ -1,10 +1,9 @@
-import { useReducer, type MutableRefObject } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { useReducer } from 'react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Deck } from './Deck'
+import { Deck, foldDeck } from './Deck'
 import { deckReducer, type DeckState, type PanelIndex } from './deckState'
-import { PEEL_MS } from './unfold'
-import type { PeelCue } from './unfoldCue'
+import { deckMotion } from './motion'
 
 const rect = (left: number, top: number, width: number, height: number): DOMRect =>
   ({
@@ -21,6 +20,17 @@ const rect = (left: number, top: number, width: number, height: number): DOMRect
 
 type AnimCall = { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions }
 let animateCalls: AnimCall[] = []
+let frames: Array<FrameRequestCallback | null> = []
+let now = 0
+/** Runs the deck's clock for `ms`. */
+const play = (ms: number) =>
+  act(() => {
+    for (const end = now + ms; now < end; ) {
+      now += 1000 / 60
+      frames.splice(0).forEach((f) => f?.(now))
+    }
+  })
+const widthOf = (i: number) => parseFloat(document.querySelectorAll<HTMLElement>('.deck-col')[i].style.flexBasis)
 const origAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
 
 function renderPanel(i: PanelIndex, isOpen: boolean) {
@@ -58,11 +68,9 @@ function renderPanel(i: PanelIndex, isOpen: boolean) {
 
 function LiveDeck({
   initial,
-  peelRef,
   controls = false,
 }: {
   initial: DeckState
-  peelRef: MutableRefObject<PeelCue | null>
   controls?: boolean
 }) {
   const [s, dispatch] = useReducer(deckReducer, initial)
@@ -70,7 +78,7 @@ function LiveDeck({
     <div className="deck-stage">
       {controls && (
         <>
-          <button type="button" onClick={() => dispatch({ type: 'REPLAY' })}>
+          <button type="button" onClick={() => foldDeck(() => dispatch({ type: 'REPLAY' }))}>
             replay
           </button>
           <button type="button" onClick={() => dispatch({ type: 'BOOT_DONE' })}>
@@ -78,15 +86,17 @@ function LiveDeck({
           </button>
         </>
       )}
-      <Deck state={s} dispatch={dispatch} peelRef={peelRef} renderPanel={renderPanel} />
+      <Deck state={s} dispatch={dispatch} renderPanel={renderPanel} />
     </div>
   )
 }
 
-const cue = (): MutableRefObject<PeelCue | null> => ({ current: null })
-
 beforeEach(() => {
   animateCalls = []
+  frames = []
+  now = 1000
+  vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f))
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => void (frames[id - 1] = null))
   // jsdom cannot resolve ::before styles; drop the pseudo argument so the ghost's prefix lookup stays quiet.
   const computed = window.getComputedStyle.bind(window)
   vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element) => computed(el))
@@ -121,6 +131,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  deckMotion.hasCover = false
   if (origAnimate) Object.defineProperty(Element.prototype, 'animate', origAnimate)
   else delete (Element.prototype as unknown as { animate?: unknown }).animate
   // @ts-expect-error jsdom has no matchMedia by default
@@ -128,45 +140,78 @@ afterEach(() => {
 })
 
 describe('Deck unfold choreography', () => {
-  it('opens a strip with a flying name ghost and a peel cue, and cleans up on unmount', () => {
-    const peelRef = cue()
-    const { unmount } = render(<LiveDeck initial={{ phase: 'open', open: 1 }} peelRef={peelRef} />)
+  it('opens a strip with a flying name and a cover, and cleans up on unmount', () => {
+    deckMotion.hasCover = true
+    const { unmount } = render(<LiveDeck initial={{ phase: 'open', open: 1 }} />)
     fireEvent.click(screen.getByRole('button', { name: /Project 0/ }))
 
-    const c = peelRef.current
-    expect(c).not.toBeNull()
-    expect(c!.strip).toBe(0)
-    // opening 0 while 1 is open: 0's right edge sweeps left-to-right across the old panel
-    expect(c!.dir).toBe('right')
-    expect(c!.stripRect).toEqual([0, 0, 144, 810])
-    expect(c!.duration).toBe(PEEL_MS)
+    // Covered whole from the very first frame, where the strip stood.
+    const sheet = deckMotion.sheets().find((s) => s.index === 0)!
+    expect(sheet.tear).toBe(0)
+    expect(sheet.rect[0]).toBe(0)
+    expect(sheet.rect[2]).toBeCloseTo(1440 * 0.08)
 
-    const ghost = document.querySelector('.unfold-ghost')
-    expect(ghost).not.toBeNull()
-    expect(ghost?.textContent).toBe('Project 0')
-    expect(animateCalls.length).toBeGreaterThan(0)
+    const names = [...document.querySelectorAll('.unfold-ghost')].map((g) => g.textContent)
+    expect(names).toContain('Project 0')
     expect(document.querySelector('.deck-col[data-open="true"]')?.textContent).toContain('Project 0')
+    // The content waits for the tear, then plays.
+    expect(animateCalls).toHaveLength(0)
+    play(500)
+    expect(animateCalls.length).toBeGreaterThan(0)
 
     unmount()
-    expect(peelRef.current).toBeNull()
+    expect(document.querySelector('.unfold-ghost')).toBeNull()
+    expect(deckMotion.sheets()).toEqual([])
   })
 
-  it('opens the centre panel from both edges when boot finishes', () => {
-    const peelRef = cue()
-    render(<LiveDeck initial={{ phase: 'boot', open: 1 }} peelRef={peelRef} controls />)
+  it('keeps the old panel under its closing texture, out of reach, until the deck rests', () => {
+    deckMotion.hasCover = true
+    render(<LiveDeck initial={{ phase: 'open', open: 1 }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Project 2/ }))
+    const old = document.querySelector<HTMLElement>('[data-leaving] .deck-panel')!
+    expect(old.textContent).toContain('Pitch 1')
+    expect(old.getAttribute('aria-hidden')).toBe('true')
+    expect(old.inert).toBe(true)
+    play(500)
+    expect(old.querySelector<HTMLElement>('.panel')!.style.visibility).toBe('hidden')
+    play(2500)
+    expect(document.querySelector('[data-leaving]')).toBeNull()
+    expect(document.querySelector('.unfold-ghost')).toBeNull()
+    expect([0, 1, 2, 3].map(widthOf)).toEqual([8, 8, 76, 8])
+  })
+
+  it('tears toward the end of the row, the start, or both, as the panel was thrown', () => {
+    deckMotion.hasCover = true
+    render(<LiveDeck initial={{ phase: 'boot', open: 1 }} controls />)
     fireEvent.click(screen.getByRole('button', { name: 'boot-done' }))
-    expect(peelRef.current?.strip).toBe(1)
-    expect(peelRef.current?.dir).toBe('both')
+    const sheet = (i: number) => deckMotion.sheets().find((s) => s.index === i)!
     expect(document.querySelector('.unfold-ghost')?.textContent).toBe('Project 1')
+    // From a quarter of the deck in the middle: there is panel to uncover on both sides.
+    expect(sheet(1).origin).toBeGreaterThan(1440 * 0.3)
+    expect(sheet(1).origin).toBeLessThan(1440 * 0.7)
+    play(3000)
+    fireEvent.click(screen.getByRole('button', { name: /Project 3/ }))
+    expect(sheet(3).origin).toBeGreaterThan(1440 * 0.9)
+    play(3000)
+    fireEvent.click(screen.getByRole('button', { name: /Project 0/ }))
+    expect(sheet(0).origin).toBeLessThan(1440 * 0.1)
   })
 
-  it('folds the open header name back to its strip on replay', () => {
-    const peelRef = cue()
-    render(<LiveDeck initial={{ phase: 'open', open: 2 }} peelRef={peelRef} controls />)
+  it('folds the open panel into its strip before the replay takes over', () => {
+    render(<LiveDeck initial={{ phase: 'open', open: 2 }} controls />)
     fireEvent.click(screen.getByRole('button', { name: 'replay' }))
-    expect(peelRef.current).toBeNull()
     expect(document.querySelectorAll('.strip-name')).toHaveLength(4)
     expect(document.querySelector('.unfold-ghost')?.textContent).toBe('Project 2')
+    play(3000)
+    expect(document.querySelector('.deck')?.getAttribute('data-phase')).toBe('boot')
+    expect([0, 1, 2, 3].map(widthOf)).toEqual([25, 25, 25, 25])
+    expect(document.querySelector('.panel-brand')).toBeNull()
+  })
+
+  it('replays at once when there is no deck to fold', () => {
+    const then = vi.fn()
+    foldDeck(then)
+    expect(then).toHaveBeenCalledOnce()
   })
 
   it('ignores reduced motion: still plays the unfold layers', () => {
@@ -176,25 +221,27 @@ describe('Deck unfold choreography', () => {
       addEventListener: () => {},
       removeEventListener: () => {},
     })) as unknown as typeof window.matchMedia
-    const peelRef = cue()
-    render(<LiveDeck initial={{ phase: 'open', open: 1 }} peelRef={peelRef} />)
+    render(<LiveDeck initial={{ phase: 'open', open: 1 }} />)
     fireEvent.click(screen.getByRole('button', { name: /Project 2/ }))
-    expect(peelRef.current?.strip).toBe(2)
-    expect(document.querySelector('.unfold-ghost')?.textContent).toBe('Project 2')
+    expect([...document.querySelectorAll('.unfold-ghost')].map((g) => g.textContent)).toContain('Project 2')
     expect(animateCalls.length).toBeGreaterThan(0)
   })
 
-  it('skips the ghost on a rapid re-switch and clears the old cue', () => {
-    let now = 1000
-    vi.spyOn(performance, 'now').mockImplementation(() => now)
-    const peelRef = cue()
-    render(<LiveDeck initial={{ phase: 'open', open: 1 }} peelRef={peelRef} />)
+  it('carries on from where everything is on a rapid re-switch, with one name per project', () => {
+    deckMotion.hasCover = true
+    render(<LiveDeck initial={{ phase: 'open', open: 1 }} />)
     fireEvent.click(screen.getByRole('button', { name: /Project 0/ }))
-    expect(document.querySelector('.unfold-ghost')).not.toBeNull()
-    now += 100
+    play(200)
+    const before = [0, 1, 2, 3].map(widthOf)
+    const tears = Object.fromEntries(deckMotion.sheets().map((s) => [s.index, s.tear]))
     fireEvent.click(screen.getByRole('button', { name: /Project 2/ }))
-    expect(peelRef.current).toBeNull()
-    expect(document.querySelector('.unfold-ghost')).toBeNull()
+    expect([0, 1, 2, 3].map(widthOf)).toEqual(before)
+    deckMotion.sheets().forEach((s) => s.index in tears && expect(s.tear).toBe(tears[s.index]))
+    const names = [...document.querySelectorAll('.unfold-ghost')].map((g) => g.textContent)
+    expect(new Set(names).size).toBe(names.length)
     expect(document.querySelector('.deck-col[data-open="true"]')?.textContent).toContain('Project 2')
+    play(3000)
+    expect([0, 1, 2, 3].map(widthOf)).toEqual([8, 8, 76, 8])
+    expect(document.querySelector('.unfold-ghost')).toBeNull()
   })
 })

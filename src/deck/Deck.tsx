@@ -1,123 +1,136 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MutableRefObject, type ReactNode } from 'react'
-import { columnWidths, PANEL_INDICES, type DeckAction, type DeckState, type PanelIndex } from './deckState'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { columnWidths, INITIAL, PANEL_INDICES, type DeckAction, type DeckState, type PanelIndex } from './deckState'
+import { deckMotion } from './motion'
+import type { Label } from './names'
+import { canAnimate } from './unfold'
 import { usePhone } from './usePhone'
-import {
-  captureSnapshot,
-  playTransition,
-  RAPID_MS,
-  type Cleanup,
-  type DeckSnapshot,
-} from './unfold'
-import type { PeelCue } from './unfoldCue'
 import './deck.css'
 
 type Props = {
   state: DeckState
   dispatch: (a: DeckAction) => void
   renderPanel: (i: PanelIndex, isOpen: boolean) => ReactNode
-  /** Shared with the GL layer so an opening strip's live texture can peel across the panel. */
-  peelRef?: MutableRefObject<PeelCue | null>
 }
 
-const INDICES: readonly PanelIndex[] = PANEL_INDICES
-/** The column slide is 700ms; snapshot the settled layout a little after it. */
-const SETTLE_SNAPSHOT_MS = 840
+/** A mounted deck's way of folding itself up before a replay takes the page over. */
+let foldMounted: ((then: () => void) => void) | null = null
 
-export function Deck({ state, dispatch, renderPanel, peelRef }: Props) {
+/** Folds the open panel back into four strips, then calls `then` (at once if there is no deck to fold). */
+export function foldDeck(then: () => void): void {
+  if (foldMounted) foldMounted(then)
+  else then()
+}
+
+const same = (a: DeckState, b: DeckState) => a.phase === b.phase && (a.phase === 'boot' || a.open === b.open)
+
+export function Deck({ state: given, dispatch, renderPanel }: Props) {
+  // A fold plays on the deck's own account: the rest of the app hears of it when it is over.
+  const [fold, setFold] = useState<{ on: DeckState; then: () => void } | null>(null)
+  const folding = fold !== null && fold.on === given
+  const state = folding ? INITIAL : given
   const widths = columnWidths(state)
   const phone = usePhone()
   const cols = useRef<Array<HTMLDivElement | null>>([])
   const deckRef = useRef<HTMLDivElement>(null)
   const ghostRef = useRef<HTMLDivElement>(null)
-  const prevState = useRef<DeckState | null>(null)
-  const snapshot = useRef<DeckSnapshot | null>(null)
-  const busyUntil = useRef(0)
-  const cleanupRef = useRef<Cleanup | null>(null)
-  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const givenRef = useRef(given)
+  givenRef.current = given
+  const foldRef = useRef(fold)
+  foldRef.current = folding ? fold : null
   // a strip opened from the keyboard hands focus to the opened panel's heading (tabIndex=-1)
   const focusOnOpen = useRef<PanelIndex | null>(null)
 
-  const refreshSnapshot = () => {
-    if (deckRef.current) snapshot.current = captureSnapshot(deckRef.current)
+  // Panels on their way out stay mounted under their own texture until the deck has settled.
+  const [seen, setSeen] = useState(state)
+  const [leaving, setLeaving] = useState<PanelIndex[]>([])
+  const labels = useRef<Partial<Record<PanelIndex, Label>>>({})
+  if (!same(seen, state)) {
+    // The page still shows the old state here, which is the only time its strips can be measured.
+    labels.current = deckMotion.readLabels()
+    setSeen(state)
+    const gone = seen.phase === 'open' && canAnimate() ? [...leaving, seen.open] : leaving
+    setLeaving(gone.filter((i, k) => gone.indexOf(i) === k && !(state.phase === 'open' && i === state.open)))
   }
 
   useEffect(() => {
     if (state.phase !== 'open' || focusOnOpen.current !== state.open) return
     focusOnOpen.current = null
-    cols.current[state.open]?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus()
+    cols.current[state.open]?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus({ preventScroll: true })
   }, [state.phase, state.open])
 
-  // Unfold: choreography and snapshot bookkeeping run after every committed deck state.
   useLayoutEffect(() => {
     const deck = deckRef.current
+    if (!deck) return
+    const rested = () => {
+      setLeaving([])
+      const f = foldRef.current
+      if (!f) return
+      f.then()
+      setFold(null)
+    }
+    const detach = deckMotion.attach(deck, ghostRef.current, rested)
+    const fold = (then: () => void) => (givenRef.current.phase === 'boot' ? then() : setFold({ on: givenRef.current, then }))
+    foldMounted = fold
+    const onResize = () => deckMotion.resize()
+    window.addEventListener('resize', onResize)
+    return () => {
+      detach()
+      if (foldMounted === fold) foldMounted = null
+      window.removeEventListener('resize', onResize)
+    }
+  }, [])
+
+  const prevState = useRef<DeckState | null>(null)
+  useLayoutEffect(() => {
     const prev = prevState.current
     prevState.current = state
-    if (!deck) return
-    if (prev && (prev.phase !== state.phase || prev.open !== state.open)) {
-      cleanupRef.current?.()
-      cleanupRef.current = null
-      const now = performance.now()
-      // Rapid re-switches mid-flight let the CSS slide retarget and skip the extra layers.
-      const rapid = prev.phase === 'open' && state.phase === 'open' && now < busyUntil.current
-      if (!rapid) {
-        // OS reduced-motion is deliberately ignored: always play the full unfold.
-        const reducedMotion = false
-        cleanupRef.current = playTransition({
-          deck,
-          ghostHost: ghostRef.current,
-          prev,
-          next: state,
-          prevSnap: snapshot.current,
-          peelRef,
-          reducedMotion,
-        })
-        busyUntil.current = now + RAPID_MS
-      } else if (peelRef) {
-        peelRef.current = null
-      }
-      if (refreshTimer.current) clearTimeout(refreshTimer.current)
-      refreshTimer.current = setTimeout(() => {
-        refreshTimer.current = null
-        refreshSnapshot()
-      }, SETTLE_SNAPSHOT_MS)
-    }
-    // Capture this commit's DOM; it becomes the "before" snapshot once the layout settles.
-    refreshSnapshot()
-  }, [state, peelRef])
+    if (!prev || same(prev, state)) return deckMotion.rest(state)
+    if (canAnimate() && deckMotion.switchTo(prev, state, labels.current)) return
+    setLeaving([])
+    foldRef.current?.then()
+  }, [state])
 
-  // Keep the settled snapshot fresh across resizes and after columns finish sliding;
-  // release any running choreography on unmount.
+  // The strips lean toward the pointer and give under a press.
   useEffect(() => {
     const deck = deckRef.current
-    if (!deck) return
-    const onResize = () => refreshSnapshot()
-    window.addEventListener('resize', onResize)
-    let ro: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => refreshSnapshot())
-      ro.observe(deck)
-      deck.querySelectorAll('.deck-col').forEach((col) => ro!.observe(col))
+    if (!deck || phone) return
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      const r = deck.getBoundingClientRect()
+      const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+      deckMotion.point(over ? { x: e.clientX - r.left, y: e.clientY - r.top } : null)
     }
-    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
-    fonts?.ready.then(() => refreshSnapshot()).catch(() => {})
+    const away = () => deckMotion.point(null)
+    window.addEventListener('pointermove', move, { passive: true })
+    document.documentElement.addEventListener('mouseleave', away)
     return () => {
-      window.removeEventListener('resize', onResize)
-      ro?.disconnect()
-      if (refreshTimer.current) {
-        clearTimeout(refreshTimer.current)
-        refreshTimer.current = null
-      }
-      cleanupRef.current?.()
-      cleanupRef.current = null
+      window.removeEventListener('pointermove', move)
+      document.documentElement.removeEventListener('mouseleave', away)
+      away()
+    }
+  }, [phone])
+  useEffect(() => {
+    const up = () => deckMotion.press(null)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
     }
   }, [])
 
   return (
     <>
       <div className="deck" ref={deckRef} data-phase={state.phase} data-layout={phone ? 'stack' : 'row'}>
-        {INDICES.map((i) => {
+        {PANEL_INDICES.map((i) => {
           const isOpen = state.phase === 'open' && state.open === i
+          const going = !isOpen && leaving.includes(i)
           const open = () => dispatch({ type: 'OPEN', index: i })
+          const onPointerDown = (e: { clientX: number; clientY: number }) => {
+            const r = deckRef.current?.getBoundingClientRect()
+            if (r) deckMotion.point({ x: e.clientX - r.left, y: e.clientY - r.top })
+            deckMotion.press(i)
+          }
           const onKeyDown = (e: KeyboardEvent) => {
             if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault()
@@ -133,12 +146,22 @@ export function Deck({ state, dispatch, renderPanel, peelRef }: Props) {
               }}
               className="deck-col"
               data-open={isOpen}
+              data-leaving={going || undefined}
               style={phone ? undefined : { flexBasis: `${widths[i]}%` }}
               {...(isOpen
                 ? {}
-                : { onClick: open, onKeyDown, role: 'button', tabIndex: 0, 'data-strip-index': i })}
+                : { onClick: open, onKeyDown, onPointerDown, role: 'button', tabIndex: 0, 'data-strip-index': i })}
             >
-              {renderPanel(i, isOpen)}
+              {(isOpen || going) && (
+                <div key="panel" className="deck-panel" aria-hidden={going || undefined} ref={(el) => el && (el.inert = going)}>
+                  {renderPanel(i, true)}
+                </div>
+              )}
+              {!isOpen && (
+                <div key="strip" className="deck-strip">
+                  {renderPanel(i, false)}
+                </div>
+              )}
             </div>
           )
         })}

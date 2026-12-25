@@ -1,12 +1,35 @@
 .archive {
   position: relative;
-  height: calc(var(--stops) * 105svh);
+  /* One screen longer than its stops: the finale rises over it while the stage is still pinned. */
+  height: calc(var(--stops) * 105svh + 100svh);
   background: var(--under);
 }
 .archive-stop {
   position: absolute;
   top: calc((var(--stops) * 105svh - 100svh) * var(--i));
 }
+/* The edge of a rising ground (crest.tsx poses it). Its middle line sits on the ground's top. */
+.crest {
+  position: absolute;
+  inset: 0 -7% auto;
+  height: 0;
+  visibility: hidden;
+  color: var(--flood);
+  pointer-events: none;
+  will-change: transform;
+}
+.crest svg {
+  position: absolute;
+  left: 0;
+  top: calc(var(--crest, 90px) * -1);
+  /* Two tiles: one crosses the page. On a phone it is drawn wider, or the swell turns to chop. */
+  width: max(200%, 1900px);
+  height: calc(var(--crest, 90px) * 2);
+  fill: currentColor;
+  will-change: transform;
+}
+.crest i { position: absolute; inset: 0 0 auto; height: 40svh; background: currentColor; will-change: transform; }
+
 .archive-stage {
   position: sticky;
   top: 0;
@@ -45,24 +68,28 @@
   border-radius: 13px;
   background: none;
   cursor: pointer;
-  opacity: 0.55;
-  transform: scale(0.82);
-  transition: transform 420ms var(--out), opacity 200ms ease;
+  transition: transform 420ms var(--out);
 }
-.archive-jump button:hover { opacity: 1; transform: scale(0.96); }
-.archive-jump button[aria-current='true'] { opacity: 1; transform: scale(1.12); }
-.archive-jump button:focus-visible { outline: 2px solid var(--on); outline-offset: 0; opacity: 1; }
+.archive-jump button:hover { transform: scale(1.14); }
+.archive-jump button:active { transform: scale(0.94); }
+.archive-dot { display: grid; opacity: 0.55; transform: scale(0.82); will-change: transform; }
+.archive-jump button[aria-current='true'] .archive-dot { opacity: 1; transform: scale(1.18); }
+.archive-jump button:focus-visible { outline: 2px solid var(--on); outline-offset: 0; }
 
 .archive-list { list-style: none; margin: 0; padding: 0; }
-.archive-card {
+.archive-card { position: absolute; inset: 0; color: var(--on); will-change: transform; }
+/* Reaches past the page's foot: the ground's edge ends its rise above the top, and takes this with it. */
+.archive-clip { position: absolute; inset: 0 0 calc(var(--crest, 90px) * -1.1); overflow: hidden; background: var(--flood); will-change: transform; }
+.archive-face {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100svh;
+  box-sizing: border-box;
   display: grid;
   grid-template: minmax(0, 1fr) auto / minmax(0, 0.62fr) minmax(0, 1fr);
   column-gap: clamp(1.5rem, 5vw, 5.5rem);
   padding: 92px var(--gutter) 0;
-  background: var(--flood);
-  color: var(--on);
+  will-change: transform;
 }
 .archive-card:not(:first-child) { visibility: hidden; }
 
@@ -74,6 +101,7 @@
   gap: 1.05rem;
   min-width: 0;
 }
+.archive-lead, .archive-details, .archive-links, .archive-tags li, .archive-name i { will-change: transform; }
 .archive-lead {
   margin: 0;
   font-size: clamp(1.25rem, 1.9vw, 1.85rem);
@@ -154,16 +182,17 @@
   white-space: nowrap;
   text-align: center;
   user-select: none;
-  font-variation-settings: 'wdth' var(--wide, 150);
+  font-variation-settings: 'wdth' 150;
 }
 .archive-name span { display: inline-block; }
+.archive-name i { display: inline-block; font-style: normal; }
 /* Room for descenders, which otherwise fall off the page. */
 .archive-name[data-low='true'] { margin-bottom: 0.13em; }
 
 @media (max-width: 767px) {
   .archive-header { height: 104px; flex-direction: column; justify-content: center; align-items: stretch; gap: 0; }
   .archive-jump { justify-content: space-between; gap: 0; }
-  .archive-card {
+  .archive-face {
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
     row-gap: 1rem;
     padding-top: 116px;

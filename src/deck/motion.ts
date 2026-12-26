@@ -1,4 +1,4 @@
-import { PANEL_COUNT, PANEL_INDICES, type DeckState, type PanelIndex } from './deckState'
+import { CLOSED_WIDTH, OPEN_WIDTH, PANEL_COUNT, PANEL_INDICES, type DeckState, type PanelIndex } from './deckState'
 import { atRest, columnSpan, leanFor, openRect, resizeRow, restingRow, stepRow, stripSize, throwRow, type Row } from './columns'
 import { aimName, landName, launchName, measureHeader, measureLabel, moveName, type Label, type NameFlight } from './names'
 import { landStrip, playContent, type Sweep } from './unfold'
@@ -104,7 +104,7 @@ class DeckMotion {
   private written = false
 
   /** Ink strength per strip, kept here so a strip and its cover always agree. */
-  vivid = [0, 0, 0, 0]
+  vivid: number[] = PANEL_INDICES.map(() => 0)
   /** Last frame's wavy edges (the strips' Layer works them out). */
   seams: Seam[] = []
   /** Where across the seams the last strip was struck, px: they bow most there. */
@@ -451,7 +451,7 @@ class DeckMotion {
     if (row.thrown && straight && atRest(row) && this.cols.every((c, i) => !c.name && (c.content ? c.p >= 1 : true) && (!c.content || (state.phase === 'open' && state.open === i)))) {
       row.thrown = false
       row.x = [...row.goal]
-      row.v = [0, 0, 0]
+      row.v = row.v.map(() => 0)
       this.onRest?.()
     }
     this.write()
@@ -515,7 +515,7 @@ class DeckMotion {
     if (!this.stack && this.state) {
       const s = this.state
       this.cols.forEach((c, i) => {
-        c.el.style.flexBasis = `${s.phase === 'boot' ? 100 / PANEL_COUNT : i === s.open ? 76 : 8}%`
+        c.el.style.flexBasis = `${s.phase === 'boot' ? 100 / PANEL_COUNT : i === s.open ? OPEN_WIDTH : CLOSED_WIDTH}%`
       })
     }
   }

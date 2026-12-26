@@ -29,7 +29,7 @@ describe('loadThemeFonts (boot preloader)', () => {
     links.forEach((l) => l.dispatchEvent(new Event('load')))
     await done
     const families = load.mock.calls.map((c) => (c as unknown as [string])[0])
-    for (const name of ['Geist', 'Geist Mono', 'Doto', 'Inter Tight', 'JetBrains Mono', 'Overpass', 'Overpass Mono', 'Instrument Serif', 'Newsreader', 'IBM Plex Mono'])
+    for (const name of ['Geist', 'Geist Mono', 'Doto', 'Inter Tight', 'JetBrains Mono', 'Overpass', 'Overpass Mono', 'Instrument Sans'])
       expect(families.some((f) => f.endsWith(`'${name}'`))).toBe(true)
   })
 

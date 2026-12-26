@@ -1,94 +1,98 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { CompletionistDemo } from './CompletionistDemo'
+import guesses from './guesses.json'
 
-function type(box: HTMLTextAreaElement, value: string) {
+const setup = () => {
+  render(<CompletionistDemo />)
+  return screen.getByRole('textbox') as HTMLTextAreaElement
+}
+const type = (box: HTMLTextAreaElement, value: string) => {
+  box.focus()
   fireEvent.change(box, { target: { value } })
-  box.setSelectionRange(value.length, value.length)
-  fireEvent.select(box)
 }
 
 describe('CompletionistDemo', () => {
-  it('shows the glass list with a Tab badge when typing a partial word', () => {
-    render(<CompletionistDemo />)
-    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+  it('shows the list with Tab on the first row when typing a partial word', () => {
+    const box = setup()
     type(box, 'th')
-    const list = screen.getByRole('listbox')
-    expect(list).toBeInTheDocument()
     expect(screen.getAllByRole('option')[0]).toHaveTextContent('the')
-    expect(within(list).getByText('Tab')).toBeInTheDocument()
+    expect(within(screen.getByRole('listbox')).getByText('Tab')).toBeInTheDocument()
   })
 
-  it('Tab replaces the partial word with the top suggestion and keeps focus in the box', () => {
-    render(<CompletionistDemo />)
-    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+  it('Tab finishes the word, keeps focus, and the list stays closed until the next key', () => {
+    const box = setup()
     type(box, 'hello th')
-    const notPrevented = fireEvent.keyDown(box, { key: 'Tab' })
-    expect(notPrevented).toBe(false) // preventDefault was called: focus stays put
+    expect(fireEvent.keyDown(box, { key: 'Tab' })).toBe(false)
     expect(box.value).toBe('hello the')
+    expect(box).toHaveFocus()
+    fireEvent.select(box)
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    type(box, 'hello the w')
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
   })
 
-  it('Enter never accepts', () => {
-    render(<CompletionistDemo />)
-    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+  it('Enter never accepts, and Tab is left alone when no list is open', () => {
+    const box = setup()
+    expect(fireEvent.keyDown(box, { key: 'Tab' })).toBe(true)
     type(box, 'th')
-    const notPrevented = fireEvent.keyDown(box, { key: 'Enter' })
-    expect(notPrevented).toBe(true)
+    expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(true)
     expect(box.value).toBe('th')
   })
 
-  it('does not swallow Tab when no list is open', () => {
-    render(<CompletionistDemo />)
-    const box = screen.getByRole('textbox') as HTMLTextAreaElement
-    expect(fireEvent.keyDown(box, { key: 'Tab' })).toBe(true)
-  })
-
   it('Escape closes the list', () => {
-    render(<CompletionistDemo />)
-    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+    const box = setup()
     type(box, 'th')
     fireEvent.keyDown(box, { key: 'Escape' })
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
-  it('the list stays closed after a Tab accept moves the caret, until the next keystroke', () => {
-    vi.useFakeTimers({ toFake: ['requestAnimationFrame'] })
-    render(<CompletionistDemo />)
-    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+  it('a click takes a row and keeps the text that was there', () => {
+    const box = setup()
     type(box, 'hello th')
-    fireEvent.keyDown(box, { key: 'Tab' })
-    vi.runAllTimers() // the accept puts the caret after "the" on the next frame, which fires select
-    fireEvent.select(box)
+    fireEvent.pointerDown(screen.getAllByRole('option')[0])
     expect(box.value).toBe('hello the')
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
-    type(box, 'hello the w')
-    expect(screen.getByRole('listbox')).toBeInTheDocument()
-    vi.useRealTimers()
   })
 
-  describe('hint', () => {
-    afterEach(() => {
-      // @ts-expect-error restore jsdom default (no matchMedia)
-      delete window.matchMedia
-    })
-    const pointer = (coarse: boolean) => {
-      window.matchMedia = ((q: string) =>
-        ({ matches: q === '(pointer: coarse)' && coarse, media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList) as typeof window.matchMedia
-    }
+  it('names the tense of the sentence', () => {
+    const box = setup()
+    expect(screen.getByText('Tense —')).toBeInTheDocument()
+    type(box, 'Yesterday I ')
+    expect(screen.getByText('Tense Past')).toBeInTheDocument()
+    type(box, 'Yesterday I left. Now I ')
+    expect(screen.getByText('Tense Present')).toBeInTheDocument()
+  })
 
-    it('names Tab and Enter with a fine pointer', () => {
-      pointer(false)
-      const { container } = render(<CompletionistDemo />)
-      expect(container.querySelector('.cdemo__hint')).toHaveTextContent('Tab accepts, Enter never does.')
-    })
+  it('switches the page between light and dark', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Dark page' }))
+    expect(document.querySelector('.cm-win')).toHaveAttribute('data-mode', 'dark')
+  })
 
-    it('says to tap a suggestion with a coarse pointer (phones)', () => {
-      pointer(true)
-      const { container } = render(<CompletionistDemo />)
-      const hint = container.querySelector('.cdemo__hint')
-      expect(hint).toHaveTextContent('tap a suggestion')
-      expect(hint).not.toHaveTextContent('Tab')
+  it('shows the trained model beside the word list, and steps through letters', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'The model I trained' }))
+    const model = screen.getByRole('list', { name: 'Trained model guesses' })
+    expect(model).toHaveTextContent('onion94%')
+    fireEvent.click(screen.getByRole('button', { name: 'Type a letter' }))
+    expect(model).toHaveTextContent('olive95%')
+    fireEvent.click(screen.getByRole('button', { name: 'Next sentence' }))
+    expect(screen.getByText(/next word was/)).toHaveTextContent(guesses[1].word)
+  })
+
+  it('the shown guesses include one the model gets wrong at first', () => {
+    expect(guesses.some((g) => g.guesses[1][0][0] !== g.word)).toBe(true)
+    for (const g of guesses) for (const row of g.guesses) expect(row.length).toBeGreaterThan(0)
+  })
+
+  describe('on a phone', () => {
+    afterEach(() => vi.unstubAllGlobals())
+    it('says to tap, and shows no Tab key', () => {
+      vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)', media: q, addEventListener() {}, removeEventListener() {} }))
+      const box = setup()
+      type(box, 'th')
+      expect(document.querySelector('.cdemo__hint')).toHaveTextContent('tap a suggestion')
+      expect(screen.queryByText('Tab')).not.toBeInTheDocument()
     })
   })
 })

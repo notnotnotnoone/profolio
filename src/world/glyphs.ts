@@ -15,7 +15,8 @@ export const WORDS: readonly (readonly Letter[])[] = [
   ['n', 'o', 't'],
   ['n', 'o', 't'],
   ['n', 'o', 't'],
-  ['n', 'o', 'o', 'n', 'e'],
+  ['n', 'o'],
+  ['o', 'n', 'e'],
 ]
 
 export function glyph(ch: Letter, w: number, h: number): Glyph {
@@ -108,6 +109,9 @@ export function glyph(ch: Letter, w: number, h: number): Glyph {
     ],
   }
 }
+
+/** The same handle as a wall, top row first: the two short words share a row, so it stays four rows high. */
+export const WALL_ROWS: readonly (readonly number[])[] = [[0], [1], [2], [3, 4]]
 
 type Pen = {
   moveTo(x: number, y: number): unknown

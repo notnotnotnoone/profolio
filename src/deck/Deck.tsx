@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { columnWidths, INITIAL, PANEL_INDICES, type DeckAction, type DeckState, type PanelIndex } from './deckState'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { CLOSED_WIDTH, columnWidths, INITIAL, PANEL_COUNT, PANEL_INDICES, type DeckAction, type DeckState, type PanelIndex } from './deckState'
 import { deckMotion } from './motion'
 import type { Label } from './names'
 import { canAnimate } from './unfold'
@@ -12,10 +12,13 @@ type Props = {
   renderPanel: (i: PanelIndex, isOpen: boolean) => ReactNode
 }
 
+/** What deck.css needs to size a panel: how many strips stand beside it, and how wide each is. */
+const DECK_VARS = { '--strips': PANEL_COUNT - 1, '--strip-share': `${CLOSED_WIDTH}cqw` } as CSSProperties
+
 /** A mounted deck's way of folding itself up before a replay takes the page over. */
 let foldMounted: ((then: () => void) => void) | null = null
 
-/** Folds the open panel back into four strips, then calls `then` (at once if there is no deck to fold). */
+/** Folds the open panel back into its strips, then calls `then` (at once if there is no deck to fold). */
 export function foldDeck(then: () => void): void {
   if (foldMounted) foldMounted(then)
   else then()
@@ -121,7 +124,7 @@ export function Deck({ state: given, dispatch, renderPanel }: Props) {
 
   return (
     <>
-      <div className="deck" ref={deckRef} data-phase={state.phase} data-layout={phone ? 'stack' : 'row'}>
+      <div className="deck" ref={deckRef} data-phase={state.phase} data-layout={phone ? 'stack' : 'row'} style={DECK_VARS}>
         {PANEL_INDICES.map((i) => {
           const isOpen = state.phase === 'open' && state.open === i
           const going = !isOpen && leaving.includes(i)

@@ -37,12 +37,14 @@ const at = (i: number, flood: string, tone: string, ink: string, weight: number,
 export const WORLDS: readonly World[] = [
   at(0, '#10b981', '#0b9a6b', '#f2fbf7', 600),
   at(1, '#6fbcff', '#a4d6ff', '#12263a', 900, `700 100px ${THEMES.studio0.vars['--font-body']}`),
-  at(2, '#ff9f1c', '#e98500', '#f4f1e8', 800),
-  at(3, '#2b50aa', '#1f3f90', '#1b1a17', 400),
+  at(2, '#ff5fa2', '#ff3d8f', '#17161a', 600),
+  at(3, '#ff9f1c', '#e98500', '#f4f1e8', 800),
+  at(4, '#2b50aa', '#1f3f90', '#ffffff', 400),
 ]
 
 /** Flood and ink for each archive project's stop. All pairs clear 4.5:1. */
 export const ARCHIVE_LOOK: Partial<Record<ProjectId, { flood: string; ink: string; accent: string }>> = {
+  brain: { flood: '#b79cff', ink: '#17112b', accent: '#17112b' },
   reshuffle: { flood: '#4de5c7', ink: '#0b0d14', accent: '#0b0d14' },
   coma: { flood: '#131b2e', ink: '#dce9ff', accent: '#f2a65a' },
   ytphone: { flood: '#ff3b30', ink: '#0c0c0c', accent: '#0c0c0c' },

@@ -1,4 +1,4 @@
-// The page behind the ring. Hero orange, then a turning panorama of the four flagship colours, each
+// The page behind the ring. Hero orange, then a turning panorama of the five flagship colours, each
 // papered with its name; then the deck's paper. Colours never blend: they meet at a wavy edge, the
 // same way the deck's strips do.
 precision highp float;
@@ -9,14 +9,14 @@ uniform float u_flood;      // 0 hero .. 1 panorama
 uniform float u_paper;      // 0 .. 1 paper
 uniform vec3 u_hero;
 uniform vec3 u_page;
-uniform vec3 u_world[4];
-uniform vec3 u_type[4];
-uniform sampler2D u_names;  // four rows, one name each
-uniform vec4 u_nameAspect;  // width / height of each name's row
+uniform vec3 u_world[5];
+uniform vec3 u_type[5];
+uniform sampler2D u_names;  // five rows, one name each
+uniform float u_nameAspect[5];  // width / height of each name's row
 uniform float u_shadow;     // ground shadow under the ring
 uniform float u_ink;        // how strongly the names are printed
-uniform vec4 u_card[4];     // each card's shadow: middle, half size (px)
-uniform vec3 u_cast[4];     // turn, softness px, strength
+uniform vec4 u_card[5];     // each card's shadow: middle, half size (px)
+uniform vec3 u_cast[5];     // turn, softness px, strength
 varying vec2 v_uv;
 
 float wave(float y, float ph) {
@@ -26,7 +26,7 @@ float wave(float y, float ph) {
 // How much light the cards leave on the page here.
 float shade(vec2 px) {
   float k = 1.0;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 5; i++) {
     if (u_cast[i].z < 0.001) continue;
     vec2 d = px - u_card[i].xy;
     float c = cos(u_cast[i].x), s = sin(u_cast[i].x);
@@ -56,7 +56,7 @@ void main() {
   float c = u_turn - (v_uv.x - 0.5) * 0.92 + 0.5;
   c += wave(px.y, u_time * 0.5) * 22.0 / u_view.x;
   float cell = floor(c);
-  int idx = int(mod(cell, 4.0));
+  int idx = int(mod(cell, 5.0));
   vec3 base = u_world[idx];
   vec3 type = u_type[idx];
 
@@ -68,8 +68,8 @@ void main() {
   float dir = mod(row, 2.0) < 0.5 ? 1.0 : -1.0;
   float tx = px.x / (rowH * 1.04) + dir * (u_time * 0.16 + u_turn * 1.7) + row * 0.77;
   vec2 tuv = vec2(fract(tx / asp), 1.0 - fract(ry));
-  float ink = textureGrad(u_names, vec2(tuv.x, (float(idx) + tuv.y) / 4.0),
-    vec2(1.0 / (rowH * asp), 0.0), vec2(0.0, 0.25 / rowH)).r;
+  float ink = textureGrad(u_names, vec2(tuv.x, (float(idx) + tuv.y) / 5.0),
+    vec2(1.0 / (rowH * asp), 0.0), vec2(0.0, 0.2 / rowH)).r;
   vec3 world = mix(base, type, ink * u_ink);
 
   // Ground shadow.

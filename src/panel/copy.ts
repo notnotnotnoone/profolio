@@ -6,13 +6,9 @@ export type PanelCopy = { hook: string; pitch: string; spec: Array<[string, stri
 export const COPY: Record<Theme['id'], PanelCopy> = {
   flexrouter: {
     hook: 'One local endpoint for every free-tier LLM API.',
-    pitch:
-      'Free tiers are useful but small: a few dozen requests a minute before a 429. flexrouter runs on your machine as one OpenAI-compatible endpoint and spreads traffic across providers and keys. When one fails or runs out, it moves to the next, and daily spend caps keep the bill at zero.',
-    spec: [
-      ['stack', 'Python 3.11+, OpenAI-compatible API'],
-      ['does', 'failover, key rotation, spend caps, live dashboard'],
-      ['status', 'feature-complete, lightly maintained'],
-    ],
+    pitch: 'It runs on your machine and works with anything built for OpenAI. Daily spend caps keep the bill at zero.',
+    // Its picture takes the whole panel body: no spec table.
+    spec: [],
   },
   studio0: {
     hook: 'Say your schoolwork out loud and watch Jev file it.',
@@ -23,6 +19,12 @@ export const COPY: Record<Theme['id'], PanelCopy> = {
       ['server', 'Vercel function calling OpenRouter'],
       ['objects', 'run, countdown, habit, steps, drill, bring, focus, quest, waiting, ping, cas'],
     ],
+  },
+  tokenshare: {
+    hook: "Friends use the AI quota you'd waste.",
+    // Its picture takes the whole panel body and carries its own words.
+    pitch: '',
+    spec: [],
   },
   completionist: {
     hook: 'Tab-to-accept autocomplete in every Windows text box.',
@@ -35,13 +37,9 @@ export const COPY: Record<Theme['id'], PanelCopy> = {
     ],
   },
   lynxhorizon: {
-    hook: 'How much longer? An ETA for your coding agent.',
-    pitch:
-      "lynxhorizon-1 is a model that reads the session log Claude Code, Codex, OpenCode, or Antigravity already writes and estimates what's left: tokens, tool steps, seconds, and cost. Lite is XGBoost over BGE-small embeddings; flash and pro are LoRA-tuned RWKV-7 models (0.4B / 1.5B). It predicts the work, then divides by live-measured speed, so the countdown tightens as the agent runs.",
-    spec: [
-      ['stack', 'Python · XGBoost + BGE-small · RWKV-7'],
-      ['models', 'lite CPU · flash 0.4B · pro 1.5B'],
-      ['try', 'python predict.py session.jsonl --watch'],
-    ],
+    hook: 'A tiny model that guesses when your coding agent will finish.',
+    // Its clay world takes the whole panel body and carries its own words: no pitch or spec table.
+    pitch: '',
+    spec: [],
   },
 }

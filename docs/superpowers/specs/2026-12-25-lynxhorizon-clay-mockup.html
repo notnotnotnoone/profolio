@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lite in clay mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+.panel{background:#1c3fb0;color:#fff;border-radius:4px;overflow:hidden;font-family:"Instrument Sans",system-ui,sans-serif}
+.panel *{box-sizing:border-box}
+.bar{display:flex;align-items:center;gap:12px;height:64px;padding:0 24px;background:#142f8c;font-weight:600;font-size:23px;letter-spacing:-.02em}
+.bar i{margin-left:auto}.bar a{font-weight:600;font-size:14px;color:#fff;text-decoration:none;border-radius:4px;padding:10px 15px;background:#0f2470;transition:background .15s}
+.bar a:first-of-type{background:#ff6a3d;color:#1a0d05}.bar a:hover{background:#0b1c5a}.bar a:first-of-type:hover{background:#ff8259}
+.body{position:relative;height:700px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+aside{position:absolute;left:0;top:0;bottom:0;width:35%;padding:36px 0 28px 34px;display:flex;flex-direction:column;pointer-events:none;z-index:2}
+aside>*{pointer-events:auto}
+.hook{margin:0;font-weight:600;font-size:42px;line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
+.modes{margin:32px 0 0;max-width:290px;border-top:1px solid #ffffff40}
+.modes button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;cursor:pointer;padding:11px 0;border-bottom:1px solid #ffffff40;font-weight:500;font-size:18px;letter-spacing:-.01em;color:#c9d6ff;transition:color .2s}
+.modes button::after{content:'';width:22px;height:5px;background:#ff6a3d;transform:scaleX(0);transform-origin:right;transition:transform .35s cubic-bezier(.16,1,.3,1)}
+.modes button:hover,.modes button[aria-pressed=true]{color:#fff}.modes button[aria-pressed=true]::after{transform:none}
+.panel :focus-visible{outline:3px solid #fff;outline-offset:3px}
+.say{margin:18px 0 0;font-size:17px;line-height:1.45;max-width:290px;min-height:5.4em;text-wrap:pretty}
+.say a{color:#fff;text-underline-offset:3px}.say code{display:block;width:max-content;margin-top:12px;padding:7px 11px;border-radius:4px;background:#0f2470;font:500 14px ui-monospace,Consolas,monospace}
+.lb.big{font-size:17px}.lb.big b{font-size:64px;letter-spacing:-.03em}.stack .lb.big b{font-size:44px}
+.foot{margin:auto 0 0;font-size:15px;line-height:1.45;color:#dbe4ff;max-width:290px}.foot a{color:#fff;text-underline-offset:3px}
+.stage{position:absolute;left:35%;right:0;top:0;bottom:0;cursor:grab;touch-action:pan-y}.stage:active{cursor:grabbing}
+.lb{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;pointer-events:none;font-weight:500;font-size:16px;line-height:1.2;will-change:transform;opacity:0}
+.lb b{display:block;font-weight:600;font-size:30px;line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums}
+.stack .body{height:auto}.stack aside{position:relative;width:auto;padding:26px 20px 4px}.stack .hook{font-size:38px}.stack .modes,.stack .say,.stack .foot{max-width:none}.stack .say{min-height:4.1em}.stack .foot{margin-top:14px}
+.stack .stage{position:relative;left:0;height:480px}.stack .bar{padding:0 16px;font-size:21px;gap:8px}.stack .bar a{padding:9px 11px}.stack .lb{font-size:13px}.stack .lb b{font-size:20px}
+</style></head><body>
+<section class="panel" id="panel" aria-label="lynxhorizon-1"><header class="bar"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 30V5L22 23V30ZM43 30V5L26 23V30Z" fill="#fff"/><rect x="5" y="35" width="38" height="7" fill="#ff6a3d"/></svg>lynxhorizon-1<i></i><a href="https://huggingface.co/notnotnotnoone/lynxhorizon-1" target="_blank" rel="noreferrer">Live</a><a href="https://github.com/notnotnotnoone/agent-eta" target="_blank" rel="noreferrer">Repo</a></header>
+<div class="body" id="body"><canvas id="c" aria-hidden="true"></canvas>
+<aside><p class="hook">A tiny model that guesses when your coding agent will finish.</p>
+<div class="modes" id="modes"><button type="button">Meet the model</button><button type="button">What a guess costs</button><button type="button">How far off it is</button><button type="button">Lynxpace</button></div>
+<p class="say" id="say" aria-live="polite"></p>
+<p class="foot">Compute is estimated. Full method in the <a href="https://github.com/notnotnotnoone/agent-eta/blob/main/docs/whitepaper.md" target="_blank" rel="noreferrer">technical report</a>.</p></aside>
+<div class="stage" id="stage"></div></div></section>
+<script>
+const FS=`#version 300 es
+precision highp float;out vec4 o;
+uniform vec2 C;uniform float S,F;uniform vec3 ro,R,U,W;uniform vec4 A[4];uniform vec4 P[4];uniform vec4 L;uniform vec3 hd;uniform float seed;uniform vec2 J,B;
+// A = base position xyz, w unused; P = radius, half height, rounding, on
+float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+1.),f.x),f.y),f.z);}
+float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float el(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/b;}
+float rc(vec3 p,vec3 a,vec3 b,float r1,float r2){vec3 ba=b-a;float l2=dot(ba,ba),rr=r1-r2,a2=l2-rr*rr,il=1./l2;vec3 pa=p-a;float y=dot(pa,ba),z=y-l2;vec3 q=pa*l2-ba*y;float x2=dot(q,q),y2=y*y*l2,z2=z*z*l2,k=sign(rr)*rr*rr*x2;if(sign(z)*a2*z2>k)return sqrt(x2+z2)*il-r2;if(sign(y)*a2*y2<k)return sqrt(x2+y2)*il-r1;return(sqrt(x2*a2*il)+y*rr)*il-r1;}
+vec3 hp(vec3 p){p-=vec3(0,1.5,.1);float c=cos(hd.x),s=sin(hd.x);p.xz=mat2(c,s,-s,c)*p.xz;c=cos(hd.y);s=sin(hd.y);p.yz=mat2(c,s,-s,c)*p.yz;return p+vec3(0,1.5,.1);}
+float scoop(vec3 q){return rc(q,vec3(.405,2.42,.42),vec3(.515,2.80,.36),.205,.05);}
+vec2 lynx(vec3 p){
+ vec3 q=vec3(abs(p.x),p.yz);
+ float d=el(p-vec3(0,.8,-.05),vec3(.66,.86,.62));
+ d=sm(d,el(q-vec3(.47,.36,.12),vec3(.33,.38,.5)),.16);
+ d=sm(d,rc(q,vec3(.23,.85,.38),vec3(.25,.17,.62),.19,.17),.1);
+ d=sm(d,el(q-vec3(.25,.13,.72),vec3(.19,.14,.24)),.07);
+ d=sm(d,rc(p,vec3(.45,.25,-.5),vec3(.86,.5,-.62),.17,.2),.12);
+ vec3 h=hp(p);q=vec3(abs(h.x),h.yz);
+ float e=el(h-vec3(0,2.02,.16),vec3(.8,.62,.62));
+ e=sm(e,rc(q,vec3(.5,1.86,.14),vec3(.88,1.5,.1),.3,.06),.2);
+ e=sm(e,el(q-vec3(.13,1.83,.72),vec3(.2,.165,.17)),.08);
+ vec3 z=vec3(q.xy,(q.z-.16)*1.35);float ear=rc(z,vec3(.40,2.36,0),vec3(.555,2.93,0),.30,.055)/1.15;
+ ear=max(ear,-scoop(q));e=sm(e,ear,.05);
+ e=sm(e,rc(q,vec3(.55,2.90,.16),vec3(.60,3.12,.13),.05,.014),.05);
+ d=sm(d,e,.07);vec2 r=vec2(d,1.);
+ vec3 t=p-vec3(0,1.42,.1);t.y-=t.z*-.18;float co=length(vec2(length(t.xz)-.5,t.y))-.125;if(co<r.x)r=vec2(co,2.);
+ float ey=el(q-vec3(.3,2.08,.73),vec3(.1,max(.13*hd.z,.018),.07));if(ey<r.x)r=vec2(ey,3.);
+ float no=el(h-vec3(0,1.95,.88),vec3(.1,.07,.06));if(no<r.x)r=vec2(no,3.);
+ return r;}
+float slab(vec3 p,vec3 h){vec3 q=abs(p)-h+1.2;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-1.2;}
+vec2 map(vec3 p){vec2 r=vec2(1e5,0);
+ if(B.x>.02){vec3 b=p/B.x;float t=slab(b-vec3(0,1.5,0),vec3(22,1.5,3.3))*B.x,f=slab(b-vec3((B.y-22.3)*.5,1.6,0),vec3((B.y+22.3)*.5,1.75,3.6))*B.x;r=vec2(t,4.);if(f<t)r=vec2(f,2.);}
+ for(int i=0;i<4;i++){if(P[i].x<.02)continue;vec3 q=p-A[i].xyz;q.y-=P[i].y;vec2 d=vec2(length(q.xz)-P[i].x+P[i].z,abs(q.y)-P[i].y+P[i].z);float e=min(max(d.x,d.y),0.)+length(max(d,0.))-P[i].z;
+  if(e<r.x)r=vec2(e,10.+float(i));}
+ vec3 q=(p-L.xyz)/L.w;float b=length(q-vec3(0,1.6,0))-2.;if(b>.4){if(b*L.w<r.x)r=vec2(b*L.w,1.);}else{vec2 l=lynx(q);if(l.x*L.w<r.x)r=vec2(l.x*L.w,l.y);}
+ return r;}
+uniform vec3 K;
+float shadow(vec3 p,float px){float t=px*3.,s=1.,jt=.5+.35*h1(vec3(gl_FragCoord.xy,seed*13.));for(int i=0;i<64;i++){float d=map(p+K*t).x;s=min(s,.5+.5*d/(.17*t));if(s<0.||t>170.)break;t+=clamp(d*jt,px*2.,14.);}s=max(s,0.);return s*s*(3.-2.*s);}
+float ao(vec3 p,vec3 n,float sc){float a=0.,w=.5,h=sc*.06;for(int i=0;i<5;i++){float d=min(map(p+n*h).x,(p+n*h).y);a+=w*clamp((h-d)/h,0.,1.);w*=.72;h*=2.1;}return clamp(1.-a*.62,0.,1.);}
+float tex(vec3 p){return ns(p*2.2)*.5+ns(p*11.)*.10+ns(p*46.)*.06+ns(p*110.)*.04;}
+void main(){vec2 uv=(gl_FragCoord.xy+J-C)/S;vec3 rd=normalize(uv.x*R+uv.y*U+F*W);float tp=-ro.y/rd.y,t=max(0.,(75.-ro.y)/rd.y),px=1./(S*F);float m=0.,near=1e5,nt=0.,nm=0.,cov=1.;bool hit=false;
+ for(int i=0;i<110;i++){vec2 r=map(ro+rd*t);if(r.x<px*t*.35){hit=true;m=r.y;break;}float nr=r.x/(px*t);if(nr<near){near=nr;nt=t;nm=r.y;}t+=r.x*.93;if(t>tp)break;}
+ if(!hit&&near<1.35){hit=true;t=nt;m=nm;cov=1.-smoothstep(.35,1.35,near);}
+ vec3 c=vec3(0),cg=vec3(0);vec3 blue=vec3(.030,.098,.70);
+ if(hit){vec3 p=ro+rd*t;float e=max(px*t*1.2,.0008);vec2 k=vec2(1,-1);vec3 n=normalize(k.xyy*map(p+k.xyy*e).x+k.yyx*map(p+k.yyx*e).x+k.yxy*map(p+k.yxy*e).x+k.xxx*map(p+k.xxx*e).x);
+  vec3 q;float sc,al=1.;if(m>9.){int i=int(m-9.5);sc=P[i].x;q=(p-A[i].xyz)/sc*1.6+float(i)*7.;}else{sc=L.w;q=(p-L.xyz)/sc;}
+  float g=.006,b0=tex(q);vec3 gr=vec3(tex(q+vec3(g,0,0)),tex(q+vec3(0,g,0)),tex(q+vec3(0,0,g)))-b0;gr/=g;gr-=n*dot(gr,n);vec3 nn=normalize(n-gr*(m==3.?0.:.034));
+  vec3 a=vec3(.040,.135,.80);if(m==2.)a=vec3(1.,.15,.035);if(m==3.)a=vec3(.004,.008,.05);if(m==1.){vec3 h=hp(q);h.x=abs(h.x);a=mix(a,vec3(.010,.022,.17),max(smoothstep(2.84,2.97,h.y),.55*smoothstep(.03,.0,scoop(h))*smoothstep(.004,.03,el(h-vec3(0,2.02,.16),vec3(.8,.62,.62)))));}if(m==4.)a=vec3(.010,.022,.17);
+  float nl=dot(nn,K),wr=max(0.,(nl+.28)/1.28),sh=shadow(p+n*px*t*3.,px*t);float oc=ao(p,n,sc*(m>9.?1.:1.4));
+  float up=.5+.5*nn.y;vec3 amb=mix(vec3(.12,.16,.40),vec3(.42,.46,.60),up)*oc;
+  vec3 lit=vec3(1.50,1.42,1.30)*wr*mix(.0,1.,sh);
+  c=a*(lit+amb);c+=blue*.10*(1.-up)*oc;
+  vec3 v=-rd,hv=normalize(K+v);float nh=max(dot(nn,hv),0.);c+=vec3(.42,.55,1.)*(pow(nh,26.)*.15+pow(nh,6.)*.03)*sh*(m==3.?3.:1.);if(m==3.)c+=vec3(1)*pow(nh,260.)*1.6;
+  float fr=pow(1.-max(dot(nn,v),0.),3.2);c+=vec3(.10,.22,1.)*fr*.34*(.35+.65*up)*oc;
+ }if(!hit||cov<1.){vec3 p=ro+rd*tp;float sh=shadow(p+vec3(0,px*tp*2.,0),px*tp),oc=ao(p,vec3(0,1,0),L.w*.9);float oc2=1.;
+  cg=blue*(vec3(.62,.60,.58)*mix(.06,1.,sh)+vec3(.17,.18,.21)*oc);float v=length((uv-vec2(-.1,.2))*vec2(.55,.7));cg*=mix(1.12,.50,smoothstep(.1,1.7,v));}c=hit?mix(cg,c,cov):cg;
+ c=1.-exp(-c*1.32);c=pow(c,vec3(1./2.2));c+=(h1(vec3(gl_FragCoord.xy,seed))-.5)/170.;o=vec4(c,1);}`;
+const $=i=>document.getElementById(i),panel=$('panel'),body=$('body'),stage=$('stage'),c=$('c'),gl=c.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const M=[{n:'lite',N:1,m:23.0},{n:'DeepSeek',N:1359,m:27.1},{n:'Sonnet 5.5',N:4274,m:22.7},{n:'Kimi K3.1 Pro',N:28930,m:27.3}];
+const SAY=['lynxhorizon-1 reads the log your agent already writes and predicts how much work is left. This is lite, the smallest of three. It runs on a laptop CPU.','Volume is compute per guess. Kimi burns about 29,000 times what lynxhorizon lite does.','Height is the typical miss, in seconds. lynxhorizon lite keeps up with almost none of the compute.','<a href="https://github.com/zefa77/lynxpace" target="_blank" rel="noreferrer">Lynxpace</a> is the app that runs lynxhorizon. It puts a live countdown in your terminal while Claude Code, Codex and others work.<code>npx lynxpace --demo</code>'];
+const LK=1.071; // lynx scale so that its volume equals a unit sphere
+const ball=[[5,46],[27,34],[-22,36],[8,0]],colX=[-18,-6,6,18];
+const btns=[...$('modes').children],labs=M.map(()=>{const d=document.createElement('div');d.className='lb';stage.append(d);return d});
+let mode=0,W=1,H=1,SW=1,SX=0,D=1,stk=false,on=false,q=1,dirty=2,last=0,yaw=0,yawT=0,cam=[0,0,0],run=0,mo=[0,0,0,0],mv=[0,0,0,0],vis=0,look=[0,0],lookT=[0,0],blink=1,nextBlink=2,clock=0,touched=false,intro=0;
+const set=(m,user=true)=>{if(user)touched=true;mode=m;btns.forEach((b,i)=>b.setAttribute('aria-pressed',i===m));$('say').innerHTML=SAY[m];if(m===3)run=0;yawT=0;dirty=2};btns.forEach((b,i)=>b.onclick=()=>set(i));
+let drag=null;stage.onpointerdown=e=>{drag=[e.clientX,yawT];touched=true;stage.setPointerCapture(e.pointerId)};stage.onpointerup=stage.onpointercancel=()=>drag=null;
+stage.onpointermove=e=>{if(drag)yawT=Math.max(-.7,Math.min(.7,drag[1]-(e.clientX-drag[0])*.004));const r=stage.getBoundingClientRect();lookT=[((e.clientX-r.left)/r.width-.5)*1.1,((e.clientY-r.top)/r.height-.5)*.4]};stage.onpointerleave=()=>lookT=[0,0];
+const sh=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(h));return h},pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);const u=n=>gl.getUniformLocation(pr,n),Uu={};for(const n of['C','S','F','ro','R','U','W','A','P','L','hd','seed','J','K','B'])Uu[n]=u(n);
+const ext=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float');const p2=gl.createProgram();gl.attachShader(p2,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}'));gl.attachShader(p2,sh(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;uniform sampler2D t;uniform vec2 r;out vec4 o;void main(){vec4 c=texture(t,gl_FragCoord.xy/r);o=vec4(c.rgb/c.a,1);}'));gl.linkProgram(p2);
+const tex=gl.createTexture(),fb=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,tex);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);let nAcc=0,TW=0,TH=0;const NACC=14;gl.blendFunc(gl.ONE,gl.ONE);
+const mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+let top0=0;
+function size(){const pw=panel.parentElement.clientWidth;stk=pw<600;panel.classList.toggle('stack',stk);panel.style.width=stk||pw>=1000?'':'1040px';panel.style.zoom=stk||pw>=1000?'':pw/1040;W=body.offsetWidth;top0=stk?stage.offsetTop:0;H=body.offsetHeight-top0;c.style.top=top0+'px';c.style.height=H+'px';SX=stk?0:stage.offsetLeft;SW=W-SX;fit()}
+function fit(){const d=Math.min(devicePixelRatio||1,2);c.width=Math.round(W*d);c.height=Math.round(H*d);dirty=2}
+let slow=0;
+function frame(now){requestAnimationFrame(frame);const raw=now-last,dt=Math.min(.04,raw/1000);last=now;if(!on||document.hidden)return;clock+=dt;
+ if(!touched){intro+=dt;if(mode===0&&intro>4.5)set(1,false)}
+ // camera pose mixes: cam[0] = close to far, cam[1] = lumps to columns
+ const tg=[mode?1:0,mode===2?1:0,mode===3?1:0];let mvg=0;for(let i=0;i<3;i++){const d=tg[i]-cam[i];cam[i]+=d*(1-Math.exp(-dt*(i?3.6:2.3)));mvg+=Math.abs(d)}
+ for(let i=0;i<4;i++){const d=tg[1]-mo[i];if(clock-(mo.t||0)<0)break;mv[i]+=(d*(62-i*7)-mv[i]*(11.5-i*.6))*dt;mo[i]+=mv[i]*dt;mvg+=Math.abs(d)+Math.abs(mv[i])}
+ if(cam[2]>.4&&mode===3)run+=dt;if(cam[2]>.01)mvg+=1;
+ yaw+=(yawT-yaw)*(1-Math.exp(-dt*9));mvg+=Math.abs(yawT-yaw);for(let i=0;i<2;i++){look[i]+=(lookT[i]-look[i])*(1-Math.exp(-dt*7));mvg+=Math.abs(lookT[i]-look[i])}
+ if(cam[0]<.05||cam[1]>.95)nextBlink-=dt;blink=nextBlink<0?Math.abs(nextBlink+.09)/.09:1;if(nextBlink<-.18){nextBlink=2.4+Math.random()*3;blink=1}
+ if(nextBlink<.02)mvg+=1;if(mvg>.004)dirty=2;if(dirty>0){dirty--;nAcc=0}else if(nAcc>=NACC)return;const moving=dirty>0;
+ if(!moving);else if(raw>24&&raw<200)slow++;else slow=Math.max(0,slow-.5);if(slow>8&&q>.55){q=Math.max(.55,q-.15);slow=0}
+ if(moving||!ext)nAcc=0;draw(moving?q:1)}
+const big=document.createElement('div');big.className='lb big';stage.append(big);
+// example run: counts down, the tests fail (+24s), then finishes
+function trip(t){t%=17;let done,eta,note='Example countdown';if(t<5.5){done=75*t/5.5;eta=165-done}else if(t<6.3){const f=ss(5.5,6.3,t);done=75;eta=90+24*f;note='Tests failed, +24s'}else{const f=Math.min(1,(t-6.3)/7.7);done=75+114*f;eta=114*(1-f);if(t<8.6)note='Tests failed, +24s';if(f>=1)note='Example countdown'}let p=done/(done+eta);if(t>16)p*=1-ss(16,17,t);return{p,eta,note}}
+function draw(qq){const d0=Math.min(devicePixelRatio||1,2);D=d0*qq;const tw=Math.round(W*D),th=Math.round(H*D);gl.bindTexture(gl.TEXTURE_2D,tex);if(tw!==TW||th!==TH){TW=tw;TH=th;nAcc=0;gl.texImage2D(gl.TEXTURE_2D,0,ext?gl.RGBA16F:gl.RGBA8,tw,th,0,gl.RGBA,ext?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0)}gl.useProgram(pr);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);const jx=nAcc?(nAcc*.7548776662)%1-.5:0,jy=nAcc?(nAcc*.5698402910)%1-.5:0;gl.uniform2f(Uu.J,jx,jy);const w=SW-(stk?16:44),h=H-(stk?30:56),c0=ss(0,1,cam[0]),k=cam[1],k3=cam[2],tr=trip(run);
+ const hh=[Math.max(4.0*H/h,3.1*H/w)/2,Math.max(63*H/h,79*H/w)/2,Math.max(39*H/h,47*H/w)/2,Math.max(30*H/h,48*H/w)/2];// half height in world units
+ const e=Math.exp(mix(mix(mix(Math.log(hh[0]),Math.log(hh[1]),cam[0]),Math.log(hh[2]),k),Math.log(hh[3]),k3));
+ const zoomK=(e-hh[0])/(hh[1]-hh[0]),z1=Math.max(0,Math.min(1,zoomK));const f0=[5,1.62*LK,46],f1=[.4,24,20],f2=[0,15.5,0];const tgt=f0.map((v,i)=>mix(mix(v,f1[i],cam[0]<.999?z1:1),f2[i],k)).map((v,i)=>mix(v,[0,8.5,0][i],k3));
+ const F=9,dist=F*e,pitch=mix(mix(.17,.21,c0),.2,k),Y=yaw+mix(-.3,0,c0)-.16*k3;const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(Y),sy=Math.sin(Y);
+ const back=[sy*cp,sp,cy*cp],ro=tgt.map((v,i)=>v+back[i]*dist),Wd=back.map(v=>-v),R=[cy,0,-sy],U=[-sy*sp,cp,-cy*sp];
+ const A=[],P=[];M.forEach((m,i)=>{const gr=i?ss(.12+i*.09,.52+i*.14,cam[0]):0,r=i?Math.cbrt(m.N)*gr*(1+.06*Math.sin(Math.PI*gr)*(1-gr)):0,t=mo[i],b=ball[i],sk=1-ss(0,.75,k3),a=Math.max(0,mix(r,4.7,t))*sk,hy=Math.max(0,mix(r,m.m/2,t))*sk,x=mix(b[0],colX[i],t),z=mix(b[1],0,t);const sq=1-Math.max(-.12,Math.min(.12,mv[i]*.03));A.push(x,0,z,0);const aa=i?a:Math.max(0,4.7*t)*sk;P.push(aa*sq,i?hy:Math.max(0,hy*t),Math.min(aa*sq*.999,i?hy*.999:hy*t*.999,mix(i?r:.1,1.5,Math.min(1,t))*Math.max(sk,.001)),1)});
+ const Lp=[A[0],P[1]*2-(P[0]>.05?.05:0),A[2]+0,LK*mix(1,2.35,mo[0])];const g3=ss(.1,.9,k3),end=-14.5+36.8*tr.p,to=[end-3.6,3.25,-.3,LK*2.9];for(let i=0;i<4;i++)Lp[i]=mix(Lp[i],to[i],ss(0,1,k3));
+ gl.viewport(0,0,tw,th);const cx=(SX+SW/2)*D,S=H/2*D;gl.uniform2f(Uu.C,cx,th/2);gl.uniform1f(Uu.S,S);gl.uniform1f(Uu.F,F);gl.uniform3fv(Uu.ro,ro);gl.uniform3fv(Uu.R,R);gl.uniform3fv(Uu.U,U);gl.uniform3fv(Uu.W,Wd);gl.uniform4fv(Uu.A,A);gl.uniform4fv(Uu.P,P);gl.uniform4fv(Uu.L,Lp);
+ gl.uniform3f(Uu.hd,-look[0],look[1],blink);{const k=[-.72+look[0]*.9,.80,.46+look[1]*.7],l=Math.hypot(...k);gl.uniform3f(Uu.K,...k.map(v=>v/l))}gl.uniform2f(Uu.B,g3,end);gl.uniform1f(Uu.seed,(clock*7)%5);if(nAcc)gl.enable(gl.BLEND);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);nAcc++;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,c.width,c.height);gl.useProgram(p2);gl.uniform2f(gl.getUniformLocation(p2,'r'),c.width,c.height);gl.drawArrays(gl.TRIANGLES,0,3);
+ const pj=p=>{const d=p.map((v,i)=>v-ro[i]),dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],z=dt(d,Wd);return[SW/2+dt(d,R)/z*F*H/2,H/2-dt(d,U)/z*F*H/2]};
+ M.forEach((m,i)=>{const t=Math.max(0,Math.min(1,mo[i])),far=k>.5,x=A[i*4],z=A[i*4+2],y=P[i*4+1]*2;const col=t>.5;const ly=col?y-6.2:i===0?0:i===3?y*.76:y*.56,zz=col?4.7:i?P[i*4]*.8:0;const s=pj([x+sy*zz,ly,z+cy*zz]);const op=col?ss(.8,.98,t):ss(.2,.02,t)*ss(.82,.97,cam[0])*(1-ss(0,.2,k3));
+  const want=(col?'c':'b')+i;if(labs[i].dataset.k!==want){labs[i].dataset.k=want;labs[i].innerHTML=col?`<b>${m.m.toFixed(1)}s</b>${i?m.n:"lynxhorizon"}`:`<b>${m.N.toLocaleString('en')}×</b>${i?m.n:"lynxhorizon lite"}`;}
+  labs[i].style.opacity=op;labs[i].style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) translate(-50%,${!col&&!i?'9px':'-50%'})`});{const t=Math.round(tr.eta),x=pj([0,17.5,0]);const v=t<1?'Done':t>=60?`${Math.floor(t/60)}m ${String(t%60).padStart(2,'0')}s`:`${t}s`;const w=`<b>${v}</b>${tr.note}`;if(big.dataset.k!==w){big.dataset.k=w;big.innerHTML=w}big.style.opacity=ss(.75,.98,k3);big.style.transform=`translate(${x[0].toFixed(1)}px,${x[1].toFixed(1)}px) translate(-50%,-50%)`}}
+window.snap=(m)=>{set(m);cam=[m?1:0,m===2?1:0,m===3?1:0];mo=[0,0,0,0].fill(m===2?1:0);mv=[0,0,0,0];dirty=2};
+set(0,false);document.fonts.ready.then(()=>{size();new ResizeObserver(size).observe(panel.parentElement);new IntersectionObserver(([e])=>{on=e.isIntersecting;dirty=2},{threshold:.15}).observe(body);requestAnimationFrame(frame)});
+</script></body></html>

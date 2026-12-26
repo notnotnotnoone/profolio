@@ -34,15 +34,15 @@ const stage = (w: number, h: number, stacked = false): Stage => {
     h,
     top,
     bottom: 58,
-    columns: [0, 1, 2, 3].map((i) =>
-      stacked ? { x: 0, y: top + (dh / 4) * i, w, h: dh / 4 } : { x: (w / 4) * i, y: top, w: w / 4, h: dh },
+    columns: [0, 1, 2, 3, 4].map((i) =>
+      stacked ? { x: 0, y: top + (dh / 5) * i, w, h: dh / 5 } : { x: (w / 5) * i, y: top, w: w / 5, h: dh },
     ),
   }
 }
 const STAGES = { laptop: stage(1440, 900), wide: stage(2560, 1080), phone: stage(390, 844, true) }
 
 describe.each(Object.entries(STAGES))('opening flight on %s', (_name, s) => {
-  it('starts as four flat word bands that fill the screen without overlapping', () => {
+  it('starts as five flat word bands that fill the screen without overlapping', () => {
     for (let i = 0; i < COUNT; i++) {
       const o = sheetPose(i, 0, s)
       for (const v of [o.kappa, o.heading, o.roll, o.flip, o.warp, o.thick, o.swell, o.z]) expect(v).toBeCloseTo(0, 9)
@@ -100,7 +100,7 @@ describe.each(Object.entries(STAGES))('opening flight on %s', (_name, s) => {
     const bad: string[] = []
     for (let k = 0; k <= 500; k++) {
       const p = k / 500
-      const nets = [0, 1, 2, 3].map((i) => net(i, p, s))
+      const nets = Array.from({ length: COUNT }, (_, i) => i).map((i) => net(i, p, s))
       for (let i = 0; i < COUNT; i++)
         for (let j = i + 1; j < COUNT; j++) if (crosses(nets[i], nets[j])) bad.push(`${i}x${j} at ${p.toFixed(3)}`)
     }
@@ -132,7 +132,7 @@ describe('the ring', () => {
       const f = Math.round(quarterTurns(p))
       if (fronts[fronts.length - 1] !== f) fronts.push(f)
     }
-    expect(fronts).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(fronts).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
     SLAPS.forEach((at, i) => expect(quarterTurns(at)).toBeCloseTo(COUNT + i, 6))
   })
 
@@ -149,14 +149,14 @@ describe('the ring', () => {
 
 describe('the deck of cards', () => {
   const s = STAGES.laptop
-  it('has all four cards on the stack at the last slap, and throws the keycaps only then', () => {
+  it('has all five cards on the stack at the last slap, and throws the keycaps only then', () => {
     for (let i = 0; i < COUNT; i++) {
-      const o = sheetPose(i, SLAPS[3], s)
+      const o = sheetPose(i, SLAPS[COUNT - 1], s)
       expect(o.card).toBeCloseTo(1)
       expect(o.kappa).toBeCloseTo(0)
       expect(Math.abs(o.x)).toBeLessThan(2)
     }
-    expect(blastMix(SLAPS[3])).toBe(0)
+    expect(blastMix(SLAPS[COUNT - 1])).toBe(0)
     expect(blastMix(BEATS.tumble[1])).toBe(1)
   })
 
@@ -168,16 +168,16 @@ describe('the deck of cards', () => {
   })
 
   it('paints the stack back to front from whichever side it is seen', () => {
-    const at = (p: number) => paintOrder([0, 1, 2, 3].map((i) => sheetPose(i, p, s)), cameraPose(p, s), p, [])
-    expect(at(SLAPS[3] + 0.002)).toEqual([0, 1, 2, 3])
-    expect(at((BEATS.tumble[0] + BEATS.tumble[1]) / 2 - 0.006)).toEqual([3, 2, 1, 0])
-    expect(at(0.95)).toEqual([0, 1, 2, 3])
+    const at = (p: number) => paintOrder(Array.from({ length: COUNT }, (_, i) => i).map((i) => sheetPose(i, p, s)), cameraPose(p, s), p, [])
+    expect(at(SLAPS[COUNT - 1] + 0.002)).toEqual([0, 1, 2, 3, 4])
+    expect(at((BEATS.tumble[0] + BEATS.tumble[1]) / 2 - 0.006)).toEqual([4, 3, 2, 1, 0])
+    expect(at(0.95)).toEqual([0, 1, 2, 3, 4])
   })
 
   it('changes the page for the stack, the flip and the fan, and leaves it to paper', () => {
     expect(floodMix(BEATS.gather[0])).toBe(1)
-    expect([BEATS.tumble[0] + 0.02, BEATS.fan[0] + 0.01, BEATS.fan[1]].map((p) => Math.round(pageTurns(p)))).toEqual([4, 5, 6])
-    expect(paperMix(HITS[3])).toBe(1)
+    expect([BEATS.tumble[0] + 0.02, BEATS.fan[0] + 0.01, BEATS.fan[1]].map((p) => Math.round(pageTurns(p)))).toEqual([5, 6, 7])
+    expect(paperMix(HITS[COUNT - 1])).toBe(1)
   })
 })
 

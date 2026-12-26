@@ -1,7 +1,9 @@
 export type ProjectId =
   | 'flexrouter'
   | 'studio0'
+  | 'tokenshare'
   | 'completionist'
+  | 'brain'
   | 'reshuffle'
   | 'coma'
   | 'ytphone'
@@ -38,7 +40,7 @@ export type ArchiveProject = Project & {
 const NO_LIVE: LinkSlot = { label: 'no live site' }
 const repo = (name: string): LinkSlot => ({ label: 'Repo ↗', href: `https://github.com/notnotnotnoone/${name}` })
 
-export const FLAGSHIPS: [Project, Project, Project, Project] = [
+export const FLAGSHIPS: [Project, Project, Project, Project, Project] = [
   {
     id: 'flexrouter',
     name: 'flexrouter',
@@ -58,13 +60,22 @@ export const FLAGSHIPS: [Project, Project, Project, Project] = [
     palette: ['#FFFFFF', '#FF8A3D', '#FFE08A', '#7CC4FF', '#A8E6CF'],
   },
   {
+    id: 'tokenshare',
+    name: 'TokenShare',
+    shipped: '2026-12',
+    primary: { label: 'Download ↗', href: 'https://github.com/notnotnotnoone/tokenshare/releases/latest' },
+    repo: repo('tokenshare'),
+    // pale studio ground, then the friends' colours: orange, violet, green, blue
+    palette: ['#E9E8EA', '#FF7A1A', '#9D74FF', '#8FD925', '#3FA9FF'],
+  },
+  {
     id: 'completionist',
     name: 'Completionist',
     shipped: '2026-09',
     primary: { label: 'Download ↗', href: 'https://github.com/notnotnotnoone/completionist/releases' },
     repo: repo('completionist'),
     // highway green, construction-cone amber, asphalt
-    palette: ['#006B3F', '#FF9F1C', '#2B2D31', '#F4F1E8', '#5A5F66'],
+    palette: ['#006B3F', '#FF9F1C', '#1F9D6A', '#F4F1E8', '#5A5F66'],
   },
   {
     id: 'lynxhorizon',
@@ -72,13 +83,27 @@ export const FLAGSHIPS: [Project, Project, Project, Project] = [
     shipped: '2026-12',
     primary: { label: 'Weights ↗', href: 'https://huggingface.co/notnotnotnoone/lynxhorizon-1' },
     repo: repo('agent-eta'),
-    // cream paper, ink, vermillion, cobalt, warm grey
-    palette: ['#F5F0E6', '#1B1A17', '#E4572E', '#2B50AA', '#8A8375'],
+    // cobalt, chalk white, orange, cream, shaded cobalt
+    palette: ['#1C3FB0', '#E8EDFF', '#FF6A3D', '#F5F0E6', '#3458CC'],
   },
 ]
 
 // Newest first (full first-commit date breaks same-month ties).
 export const ARCHIVE: ArchiveProject[] = [
+  {
+    id: 'brain',
+    name: 'brain',
+    line: 'A 362-million-parameter Llama-type model, fine-tuned to finish the word you are typing.',
+    details:
+      'Built for Completionist. 35 small language models filled in the same 600 blanks, four finalists were fine-tuned on 2 million tokens of real writing on one Colab T4, and SmolLM2-360M won: 185 keystrokes saved per 100 words, against 26 for a plain word list. It is small enough to run on a laptop CPU as a 271 MB file.',
+    stack: ['PyTorch', 'LoRA', 'SmolLM2-360M', 'llama.cpp GGUF', 'Colab T4'],
+    screenshot: '/screenshots/brain.png',
+    screenshotAlt: 'the trained model finishing a sentence, beside a chart of keystrokes saved: word list 26, GPT-2 143, before training 178, after training 185',
+    shipped: '2026-12',
+    primary: { label: 'Weights ↗', href: 'https://huggingface.co/notnotnotnoone/completionist-brain' },
+    repo: repo('completionist-brain'),
+    palette: ['#17112B', '#B79CFF', '#FF9F1C', '#F4F1E8', '#5FCB8E'],
+  },
   {
     id: 'reshuffle',
     name: 'reshuffle',

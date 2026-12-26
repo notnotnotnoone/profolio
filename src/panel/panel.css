@@ -58,7 +58,7 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
   flex: 0 0 38%; min-width: 0; position: relative; isolation: isolate; overflow: hidden;
   border-right: 1px solid var(--border);
   display: flex; flex-direction: column;
-  /* lets pitch extras (e.g. flexrouter's provider grid) adapt to this column, not the viewport */
+  /* lets pitch extras adapt to this column, not the viewport */
   container-type: inline-size;
 }
 .panel-pitch-inner {
@@ -79,6 +79,7 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
   background: var(--surface);
 }
 .panel-stage > :first-child { flex: 1; min-height: 0; }
+.panel-body--own > * { flex: 1; min-width: 0; }
 
 .panel-stage-error { margin: 0; align-self: center; font: 400 0.8rem var(--font-mono); color: var(--muted); }
 
@@ -93,8 +94,7 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 }
 
 /* theme specifics */
-[data-theme-id='flexrouter'] .panel-brand h2::before,
-[data-theme-id='flexrouter'] .panel-spec dt::before { content: '// '; color: var(--accent-2); }
+[data-theme-id='flexrouter'] .panel-brand h2::before { content: '// '; color: var(--accent-2); }
 [data-theme-id='flexrouter'] .panel-brand h2 { font-weight: 600; }
 
 [data-theme-id='studio0'] .panel-stage { backdrop-filter: blur(6px); }
@@ -162,13 +162,18 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 }
 [data-theme-id='completionist'] .panel-brand h2 { font-weight: 800; }
 
-[data-theme-id='lynxhorizon'] .panel-brand h2 { font-weight: 400; font-size: 1.75rem; letter-spacing: -0.01em; }
-[data-theme-id='lynxhorizon'] .panel-hook { font-weight: 400; font-size: clamp(1.9rem, 3vw, 3.2rem); line-height: 0.98; }
-[data-theme-id='lynxhorizon'] .panel-text { color: #3d372e; font-size: 0.98rem; line-height: 1.5; }
-/* Ink on vermillion clears 4.5:1; cream on vermillion does not. */
-[data-theme-id='lynxhorizon'] .link-btn--primary { color: var(--fg); }
-[data-theme-id='lynxhorizon'] .panel-footer { border-top-color: var(--border); }
-[data-theme-id='lynxhorizon'] .panel-spine { font-family: var(--font-mono); }
+[data-theme-id='lynxhorizon'] .panel-header { background: #142f8c; border-bottom-color: transparent; }
+[data-theme-id='lynxhorizon'] .panel-brand h2 { font-weight: 600; font-size: 1.44rem; letter-spacing: -0.02em; }
+[data-theme-id='lynxhorizon'] .link-btn { font: 600 0.875rem var(--font-body); letter-spacing: 0; text-transform: none; border-color: transparent; }
+/* Dark ink on the orange: white only reaches 2.9:1. */
+[data-theme-id='lynxhorizon'] .link-btn--primary { background: var(--accent); color: #1a0d05; }
+
+/* Dark ink on the orange: the pale ground on it only reaches 2.3:1. */
+[data-theme-id='tokenshare'] .link-btn--primary { color: var(--fg); }
+[data-theme-id='tokenshare'] .link-btn { font: 600 0.875rem var(--font-body); letter-spacing: 0; text-transform: none; }
+[data-theme-id='tokenshare'] .link-btn:not(.link-btn--primary) { border-color: transparent; }
+[data-theme-id='tokenshare'] .panel-brand h2 { font-weight: 600; letter-spacing: -0.03em; }
+[data-theme-id='tokenshare'] .panel-spine i { background: linear-gradient(#ff7a1a, #9d74ff, #3fa9ff); opacity: 1; }
 
 /* closed strip */
 /* Transparent so the WebGL layer shows through; Strip paints its own fallback gradient when GL is off. */
@@ -181,6 +186,8 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 .strip[data-gl='on'] .strip-index,
 .strip[data-gl='on'] .strip-name { text-shadow: 0 0 3px var(--halo, var(--bg)), 0 0 12px var(--halo, var(--bg)); }
 .strip-index { font: 600 0.75rem var(--font-mono); color: var(--accent-ink, var(--accent)); }
+/* amber is too faint on sign green at this size */
+[data-theme-id='completionist'] .strip-index { color: var(--fg); }
 .strip-name {
   flex: 1; writing-mode: vertical-rl; transform: rotate(180deg);
   font: 800 1.6rem var(--font-display); letter-spacing: 0.04em; white-space: nowrap;

@@ -72,11 +72,19 @@ float standing(vec2 p, vec2 c, out float edge) {
     return step(q * 1.32 - n * 0.32, bayer8(k) + 0.0005);
   }
   if (u_kind == 2) {
-    // Drains like water off terrain, contour by contour.
-    float h = 0.5 + 0.5 * fbm(p * 0.0024 + 4.0);
-    float d = h - mix(-0.25, 1.25, q);
-    edge = 1.0 - smoothstep(0.0, 0.045, d);
-    return step(0.0, d) * (1.0 - step(1.0, q));
+    // The days go one at a time, each shrinking away. They drift with the pattern.
+    vec2 k = vec2(p.x, p.y + u_time * 2.0) / DAY;
+    vec2 off = fract(k) - 0.5;
+    float go = torn(c - off * DAY);
+    float half_ = 0.56 * (1.0 - clamp(go * 1.4 - 0.4 * hash(floor(k)), 0.0, 1.0));
+    return 1.0 - smoothstep(half_ - 0.05, half_ + 0.05, max(abs(off.x), abs(off.y)));
+  }
+  if (u_kind == 3) {
+    // Deleted line by line, behind an amber caret.
+    float row = floor((p.y + u_time * 2.0) / LINE);
+    float d = 0.5 - (q * 1.3 - 0.3 * hash(vec2(row, 5.0)));
+    edge = step(0.001, q) * (1.0 - smoothstep(0.0, 0.03, d));
+    return step(0.0, d);
   }
   // Printed dots shrink to nothing.
   const float CELL = 22.0;
@@ -116,7 +124,7 @@ void sheet() {
   float calm = mix(1.0, mix(0.35, 1.0, smoothstep(8.0, 30.0, abs(c.x - u_at.x - u_size.x * 0.5))), u_calm);
   vec3 col = pattern(u_kind, p, breathing(), calm);
   if (u_kind == 0) col = mix(col, u_pal[1] * 1.3, edge * step(0.06, length(col - u_pal[0])));
-  if (u_kind == 2) col = mix(col, u_pal[2], edge);
+  if (u_kind == 3) col = mix(col, u_pal[1], edge);
   outColor = vec4(toSrgb(clamp(col, 0.0, 1.0)) * on, on);
 }
 
@@ -134,5 +142,5 @@ void main() {
   float gap = smoothstep(u_gap.x - 10.0, u_gap.x + 70.0, p.y) * (1.0 - smoothstep(u_gap.y - 70.0, u_gap.y + 10.0, p.y));
   gap = max(gap * step(60.0, u_gap.y - u_gap.x), g * 0.5);
   vec3 full = pattern(u_kind, p, breath, 1.0);
-  outColor = vec4(toSrgb(mix(u_pal[0], full, mix(0.13, 1.0, gap))), 1.0);
+  outColor = vec4(toSrgb(mix(u_pal[0], full, mix(u_kind == 3 ? 0.03 : 0.13, 1.0, gap))), 1.0);
 }

@@ -76,10 +76,10 @@ export function hookTexture(world: World, aspect: number, aniso: number): THREE.
   return texture(c, aniso)
 }
 
-/** The four names as repeating wallpaper rows, stacked in one texture. */
-export function wallpaper(aniso: number): { map: THREE.CanvasTexture; aspects: [number, number, number, number] } {
+/** The flagship names as repeating wallpaper rows, stacked in one texture. */
+export function wallpaper(aniso: number): { map: THREE.CanvasTexture; aspects: number[] } {
   const rowH = 256
-  const { c, ctx } = canvas(2048, rowH * 4)
+  const { c, ctx } = canvas(2048, rowH * WORLDS.length)
   ctx.fillStyle = '#000'
   ctx.fillRect(0, 0, c.width, c.height)
   ctx.fillStyle = '#fff'
@@ -98,7 +98,7 @@ export function wallpaper(aniso: number): { map: THREE.CanvasTexture; aspects: [
     ctx.fillText(w.name, gap / 2, 208)
     ctx.restore()
     return width / rowH
-  }) as [number, number, number, number]
+  })
   const map = texture(c, aniso)
   map.wrapS = THREE.RepeatWrapping
   return { map, aspects }

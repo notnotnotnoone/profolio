@@ -56,6 +56,8 @@ export function createCover(): Cover | null {
     WebGLUniformLocation | null
   >
   const palettes = FLAGSHIPS.map((p) => paletteUniform(groundFirst(p.palette)))
+  // Completionist's strip is sign green, but its panel is asphalt.
+  const backdrops = FLAGSHIPS.map((p, i) => (p.id === 'completionist' ? paletteUniform(['#2B2D31', ...p.palette.slice(1)] as typeof p.palette) : palettes[i]))
   gl.bindVertexArray(gl.createVertexArray())
   gl.useProgram(program)
 
@@ -88,7 +90,7 @@ export function createCover(): Cover | null {
       begin(w, h, time)
       gl.uniform1i(at.u_mode, 0)
       gl.uniform1i(at.u_kind, kind)
-      gl.uniform3fv(at.u_pal, palettes[kind])
+      gl.uniform3fv(at.u_pal, backdrops[kind])
       gl.uniform2f(at.u_size, w, h)
       gl.uniform1f(at.u_vivid, 1)
       gl.uniform2f(at.u_gap, ...gap)
@@ -124,7 +126,7 @@ export function createCover(): Cover | null {
         gl.uniform2f(at.u_size, sw, sh)
         gl.uniform2f(at.u_at, x, y)
         // The chart is drawn across its whole column, so it keeps to it; the rest are carried along.
-        const slide = s.index === 3 && row ? 0 : s.slide
+        const slide = s.index === 4 && row ? 0 : s.slide
         gl.uniform2f(at.u_tex, x + (row ? slide : 0), y + (row ? 0 : slide))
         gl.uniform1f(at.u_tear, s.tear)
         gl.uniform3f(at.u_from, s.origin, s.reach, scene.hit)

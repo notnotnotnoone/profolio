@@ -104,14 +104,14 @@ export class Opening {
   private camera = new THREE.PerspectiveCamera(36, 1, 8, 9000)
   private sheets: THREE.ShaderMaterial[] = []
   private meshes: THREE.Mesh[] = []
-  private fieldMax: number[] = [0, 0, 0, 0]
+  private fieldMax: number[] = WORLDS.map(() => 0)
   private flood: THREE.ShaderMaterial
   private tokens: THREE.Mesh[] = []
   private tokenGroup = new THREE.Group()
   private env: THREE.Texture | null = null
   private aniso: number
-  private melt = [0, 0, 0, 0]
-  private meltAt = [0, 0, 0, 0].map(() => ({ x: 0, y: 0 }))
+  private melt = WORLDS.map(() => 0)
+  private meltAt = WORLDS.map(() => ({ x: 0, y: 0 }))
   private lastP = 0
   /** Scroll speed, signed and smoothed, about -1..1: what the loose parts respond to. */
   private pull = 0
@@ -125,7 +125,7 @@ export class Opening {
   private shock: [number, number, number, number] = [0.5, 0.5, 0, 0]
   private closed = false
   private hit = { at: -10, x: 0.5, y: 0.5 }
-  private landed = [false, false, false, false]
+  private landed = WORLDS.map(() => false)
   private scale = 1
   private slow = 0
   /** Fires as each sheet reaches its column. */
@@ -159,7 +159,7 @@ export class Opening {
         u_world: { value: WORLDS.map((w) => vec(linear(w.flood))) },
         u_type: { value: WORLDS.map((w) => vec(linear(w.tone))) },
         u_names: { value: wall.map },
-        u_nameAspect: { value: new THREE.Vector4(...wall.aspects) },
+        u_nameAspect: { value: wall.aspects },
         u_shadow: { value: 0 },
         u_ink: { value: 1 },
         u_card: { value: WORLDS.map(() => new THREE.Vector4()) },

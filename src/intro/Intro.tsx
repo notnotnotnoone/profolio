@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PANEL_COUNT, PANEL_INDICES } from '../deck/deckState'
 import { covered } from '../gl/covered'
 import { loadThemeFonts } from '../panel/fonts'
 import { barTone, follow, skipProgress, skipTime, type Box, type Stage } from '../world/flight'
@@ -30,7 +31,7 @@ function measureStage(): Stage {
     const r = el.getBoundingClientRect()
     return { x: r.left, y: r.top, w: r.width, h: r.height }
   })
-  const columns = cols.length === 4 && cols[0].h > 0 ? cols : [0, 1, 2, 3].map((i) => ({ x: (w / 4) * i, y: 0, w: w / 4, h }))
+  const columns = cols.length === PANEL_COUNT && cols[0].h > 0 ? cols : PANEL_INDICES.map((i) => ({ x: (w / PANEL_COUNT) * i, y: 0, w: w / PANEL_COUNT, h }))
   return { w, h, top: bar?.height ?? 46, bottom: 58, columns }
 }
 

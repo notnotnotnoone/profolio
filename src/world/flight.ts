@@ -1,10 +1,10 @@
 /**
  * The opening's choreography, as plain math (no DOM, no WebGL) so it can be tested.
  *
- * The handle fills the screen as four stacked words: not / not / not / noone. Each word is cut from
+ * The handle fills the screen as five stacked words: not / not / not / no / one. Each word is cut from
  * one flagship's texture. Scrolling (progress p, 0..1) then runs:
  *   swell    the slits in the letters close, so each word becomes a solid band
- *   curl     the four bands are pulled, one end first, into one rising ring
+ *   curl     the five bands are pulled, one end first, into one rising ring
  *   parade   the ring whips from flagship to flagship while each one's colour floods the page
  *   gather   it winds up, spins once more, and each sheet slaps onto a stack as it comes past
  *   tumble   the stack flips over a diagonal, its cards trailing one another
@@ -14,6 +14,8 @@
  * Units are CSS px from the viewport's centre, y down, z toward the viewer. At z = 0 the resting
  * camera maps 1 unit to 1 CSS px, which is how the landing lines up with the real deck.
  */
+
+import { PANEL_COUNT } from '../deck/deckState'
 
 export type Span = readonly [number, number]
 export type Box = { x: number; y: number; w: number; h: number }
@@ -53,7 +55,9 @@ export type Sheet = {
 
 export type Camera = { x: number; y: number; z: number; pitch: number; yaw: number; roll: number; fov: number }
 
-export const COUNT = 4
+export const COUNT = PANEL_COUNT
+/** Degrees between neighbours on the ring. */
+const STEP = 360 / COUNT
 
 export const BEATS = {
   swell: [0.006, 0.068] as Span,
@@ -137,7 +141,7 @@ export const skipProgress = (seconds: number) => along(SKIP, seconds, 1)
 /** Margin around, and gap between, the word bands. */
 export const bandGap = (s: Stage) => Math.max(6, Math.min(s.w, s.h) * 0.012)
 
-/** The word bands: four equal rows filling the space between the top bar and the bottom controls. */
+/** The word bands: equal rows filling the space between the top bar and the bottom controls. */
 export function wordBand(i: number, s: Stage): Box {
   const g = bandGap(s)
   const h = (s.h - s.top - s.bottom - g * (COUNT - 1)) / COUNT
@@ -146,7 +150,7 @@ export function wordBand(i: number, s: Stage): Box {
 
 /** Ring size: as big as fits the narrower way round, but never tiny on a tall phone. */
 export const ringRadius = (s: Stage) => Math.min(s.h * 0.5, Math.max(s.w * 0.33, s.h * 0.23))
-export const sheetLen = (s: Stage) => (ringRadius(s) * Math.PI) / 2
+export const sheetLen = (s: Stage) => (ringRadius(s) * 2 * Math.PI) / COUNT
 export const sheetWid = (s: Stage) => ringRadius(s) * 0.74
 /** Climb from one sheet to the next: a full turn rises past one sheet's height, so the ends clear. */
 export const ringRise = (s: Stage) => (sheetWid(s) * 1.18) / COUNT
@@ -165,7 +169,7 @@ function steps(x: number): number {
   return n + lerp(f, whip(clamp01((f - 0.05) / 0.9)), 0.84)
 }
 
-const PARADE_END = 3.1
+const PARADE_END = COUNT - 0.9
 const T0 = steps(PARADE_END)
 const paradeAt = (p: number) => clamp01((p - BEATS.parade[0]) / (BEATS.parade[1] - BEATS.parade[0])) * PARADE_END
 /** The last spin gathers speed right up to the final slap. */
@@ -173,7 +177,7 @@ const RUN_UP = 0.13
 const RUN_POW = 1.55
 const LAST_TURN = 2 * COUNT - 1
 
-/** How many quarter turns the ring has made: 0 = flexrouter in front, 1 = STUDIO/0, and so on. */
+/** How many places round the ring has turned: 0 = flexrouter in front, 1 = STUDIO/0, and so on. */
 export function quarterTurns(p: number): number {
   if (p <= BEATS.parade[1]) return steps(paradeAt(p))
   const g = clamp01((p - BEATS.gather[0]) / (BEATS.gather[1] - BEATS.gather[0]))
@@ -185,13 +189,13 @@ const EPS = 0.0015
 const turnRate = (p: number) => ((quarterTurns(p + EPS) - quarterTurns(p - EPS)) / (2 * EPS)) * 0.0175
 
 /** When each sheet hits the stack: as it comes round to the front. */
-export const SLAPS = [0, 1, 2, 3].map((i) => {
+export const SLAPS = Array.from({ length: COUNT }, (_, i) => {
   const g = RUN_UP + (1 - RUN_UP) * Math.pow((COUNT + i - T0) / (LAST_TURN - T0), 1 / RUN_POW)
   return lerp(BEATS.gather[0], BEATS.gather[1], g)
 })
 
 /** When each card hits its column. */
-export const HITS = [0.896, 0.923, 0.949, 0.975]
+export const HITS = Array.from({ length: COUNT }, (_, i) => 0.891 + i * 0.021)
 const FLIGHT = 0.07
 /** How long a landing takes to settle. */
 const SETTLE = 0.024
@@ -247,16 +251,16 @@ function stackPose(i: number, p: number, s: Stage): Place {
 
   // Opens from the top card down, each on its own arc; the open hand then keeps drifting.
   const f = whip(beat(p, stagger(BEATS.fan, COUNT - 1 - i, 0.22), (t) => t) * 0.86 + 0.14 * clamp01((p - BEATS.fan[0]) / 0.1))
-  const drift = beat(p, [BEATS.fan[0], HITS[2]], smooth) - 0.5
+  const drift = beat(p, [BEATS.fan[0], HITS[COUNT - 2]], smooth) - 0.5
   const k = side(i)
   if (tall(s)) {
-    o.x += (k * W * 0.13 - drift * W * 0.2) * f
-    o.y += (k * W * 0.46 - drift * W * 0.25) * f
-    o.roll = (k * -9 + drift * 10) * f - 5 * f
+    o.x += (k * W * 0.1 - drift * W * 0.2) * f
+    o.y += (k * W * 0.35 - drift * W * 0.25) * f
+    o.roll = (k * -7 + drift * 10) * f - 5 * f
   } else {
-    o.x += (k * W * 0.66 - drift * W * 0.55) * f
-    o.y += (k * k * W * 0.055 + k * drift * W * 0.12) * f
-    o.roll = (k * 10.5 - drift * 14) * f
+    o.x += (k * W * 0.5 - drift * W * 0.55) * f
+    o.y += (k * k * W * 0.031 + k * drift * W * 0.12) * f
+    o.roll = (k * 8 - drift * 14) * f
   }
   // Leaning the same way, so each card clears the next like shingles.
   o.heading = 9 * f
@@ -264,10 +268,10 @@ function stackPose(i: number, p: number, s: Stage): Place {
   return o
 }
 
-/** The last band curls the short way round, the others onward. */
-const WAY_ROUND = [0, 0, 0, 360]
+/** The last two bands curl the short way round, the others onward. */
+const WAY_ROUND = [0, 0, 0, 360, 360]
 /** On the way to the ring each band takes its own depth (in radii), so none passes through another. */
-const PASS = [1.33, 0.25, -1.31, 0.65]
+const PASS = [2.03, -0.11, -2.24, 0.16, 1.18]
 
 export function sheetPose(i: number, p: number, s: Stage): Sheet {
   const full = sheetLen(s)
@@ -289,7 +293,7 @@ export function sheetPose(i: number, p: number, s: Stage): Sheet {
   const size = 1 + 0.07 * clamp01(rate) * c - 0.1 * beat(p, [BEATS.gather[0], BEATS.gather[0] + 0.045], smooth)
   const R = ringRadius(s) * size
   // Once round to the front it is on the stack, and leaves the ring for good.
-  const heading = Math.max(-360, i * 90 - turn * 90) - WAY_ROUND[i]
+  const heading = Math.max(-360, (i - turn) * STEP) - WAY_ROUND[i]
   // Drawn in, the sheets shorten with the ring, or their ends would run into each other.
   const L = full * Math.min(1, size * 0.995)
   const o: Sheet = {
@@ -317,7 +321,7 @@ export function sheetPose(i: number, p: number, s: Stage): Sheet {
 
   // Coming round to the front, each sheet straightens, takes the card's shape and slaps onto the stack.
   const W = cardWid(s)
-  const near = clamp01(1 - ((COUNT + i - turn) * 90) / 84)
+  const near = clamp01(1 - ((COUNT + i - turn) * STEP) / (STEP * 0.933))
   if (near <= 0) return o
   const k = smooth(near)
   const slap = near * near * near
@@ -412,11 +416,11 @@ export function cameraPose(p: number, s: Stage): Camera {
   const W = cardWid(s)
   const turn = quarterTurns(p)
   const rate = turnRate(p)
-  const ring = beat(p, BEATS.curl) * (1 - beat(p, [SLAPS[1], SLAPS[3] + 0.02], smooth))
-  const stack = beat(p, [BEATS.gather[0], SLAPS[3]], smooth)
+  const ring = beat(p, BEATS.curl) * (1 - beat(p, [SLAPS[1], SLAPS[COUNT - 1] + 0.02], smooth))
+  const stack = beat(p, [BEATS.gather[0], SLAPS[COUNT - 1]], smooth)
   const under = hump(p, BEATS.gather[1] - 0.012, BEATS.fan[1] - 0.02)
   const fan = beat(p, [BEATS.tumble[1] - 0.07, BEATS.fan[1]], smooth)
-  const rest = beat(p, [BEATS.fan[1] + 0.012, HITS[2]], smooth)
+  const rest = beat(p, [BEATS.fan[1] + 0.012, HITS[COUNT - 2]], smooth)
 
   const at = stackAt(p, s)
   let view = lerp(s.h, s.h + R * 0.4, beat(p, BEATS.curl))
@@ -492,13 +496,13 @@ export const paperMix = (p: number) => beat(p, BEATS.paper, smooth)
 export function pageTurns(p: number): number {
   if (p <= BEATS.gather[0]) return quarterTurns(p)
   return (
-    lerp(T0, 4, beat(p, [SLAPS[1], SLAPS[3] + 0.012])) +
+    lerp(T0, COUNT, beat(p, [SLAPS[1], SLAPS[COUNT - 1] + 0.012])) +
     beat(p, [BEATS.tumble[0] + 0.03, BEATS.tumble[1] - 0.03]) +
     beat(p, [BEATS.fan[0] + 0.012, BEATS.fan[1] - 0.012])
   )
 }
 /** The names on the page thin out once the cards take over. */
-export const nameMix = (p: number) => 1 - beat(p, [BEATS.gather[0] + 0.02, SLAPS[3]], smooth)
+export const nameMix = (p: number) => 1 - beat(p, [BEATS.gather[0] + 0.02, SLAPS[COUNT - 1]], smooth)
 
 /** A sheet's four corners on screen, viewport px. The camera's own turn is undone first. */
 function corners(o: Sheet, cam: Camera, s: Stage): Array<readonly [number, number]> {
@@ -531,20 +535,22 @@ function inside(px: number, py: number, quad: Array<readonly [number, number]>):
   return true
 }
 
+/** Each sheet's own ground, in the same terms as the page's below. */
+const SHEET_TONES = [0, 2, 2, 0, 0]
 /** Whether the top bar's text should be light: judged from what is really behind its two ends, page or sheet. */
 export function barTone(p: number, s: Stage): 'light' | 'dark' {
   const front = ((Math.round(pageTurns(p)) % COUNT) + COUNT) % COUNT
   // 0 is a dark ground, 1 a bright colour, 2 white or paper.
-  const page = paperMix(p) > 0.9 ? 2 : floodMix(p) > 0.9 && front === 3 ? 0 : 1
+  const page = paperMix(p) > 0.9 ? 2 : floodMix(p) > 0.9 && front === COUNT - 1 ? 0 : 1
   const cam = cameraPose(p, s)
-  const poses = [0, 1, 2, 3].map((i) => sheetPose(i, p, s))
+  const poses = SHEET_TONES.map((_, i) => sheetPose(i, p, s))
   const quads = poses.map((o) => corners(o, cam, s))
   const order = paintOrder(poses, cam, p, [])
-  const grounds = [60, s.w - 90].map((x) => order.reduce((under, i) => (inside(x, s.top / 2, quads[i]) ? (i % 2 ? 2 : 0) : under), page))
+  const grounds = [60, s.w - 90].map((x) => order.reduce((under, i) => (inside(x, s.top / 2, quads[i]) ? SHEET_TONES[i] : under), page))
   return grounds.includes(0) && !grounds.includes(2) ? 'light' : 'dark'
 }
 
 /** The archive tokens' share of the ring, and how far the closing stack has thrown them. */
 export const tokenMix = (p: number) => beat(p, [0.13, 0.24], easeOut) * (p < BLAST[1] ? 1 : 0)
-const BLAST: Span = [SLAPS[3], SLAPS[3] + 0.075]
+const BLAST: Span = [SLAPS[COUNT - 1], SLAPS[COUNT - 1] + 0.075]
 export const blastMix = (p: number) => clamp01((p - BLAST[0]) / (BLAST[1] - BLAST[0]))

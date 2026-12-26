@@ -1,12 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FLAGSHIPS } from '../data/projects'
+import { BODIES, PITCH_BACKDROPS, PITCH_EXTRAS, STAGES } from '../demos/stages'
 import { FlagshipPanel } from './FlagshipPanel'
 import { THEMES } from './themes'
 
-const IDX = [0, 1, 2, 3] as const
+const IDX = [0, 1, 2, 3, 4] as const
 
-function panel(i: 0 | 1 | 2 | 3, isOpen: boolean, overrides: Partial<React.ComponentProps<typeof FlagshipPanel>> = {}) {
+function panel(i: 0 | 1 | 2 | 3 | 4, isOpen: boolean, overrides: Partial<React.ComponentProps<typeof FlagshipPanel>> = {}) {
   const project = FLAGSHIPS[i]
   return (
     <FlagshipPanel
@@ -43,13 +44,13 @@ describe('FlagshipPanel', () => {
   })
 
   it('Completionist primary reads Download ↗ and is a link', () => {
-    render(panel(2, true))
+    render(panel(3, true))
     expect(screen.getByRole('link', { name: 'Download ↗' })).toHaveAttribute('href', expect.stringContaining('releases'))
   })
 
   it.each(IDX)('closed panel %i renders only the strip, with nothing interactive', (i) => {
     const { container } = render(panel(i, false))
-    expect(screen.getByText(`0${i + 1}/04`)).toBeInTheDocument()
+    expect(screen.getByText(`0${i + 1}/05`)).toBeInTheDocument()
     expect(screen.getByText(FLAGSHIPS[i].name)).toHaveClass('strip-name')
     expect(container.querySelectorAll('.strip-rail i')).toHaveLength(5)
     expect(screen.queryByText(`stage-${i}`)).toBeNull()
@@ -59,8 +60,29 @@ describe('FlagshipPanel', () => {
   })
 
   it('renders extra after the stage', () => {
-    render(panel(2, true, { extra: <div>roadmap</div> }))
+    render(panel(3, true, { extra: <div>roadmap</div> }))
     expect(screen.getByText('roadmap')).toBeInTheDocument()
+  })
+
+  it('a body takes the place of the pitch and stage, inside the same shell', () => {
+    const { container } = render(panel(0, true, { body: <div>picture</div> }))
+    expect(screen.getByText('picture').parentElement).toHaveClass('panel-body', 'panel-body--own')
+    expect(container.querySelector('.panel-pitch, .panel-stage, .panel-spec')).toBeNull()
+    expect(container.querySelector('.panel-spine')).not.toBeNull()
+    expect(container.querySelector('.panel-header')).not.toBeNull()
+    expect(container.querySelector('.panel-footer')).not.toBeNull()
+  })
+
+  it.each(IDX)('panel %i without a body keeps the pitch and stage columns', (i) => {
+    const { container } = render(panel(i, true))
+    const body = container.querySelector('.panel-body') as HTMLElement
+    expect(body.className).toBe('panel-body')
+    expect(Array.from(body.children, (c) => c.className)).toEqual(['panel-pitch', 'panel-stage'])
+  })
+
+  it('flexrouter, tokenshare and lynxhorizon have bodies of their own; the other two keep their stage, pitch extra and backdrop', () => {
+    expect(Object.keys(BODIES).sort()).toEqual(['flexrouter', 'lynxhorizon', 'tokenshare'])
+    for (const map of [STAGES, PITCH_EXTRAS, PITCH_BACKDROPS]) expect(Object.keys(map).sort()).toEqual(['completionist', 'studio0'])
   })
 
   it('a stage or extra that throws shows one quiet line, and the rest of the panel stays', () => {
@@ -68,9 +90,9 @@ describe('FlagshipPanel', () => {
     const Boom = () => {
       throw new Error('demo blew up')
     }
-    render(panel(2, true, { stage: <Boom />, extra: <Boom /> }))
+    render(panel(3, true, { stage: <Boom />, extra: <Boom /> }))
     expect(screen.getAllByText("This demo didn't load. The links above still work.")).toHaveLength(2)
-    expect(screen.getByRole('heading', { name: FLAGSHIPS[2].name })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: FLAGSHIPS[3].name })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download ↗' })).toBeInTheDocument()
     quiet.mockRestore()
   })
@@ -78,8 +100,9 @@ describe('FlagshipPanel', () => {
   it.each([
     [0, 'flexrouter · number grid'],
     [1, 'studio0 · pixel dither'],
-    [2, 'completionist · contour lines'],
-    [3, 'lynxhorizon · halftone chart'],
+    [2, 'tokenshare · calendar of days'],
+    [3, 'completionist · finished words'],
+    [4, 'lynxhorizon · halftone chart'],
   ] as const)('panel %i footer reads theme · texture (spec §6.5)', (i, text) => {
     const { container } = render(panel(i, true))
     const footer = container.querySelector('.panel-footer') as HTMLElement

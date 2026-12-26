@@ -1,0 +1,116 @@
+/* lynxhorizon's panel body: a sidebar and a stage over one clay world. */
+.lxc {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  background: #1c3fb0;
+}
+.lxc-canvas canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+.lxc-side {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 35%; box-sizing: border-box; z-index: 2;
+  padding: clamp(14px, 5.2cqh, 36px) 0 clamp(12px, 4cqh, 28px) clamp(20px, 3.3cqw, 34px);
+  display: flex; flex-direction: column;
+  overflow: hidden auto; scrollbar-width: none;
+  pointer-events: none;
+}
+/* The column itself lets drags through to the clay; its words don't. */
+.lxc-side > * { pointer-events: auto; flex: none; }
+.lxc .lxc-side .panel-hook {
+  font: 600 clamp(22px, min(4.1cqw, 6cqh), 42px)/1.02 var(--font-display);
+  letter-spacing: -0.035em;
+}
+.lxc-tabs { margin-top: clamp(10px, 4.6cqh, 32px); max-width: 290px; border-top: 1px solid #ffffff40; }
+.lxc-tabs button {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between;
+  width: 100%; cursor: pointer; padding: clamp(5px, 1.6cqh, 11px) 0; border-bottom: 1px solid #ffffff40;
+  font: 500 clamp(15px, 2.6cqh, 18px)/1.3 var(--font-body); letter-spacing: -0.01em; color: #c9d6ff;
+  transition: color 0.2s;
+}
+.lxc-tabs button::after {
+  content: ''; flex: none; width: 22px; height: 5px; background: var(--accent);
+  transform: scaleX(0); transform-origin: right; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lxc-tabs button:hover, .lxc-tabs button[aria-pressed='true'] { color: #fff; }
+.lxc-tabs button[aria-pressed='true']::after { transform: none; }
+.lxc button:focus-visible, .lxc a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.lxc-say { margin-top: clamp(10px, 2.6cqh, 18px); max-width: 290px; min-height: 5.4em; font-size: clamp(14px, 2.5cqh, 17px); line-height: 1.45; text-wrap: pretty; }
+.lxc-say p { margin: 0; }
+.lxc-say a, .lxc-foot a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.lxc-say code {
+  display: block; width: max-content; margin-top: clamp(8px, 1.8cqh, 12px); padding: 7px 11px; border-radius: 4px;
+  background: #0f2470; font: 500 14px var(--font-mono); font-variant-ligatures: none;
+}
+.lxc-foot { margin: auto 0 0; padding-top: 8px; max-width: 290px; font-size: clamp(13px, 2.2cqh, 15px); line-height: 1.45; color: #dbe4ff; }
+
+.lxc-stage { position: absolute; top: 0; bottom: 0; left: 35%; right: 0; cursor: grab; touch-action: pan-y; }
+.lxc-stage:active { cursor: grabbing; }
+.lxc-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.lxc-label {
+  position: absolute; left: 0; top: 0; width: max-content; text-align: center; pointer-events: none; opacity: 0;
+  font-weight: 500; font-size: 16px; line-height: 1.2; will-change: transform;
+  /* lit clay is pale enough to lose white words: a soft dark halo keeps them apart */
+  text-shadow: 0 0 2px #0a1c66, 0 0 5px #0a1c66, 0 0 12px #0a1c66cc;
+}
+.lxc-label b { display: block; font-weight: 600; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.lxc-label span { display: block; }
+.lxc-label--big { font-size: 17px; }
+.lxc-label--big b { font-size: clamp(44px, 9cqh, 64px); letter-spacing: -0.03em; }
+
+/* A short window: smaller words, so the sidebar still fits without scrolling. */
+@container (max-height: 540px) {
+  .lxc .lxc-side .panel-hook { font-size: 24px; }
+  .lxc-tabs button { padding: 4px 0; font-size: 14px; }
+  .lxc-say { min-height: 0; font-size: 13px; }
+  .lxc-say code { font-size: 12px; padding: 5px 9px; }
+  .lxc-foot { font-size: 12px; }
+}
+
+/* Without WebGL: the same numbers in plain HTML. */
+.lxc[data-plain] .lxc-labels { display: none; }
+.lxc[data-plain] .lxc-stage { cursor: auto; }
+.lxc-plain { position: absolute; inset: 0; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; justify-content: center; }
+.lxc-plain ul { list-style: none; margin: 0; padding: 0; }
+.lxc-plain b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.lxc-plain i { display: block; background: #fff; border-radius: 3px; }
+.lxc-plain li:first-child i { background: var(--accent); }
+.lxc-plain-model { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.lxc-plain-model b { font-size: 28px; }
+.lxc-plain-bars { display: grid; gap: 18px; }
+.lxc-plain-bars li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+.lxc-plain-bars b { font-size: 22px; }
+/* 1x is 1/28,930 of the longest bar: a hairline is the honest size */
+.lxc-plain-bars i { grid-column: 1 / -1; height: 14px; min-width: 1px; }
+.lxc-plain-columns { height: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.lxc-plain-columns li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; min-height: 0; text-align: center; font-size: 14px; }
+.lxc-plain-columns b { font-size: 24px; }
+.lxc-plain-columns i { width: 100%; max-width: 90px; }
+.lxc-plain-columns span { min-height: 2.5em; }
+.lxc-plain-run { display: grid; justify-items: center; gap: 8px; }
+.lxc-plain-run b { font-size: 64px; }
+.lxc-plain-run div { width: 100%; height: 18px; margin-top: 20px; border-radius: 9px; background: #0f2470; overflow: hidden; }
+.lxc-plain-run i { width: 100%; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+
+/* Phone: the sidebar first, then the picture under it. */
+@media (max-width: 767px) {
+  .lxc { flex: none; container-type: inline-size; display: flex; flex-direction: column; overflow: visible; }
+  .lxc-side { position: relative; width: auto; padding: 26px 20px 4px; overflow: visible; }
+  .lxc .lxc-side .panel-hook { font-size: clamp(28px, 9.6cqw, 38px); }
+  .lxc-tabs { margin-top: 24px; max-width: none; }
+  .lxc-tabs button { padding: 11px 0; font-size: 18px; }
+  .lxc-say { margin-top: 18px; max-width: none; min-height: 4.4em; font-size: 16px; }
+  .lxc-foot { margin-top: 14px; max-width: none; font-size: 15px; }
+  .lxc-stage { position: relative; left: 0; height: 480px; }
+  .lxc-canvas canvas {
+    bottom: auto;
+    /* fade the picture's top into the sidebar's blue, so no line shows where they meet */
+    -webkit-mask-image: linear-gradient(transparent, #000 110px);
+    mask-image: linear-gradient(transparent, #000 110px);
+  }
+  .lxc-label { font-size: 12px; }
+  .lxc-label b { font-size: 20px; }
+  .lxc-label--big { font-size: 15px; }
+  .lxc-label--big b { font-size: 44px; }
+  .lxc-plain { padding: 24px 20px; }
+}

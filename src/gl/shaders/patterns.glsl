@@ -1,4 +1,4 @@
-// The four project textures. Shared by the deck strips (strips.frag.glsl) and the 3D ribbons
+// The five project textures. Shared by the deck strips (strips.frag.glsl) and the 3D ribbons
 // (src/world), so a ribbon that lands on a strip is already the same picture.
 // The including shader declares: u_pal[5], u_size, u_time, u_dpr, u_vivid.
 
@@ -90,29 +90,63 @@ vec3 dither(vec2 p, float breath, float calm) {
   return mix(u_pal[0], ink(band), on * mix(0.75, 1.0, u_vivid));
 }
 
-// ---- 2: contour lines (Completionist) ----
-vec3 contours(vec2 p, float breath, float calm) {
-  float h = fbm(p * 0.0032 + vec2(u_time * 0.004, 0.0));
-  float lv = h * 6.0 + u_time * 0.03; // levels creep slowly, like a tide
-  float d = abs(fract(lv + 0.5) - 0.5) / fwidth(lv) / u_dpr; // CSS px to the nearest line
-  bool major = mod(floor(lv + 0.5), 5.0) < 0.5;
-  float halfW = major ? 1.1 : 0.55;
-  float line = 1.0 - smoothstep(halfW - 0.5, halfW + 0.5, d);
-  vec3 base = mix(u_pal[0], u_pal[1], 0.07 * mod(floor(lv), 2.0) * calm);
-  float strength = (major ? mix(0.38, 1.0, u_vivid) : mix(0.16, 0.5, u_vivid)) * (0.8 + 0.2 * breath) * calm;
-  return mix(base, major ? u_pal[2] : u_pal[3], line * strength);
+// ---- 2: calendar of days (TokenShare) ----
+// One square per day, in the colour of whichever friend used it, deeper on the busier days.
+const vec3 PINK = vec3(1.0, 0.115, 0.366); // the fifth person, #ff5fa2 in linear light
+vec3 person(int i) {
+  return i == 2 ? PINK : u_pal[i < 2 ? i + 1 : i];
 }
 
-// ---- 3: halftone chart (lynxhorizon-1) ----
-// Graph-paper grid on cream stock, with a drifting forecast cone plotted in halftone dots:
-// vermillion on the central estimate, cobalt on the outer band, ink on the tail.
+const float DAY = 10.0;
+vec3 days(vec2 p, float breath, float calm) {
+  p.y += u_time * 2.0;
+  vec2 c = floor(p / DAY);
+  vec2 q = abs(p - (c + 0.5) * DAY);
+  float in_ = 1.0 - smoothstep(-0.4, 0.4, length(max(q - 2.5, 0.0)) - 1.5);
+  float n = snoise(c * vec2(0.09, 0.07) + vec2(0.0, u_time * 0.02)) + 0.5 * (hash(c) - 0.5);
+  float lv = floor(smoothstep(-0.25, 0.75, n) * (0.88 + 0.12 * breath) * 4.99) / 4.0;
+  float t = 0.5 + 0.5 * snoise(c * 0.05 + vec2(u_time * 0.008, 4.0));
+  return mix(u_pal[0], mix(u_pal[0] * 0.9, person(min(int(t * 5.0), 4)), lv), in_ * calm);
+}
+
+// ---- 3: words being finished (Completionist) ----
+// Lines of words: the pale start is what was typed, the amber rest is what the app filled in.
+const float LINE = 11.0;
+vec3 words(vec2 p, float breath, float calm) {
+  p.y += u_time * 2.0;
+  float row = floor(p.y / LINE);
+  float y = p.y - row * LINE;
+  const float SLOT = 36.0;
+  float x = p.x + hash(vec2(row, 77.0)) * 90.0;
+  float i = floor(x / SLOT);
+  float cut = (i + 0.7 * hash(vec2(i, row)) - 0.35) * SLOT;
+  float next = (i + 1.0 + 0.7 * hash(vec2(i + 1.0, row)) - 0.35) * SLOT;
+  if (x < cut) { next = cut; i -= 1.0; cut = (i + 0.7 * hash(vec2(i, row)) - 0.35) * SLOT; }
+  else if (x >= next) { cut = next; i += 1.0; next = (i + 1.0 + 0.7 * hash(vec2(i + 1.0, row)) - 0.35) * SLOT; }
+  float len = next - cut - 6.0;
+  float at = x - cut;
+  float r = 2.0;
+  vec2 q = abs(vec2(at - len * 0.5, y - 5.5)) - vec2(len * 0.5, 2.5) + r;
+  float in_ = 1.0 - smoothstep(-0.4, 0.4, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r);
+  float n = snoise(vec2((cut + len * 0.5) * 0.0085, row * 0.07) + vec2(0.0, u_time * 0.03));
+  float glow = smoothstep(-0.05, 0.5, n) * (0.75 + 0.25 * breath);
+  float typed = max(5.0, len * (0.2 + 0.2 * hash(vec2(i, row + 31.0))));
+  float done = step(typed, at) * step(0.2, glow);
+  float slit = smoothstep(0.4, 1.1, abs(at - typed - 0.5)) + 1.0 - step(0.2, glow);
+  vec3 k = done > 0.5 ? u_pal[1] : u_pal[3];
+  return mix(u_pal[0], k, in_ * clamp(slit, 0.0, 1.0) * mix(0.012, 1.0, glow) * calm);
+}
+
+// ---- 4: halftone chart (lynxhorizon-1) ----
+// Graph paper on cobalt stock, with a drifting forecast cone plotted in halftone dots:
+// orange on the central estimate, white on the outer bands.
 float graphLine(vec2 p, float cell, float w) {
   vec2 q = abs(fract(p / cell - 0.5) - 0.5) * cell;
   float d = min(q.x, q.y);
   return 1.0 - smoothstep(w - 0.5, w + 0.5, d);
 }
 
-vec3 blueprint(vec2 p, float breath, float calm) {
+vec3 forecast(vec2 p, float breath, float calm) {
   // fine graph paper: 22 px minor cells, 110 px major rules
   float minor = graphLine(p, 22.0, 0.5);
   float major = graphLine(p, 110.0, 0.9);
@@ -144,6 +178,7 @@ vec3 blueprint(vec2 p, float breath, float calm) {
 vec3 pattern(int kind, vec2 p, float breath, float calm) {
   return kind == 0 ? digits(p, breath, calm)
     : kind == 1 ? dither(p, breath, calm)
-    : kind == 2 ? contours(p, breath, calm)
-    : blueprint(p, breath, calm);
+    : kind == 2 ? days(p, breath, calm)
+    : kind == 3 ? words(p, breath, calm)
+    : forecast(p, breath, calm);
 }

@@ -16,8 +16,8 @@ describe('the detent', () => {
 
   it('strains only while pushed, and only away from its stop', () => {
     expect(strain(2.4, 2, 0)).toBeCloseTo(0)
-    expect(strain(2.4, 2, 1)).toBeGreaterThan(0.05)
-    expect(strain(1.6, 2, -1)).toBeLessThan(-0.05)
+    expect(strain(2.4, 2, 1)).toBeGreaterThan(0.03)
+    expect(strain(1.6, 2, -1)).toBeLessThan(-0.03)
     expect(strain(1.6, 2, 1)).toBeCloseTo(0)
   })
 })

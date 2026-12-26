@@ -8,18 +8,13 @@ describe('projects data', () => {
     expect(FLAGSHIPS).toHaveLength(PANEL_COUNT)
   })
 
-  it('archive holds the eight other projects, newest first', () => {
-    expect(ARCHIVE.map((p) => p.id)).toEqual(['brain', 'reshuffle', 'coma', 'ytphone', 'synced', 'roadmap', 'stash', 'agora'])
+  it('archive holds the nine other projects, strongest first', () => {
+    expect(ARCHIVE.map((p) => p.id)).toEqual(['coma', 'reshuffle', 'brain', 'farmtofridge', 'stash', 'agora', 'roadmap', 'ytphone', 'synced'])
   })
 
   it('uses the agreed public names: flagships keep their casing, archive is lowercase', () => {
     expect(FLAGSHIPS.map((p) => p.name)).toEqual(['flexrouter', 'STUDIO/0', 'TokenShare', 'Completionist', 'lynxhorizon-1'])
-    expect(ARCHIVE.map((p) => p.name)).toEqual(['brain', 'reshuffle', 'coma', 'ytphone', 'synced', 'roadmap', 'stash', 'agora'])
-  })
-
-  it('archive is sorted by shipped, newest first', () => {
-    const shipped = ARCHIVE.map((p) => p.shipped)
-    expect(shipped).toEqual([...shipped].sort().reverse())
+    expect(ARCHIVE.map((p) => p.name)).toEqual(['coma', 'reshuffle', 'brain', 'farm-to-fridge', 'stash', 'agora', 'roadmap', 'ytphone', 'synced'])
   })
 
   it('every project has five hex palette colors and a YYYY-MM date', () => {
@@ -62,8 +57,9 @@ describe('projects data', () => {
   })
 
   it('links brain to its weights and its own repo', () => {
-    expect(ARCHIVE[0].primary).toEqual({ label: 'Weights ↗', href: 'https://huggingface.co/notnotnotnoone/completionist-brain' })
-    expect(ARCHIVE[0].repo.href).toBe('https://github.com/notnotnotnoone/completionist-brain')
+    const brain = ARCHIVE.find((p) => p.id === 'brain')!
+    expect(brain.primary).toEqual({ label: 'Weights ↗', href: 'https://huggingface.co/notnotnotnoone/completionist-brain' })
+    expect(brain.repo.href).toBe('https://github.com/notnotnotnoone/completionist-brain')
   })
 
   it('never contains the owner full name', () => {

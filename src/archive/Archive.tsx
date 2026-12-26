@@ -82,17 +82,17 @@ type Part = { el: HTMLElement; on: number; pose: (d: number, v: number) => strin
 
 /**
  * Followers chase the drum's stop at their own pace, so the parts of a project leave and arrive one
- * after another and each settles in its own time. Lead, details, links, then the tags and the letters.
+ * after another. They are damped to settle without a visible bounce. Lead, details, links, then the tags and the letters.
  */
 const LETTERS = 12
 const TAGS = 6
 const [LEAD, DETAILS, LINKS, TAG0, LETTER0] = [0, 1, 2, 3, 3 + TAGS]
 const FOLLOW: [w: number, z: number][] = [
-  [10.8, 0.72],
-  [10, 0.76],
-  [9.4, 0.74],
-  ...Array.from({ length: TAGS }, (_, i): [number, number] => [13 - i * 0.5, 0.72]),
-  ...Array.from({ length: LETTERS }, (_, i): [number, number] => [14 - i * 0.55, 0.66]),
+  [10.8, 0.95],
+  [10.2, 0.95],
+  [9.8, 0.95],
+  ...Array.from({ length: TAGS }, (_, i): [number, number] => [12 - i * 0.3, 0.95]),
+  ...Array.from({ length: LETTERS }, (_, i): [number, number] => [13 - i * 0.3, 0.95]),
 ]
 const px = (n: number) => `${n.toFixed(1)}px`
 const deg = (n: number) => `${n.toFixed(2)}deg`
@@ -104,24 +104,24 @@ function partsOf(card: HTMLElement, w: number, h: number): Part[] {
     {
       el: get('.archive-lead'),
       on: LEAD,
-      pose: (d, v) => `translate(${px(-Math.abs(d) * w * 0.05)}, ${px(d * h * 0.66)}) rotate(${deg(d * -7)}) skewY(${deg(v * -5)})`,
+      pose: (d, v) => `translateY(${px(d * h * 0.3)}) rotate(${deg(d * -1.5)})`,
     },
     {
       el: get('.archive-details'),
       on: DETAILS,
-      pose: (d, v) => `translateY(${px(d * h * 0.85)}) rotate(${deg(d * 5)}) skewY(${deg(v * 3)})`,
+      pose: (d, v) => `translateY(${px(d * h * 0.36)}) rotate(${deg(d)})`,
     },
     {
       el: get('.archive-links'),
       on: LINKS,
-      pose: (d, v) => `translate(${px(-Math.abs(d) * w * 0.03)}, ${px(d * h * 1.05)}) rotate(${deg(d * -9 + v * -2)})`,
+      pose: (d, v) => `translateY(${px(d * h * 0.42)}) rotate(${deg(d * -1.5)})`,
     },
   ]
   card.querySelectorAll<HTMLElement>('.archive-tags li').forEach((el, i) => {
     parts.push({
       el,
       on: TAG0 + Math.min(TAGS - 1, i),
-      pose: (d, v) => `translateY(${px(d * h * 0.95)}) rotate(${deg(d * (i % 2 ? -26 : 26) + v * 4)})`,
+      pose: (d, v) => `translateY(${px(d * h * 0.4)}) rotate(${deg(d * (i % 2 ? -4 : 4))})`,
     })
   })
   const name = get('.archive-name')
@@ -134,14 +134,14 @@ function partsOf(card: HTMLElement, w: number, h: number): Part[] {
       el,
       on: LETTER0 + Math.round((i / Math.max(1, letters.length - 1)) * (LETTERS - 1)),
       // The name is printed on the same drum: it rolls up over the foot of the page, opening out
-      // from a tight bunch, and is flung off over the top. Speed stretches it tall.
+      // from a slight bunch, and rolls off over the top. Speed stretches it a touch.
       pose: (d, v) => {
         const far = Math.min(1, Math.abs(d))
-        const y = d > 0 ? d * tall * 1.35 : d * h * 0.92
+        const y = d > 0 ? d * tall * 1.2 : d * h * 0.45
         const fast = Math.min(1, Math.abs(v))
         return (
-          `perspective(1100px) translate(${px(-out * 0.34 * far)}, ${px(y)}) rotateX(${deg(clamp(d, -1, 1) * -64)}) ` +
-          `rotate(${deg(d < 0 ? d * 13 * turn : 0)}) scale(${(1 - 0.38 * far - fast * 0.05).toFixed(4)}, ${(1 + fast * 0.2).toFixed(4)})`
+          `perspective(1100px) translate(${px(-out * 0.1 * far)}, ${px(y)}) rotateX(${deg(clamp(d, -1, 1) * -40)}) ` +
+          `rotate(${deg(d < 0 ? d * 2.5 * turn : 0)}) scale(${(1 - 0.12 * far).toFixed(4)}, ${(1 + fast * 0.05).toFixed(4)})`
         )
       },
     })
@@ -241,7 +241,7 @@ export function Archive() {
     /** Each ground's edge, its crest, and the counter-move that holds the page behind it still. */
     const pour = (dt: number, x: number) => {
       const { w, h, crest } = box
-      sea.step(wave.v / 4.2 + (x < 0 ? drive * 0.5 : 0), Math.round(wave.x) % 2 ? -1 : 1, dt)
+      sea.step(wave.v / 8 + (x < 0 ? drive * 0.3 : 0), Math.round(wave.x) % 2 ? -1 : 1, dt)
       const mid = Math.round(wave.x)
       cards.forEach((c, i) => {
         // The neighbours stay up, hidden behind an edge, so they are painted before they are needed.
@@ -279,11 +279,12 @@ export function Archive() {
 
     const draw = (dt: number, x: number, now: number) => {
       const aimAt = on + strain(x, on, drive)
-      spring(drum, aimAt, 10.5, 0.62, dt)
+      spring(drum, aimAt, 10.5, 0.95, dt)
       // Quicker than the text and with no bounce, so a page's words never outrun their own ground.
       spring(wave, aimAt, 12, 1, dt)
       follow.forEach((s, i) => spring(s, on + (aimAt - on) * 0.5, FOLLOW[i][0], FOLLOW[i][1], dt))
-      const rush = drum.v / 4.2
+      // How hard the roll bends, leans and smears things: kept gentle.
+      const rush = (drum.v / 4.2) * 0.45
       pour(dt, x)
       parts.forEach((list, i) => {
         if (cards[i].style.visibility === 'hidden') return
@@ -299,7 +300,7 @@ export function Archive() {
       })
       dots.forEach((dot, i) => {
         const near = ramp(1, 0, Math.abs(i - drum.x))
-        place(dot, `translateY(${px(near * 3)}) rotate(${deg(clamp(rush, -1, 1) * near * 24)}) scale(${(0.82 + near * 0.36).toFixed(3)})`)
+        place(dot, `translateY(${px(near * 3)}) rotate(${deg(clamp(rush, -1, 1) * near * 10)}) scale(${(0.82 + near * 0.36).toFixed(3)})`)
         dot.style.opacity = (0.55 + near * 0.45).toFixed(2)
       })
       // The pane keeps its size and place between two slots that differ.

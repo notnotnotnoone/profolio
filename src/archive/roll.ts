@@ -43,7 +43,7 @@ export const caught = (x: number, on: number, slack = 0.04) => (Math.abs(x - on)
 export function strain(x: number, on: number, drive: number): number {
   const away = x - on
   const push = clamp(drive * Math.sign(away), 0, 1)
-  return Math.sign(away) * push * 0.15 * ramp(0.06, 0.54, Math.abs(away))
+  return Math.sign(away) * push * 0.08 * ramp(0.06, 0.54, Math.abs(away))
 }
 
 /**

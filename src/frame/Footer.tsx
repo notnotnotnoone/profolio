@@ -80,10 +80,12 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
         if (dead) return made.dispose()
         wall = made
         wallRef.current = made
+        delete el.dataset.off
         if (share > 0.36) made.start()
       } catch (err) {
         console.warn('[finale] off:', err)
         el.dataset.off = 'true'
+        loading = false // "Stack it again" gets another go.
       }
     }
     loadRef.current = () => void load()
@@ -197,7 +199,7 @@ export function Footer({ onReplay, early = false }: { onReplay: () => void; earl
         <nav className="footer__links" aria-label="Contact">
           <a href="https://github.com/notnotnotnoone">GitHub</a>
         </nav>
-        <button type="button" onClick={() => wallRef.current?.restack()}>
+        <button type="button" onClick={() => (wallRef.current ? wallRef.current.restack() : loadRef.current?.())}>
           Stack it again
         </button>
         <button type="button" onClick={onReplay}>

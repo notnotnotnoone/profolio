@@ -23,8 +23,6 @@ export type FlagshipPanelProps = {
   stage: ReactNode
   /** Completionist roadmap only */
   extra?: ReactNode
-  /** Takes the place of the pitch and stage columns: one demo owns the whole body. */
-  body?: ReactNode
 }
 
 function useFonts(href?: string) {
@@ -33,7 +31,7 @@ function useFonts(href?: string) {
   }, [href])
 }
 
-export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitchBackdrop, pitchExtra, spec, stage, extra, body }: FlagshipPanelProps) {
+export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitchBackdrop, pitchExtra, spec, stage, extra }: FlagshipPanelProps) {
   useFonts(theme.fontsHref)
   const Logo = LOGOS[project.id]
   const style = theme.vars as CSSProperties
@@ -63,43 +61,37 @@ export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitc
             <LinkButton slot={project.primary} kind="primary" />
             <LinkButton slot={project.repo} kind="repo" />
           </header>
-          {body ? (
-            <div className="panel-body panel-body--own">
-              <StageBoundary>{body}</StageBoundary>
-            </div>
-          ) : (
-            <div className="panel-body">
-              <div className={`panel-pitch${pitchBackdrop ? ' panel-pitch--backdrop' : ''}`}>
-                {pitchBackdrop}
-                <div className="panel-pitch-inner">
-                  {theme.id === 'studio0' ? (
-                    <div className="s0-pitch-copy">
-                      <p className="panel-hook">{hook}</p>
-                      <p className="panel-text">{pitch}</p>
+          <div className="panel-body">
+            <div className={`panel-pitch${pitchBackdrop ? ' panel-pitch--backdrop' : ''}`}>
+              {pitchBackdrop}
+              <div className="panel-pitch-inner">
+                {theme.id === 'studio0' ? (
+                  <div className="s0-pitch-copy">
+                    <p className="panel-hook">{hook}</p>
+                    <p className="panel-text">{pitch}</p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="panel-hook">{hook}</p>
+                    <p className="panel-text">{pitch}</p>
+                  </>
+                )}
+                {pitchExtra}
+                <dl className="panel-spec">
+                  {spec.map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
                     </div>
-                  ) : (
-                    <>
-                      <p className="panel-hook">{hook}</p>
-                      <p className="panel-text">{pitch}</p>
-                    </>
-                  )}
-                  {pitchExtra}
-                  <dl className="panel-spec">
-                    {spec.map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{k}</dt>
-                        <dd>{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              </div>
-              <div className="panel-stage">
-                <StageBoundary>{stage}</StageBoundary>
-                {extra && <StageBoundary>{extra}</StageBoundary>}
+                  ))}
+                </dl>
               </div>
             </div>
-          )}
+            <div className="panel-stage">
+              <StageBoundary>{stage}</StageBoundary>
+              {extra && <StageBoundary>{extra}</StageBoundary>}
+            </div>
+          </div>
           <footer className="panel-footer">
             <span>{`${theme.id} · ${theme.texture}`}</span>
             <span className="panel-footer-keys">← / →</span>

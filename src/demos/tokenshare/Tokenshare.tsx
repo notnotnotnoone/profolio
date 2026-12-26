@@ -55,11 +55,11 @@ function sayText(m: Model): string {
   const on = isSharing(m)
   if (m.near)
     return on
-      ? `Drag to set how much of ${your(m.plan)} week each friend can use. Example year.`
-      : `Color is what ${m.plan ? PEOPLE[m.plan].name : 'you'} used. The clear part was wiped at each weekly reset. Example year.`
+      ? `Friends now fill the gaps in ${your(m.plan)} plan. Drag a friend’s tile to set their weekly limit. Example year.`
+      : `Each sheet is one week of ${your(m.plan)} plan. Color is what got used. Clear is what went to waste. Example year.`
   return on
-    ? 'Same five plans. Friends use what the others leave. Click a plan to zoom in. Example year.'
-    : 'Five friends, five plans, one year. Whatever they don’t use is wiped every week. Example year.'
+    ? 'TokenShare lets friends use what’s left of your plan, on limits you set. Click a plan to zoom in. Example year.'
+    : 'Five friends each pay for an AI plan. Whatever they don’t use is gone at the weekly reset. Example year.'
 }
 
 /** The picture in words, for screen readers. */
@@ -68,11 +68,11 @@ function summaryText(m: Model, t: Tally): string {
   if (!m.near) {
     const n = squadWeeks(t)
     const used = PEOPLE.map((p, k) => `${p.name} ${n[k]}`).join(', ')
-    return `Example year. ${on} ${n[PLANS]} of ${PLANS * WEEKS} weeks of AI deleted across five plans. Weeks used: ${used}.`
+    return `Example year. ${on} ${n[PLANS]} of ${PLANS * WEEKS} weeks of AI wasted across five plans. Weeks used: ${used}.`
   }
   const n = planWeeks(t, m.plan)
   const used = PEOPLE.map((p, k) => (n[k] || k === m.plan ? `${p.name} ${n[k]}` : null)).filter(Boolean)
-  return `Example year. ${on} ${whose(m.plan)} plan: ${n[PLANS]} of ${WEEKS} weeks deleted. Weeks used: ${used.join(', ')}.`
+  return `Example year. ${on} ${whose(m.plan)} plan: ${n[PLANS]} of ${WEEKS} weeks wasted. Weeks used: ${used.join(', ')}.`
 }
 
 /** Who used what in one week (in % of it), or in one plan's year (in weeks). */
@@ -91,7 +91,7 @@ function cardRows(m: Model, t: Tally, year: Float32Array, r: number, week: numbe
   }
 }
 
-/** TokenShare's whole panel body: five plans, a year each, and what changes when they are shared. */
+/** TokenShare's stage: five plans, a year each, and what changes when they are shared. */
 export function Tokenshare() {
   const root = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
@@ -258,7 +258,7 @@ export function Tokenshare() {
                 p.style.setProperty('--c', PEOPLE[row.who].color)
                 return p
               }),
-              el('p', 'Deleted', el('b', data.deleted)),
+              el('p', 'Wasted', el('b', data.deleted)),
             )
           }
           const at = m.near ? project(cam, [WEEK_X[i], cam.HT, cam.RZ[r]]) : (live.current.pointer ?? [0, 0])
@@ -479,7 +479,7 @@ export function Tokenshare() {
         <p>
           {model.near ? `weeks of ${your(model.plan)}` : 'weeks of AI'}
           <br />
-          {model.near ? 'plan deleted' : 'deleted'}
+          {model.near ? 'plan wasted' : 'wasted'}
         </p>
       </div>
       <p className="tks-say">{sayText(model)}</p>
@@ -576,5 +576,5 @@ function weekText(m: Model, year: Float32Array, week: number): string {
   const parts = PEOPLE.map((_, k) => year[(m.plan * WEEKS + week) * PLANS + k] * 100)
   const n = apportion([...parts, 100 - parts.reduce((a, b) => a + b, 0)], 100)
   const used = PEOPLE.map((p, k) => (n[k] || k === m.plan ? `${p.name} ${n[k]}%` : null)).filter(Boolean)
-  return `${weekRange(week)}. ${used.join(', ')}, deleted ${n[PLANS]}%.`
+  return `${weekRange(week)}. ${used.join(', ')}, wasted ${n[PLANS]}%.`
 }

@@ -182,10 +182,12 @@ export function camera(s: Scene, plan: number, width: number, height: number): C
   const z = clamp(s.z, 0, 1)
   const at = (k: Exclude<keyof Lens, 'ta'>) => mix(FAR[k], NEAR[k], z)
   const ta = FAR.ta.map((v, i) => mix(v, NEAR.ta[i], z)) as Vec
+  // Under 620 px the caption sits above the picture and the tiles take two rows or more.
   const narrow = width < 620
+  const phone = width < 460
   // A short stage pulls back a little, so the front row clears the tiles.
   const short = 1 + (Math.max(0, 700 - height) / 700) * 0.55
-  const zm = at('zm') * Math.max(1, (1.4 / (width / height)) * (narrow ? 0.8 : 1)) * short
+  const zm = at('zm') * Math.max(1, (1.4 / (width / height)) * (phone ? 0.8 : 1)) * short
   const az = at('az') + s.tilt[0] * 0.22
   const el = at('el') + s.tilt[1] * 0.1
   const d = at('d')
@@ -201,7 +203,7 @@ export function camera(s: Scene, plan: number, width: number, height: number): C
     height,
     zm,
     // On a phone the panel only shows the top of the stage at first: keep the picture up there.
-    shift: (at('sh') - (narrow ? 0.09 : 0)) * height,
+    shift: (at('sh') - (phone ? 0.09 : narrow ? 0.03 : 0)) * height,
     TH: at('TH'),
     DZ: at('DZ'),
     HT: at('HT'),

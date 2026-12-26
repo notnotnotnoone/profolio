@@ -1,4 +1,4 @@
-export const TABS = ['Meet the model', 'What a guess costs', 'How far off it is', 'Lynxpace'] as const
+export const TABS = ['What it does', 'What a guess costs', 'How far off it is', 'Lynxpace, the app'] as const
 
 export type Mode = 0 | 1 | 2 | 3
 

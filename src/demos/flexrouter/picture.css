@@ -1,4 +1,4 @@
-/* flexrouter's panel body: a sidebar and a stage over one canvas. */
+/* flexrouter's stage: the provider names and the story over one canvas. */
 .fxr {
   position: relative;
   container-type: size;
@@ -7,45 +7,30 @@
 .fxr-canvas canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 .fxr-side {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 37%; box-sizing: border-box;
-  padding: clamp(14px, 3.7cqh, 26px) 0 clamp(12px, 3.4cqh, 24px) 24px;
+  position: absolute; top: 0; bottom: 0; left: 0; width: 29%; box-sizing: border-box;
+  padding: 0 0 0 20px; justify-content: center;
   display: flex; flex-direction: column;
   overflow: hidden auto; scrollbar-width: none;
 }
-.fxr .fxr-side .panel-hook {
-  max-width: 11.8em;
-  font: 600 clamp(20px, min(2.9cqw, 5cqh), 36px)/1.12 var(--font-mono);
-  letter-spacing: -0.04em;
-}
-.fxr .fxr-side .panel-text {
-  margin-top: clamp(8px, 2.3cqh, 16px);
-  max-width: 340px; font-size: clamp(14px, 2.3cqh, 16px); line-height: 1.5; color: #b7c1cc; text-wrap: pretty;
-}
 .fxr-names {
-  list-style: none; margin: clamp(10px, 6cqh, 50px) 0 0; padding: 0;
+  list-style: none; margin: 0; padding: 0;
   display: grid; justify-items: start;
 }
-.fxr-names li { display: grid; justify-items: start; padding: clamp(4px, 1.3cqh, 9px) 0; }
+.fxr-names li { display: grid; justify-items: start; padding: clamp(6px, 2.4cqh, 18px) 0; }
 .fxr-name {
   font: 600 clamp(17px, 3cqh, 21px)/1 var(--font-mono); letter-spacing: -0.03em;
   color: var(--c); transition: color 0.35s;
 }
-.fxr-limit { margin-top: clamp(4px, 1cqh, 8px); font-size: 12px; line-height: 1.2; color: #93a0ad; }
+.fxr-limit { max-width: 104px; margin-top: clamp(4px, 1cqh, 8px); font-size: 12px; line-height: 1.2; color: #93a0ad; }
 .fxr-names li[data-state='off'] .fxr-name { color: #5f6b77; }
 .fxr-names li[data-state='down'] .fxr-name { color: #ff7a6b; text-decoration: line-through; text-decoration-thickness: 2px; }
-.fxr-more {
-  margin: auto 0 0; padding-top: 8px; max-width: 320px; flex: none;
-  font-size: clamp(12px, 2cqh, 14px); line-height: 1.5; color: #93a0ad; text-wrap: pretty;
-}
-.fxr-more code { display: block; margin-bottom: clamp(4px, 1.1cqh, 8px); font: 500 15px var(--font-mono); color: #f5f5f5; }
-
 .fxr-stage {
-  position: absolute; top: 0; bottom: 0; left: 37%; right: 0; box-sizing: border-box;
+  position: absolute; top: 0; bottom: 0; left: 29%; right: 0; box-sizing: border-box;
   padding: clamp(14px, 3.7cqh, 26px) 24px 24px;
   display: flex; flex-direction: column;
 }
 .fxr-story h3 {
-  margin: 0; font: 600 clamp(20px, 3.1cqw, 36px)/1.1 var(--font-mono); letter-spacing: -0.04em; text-wrap: balance;
+  margin: 0; font: 600 clamp(20px, 4.4cqw, 36px)/1.1 var(--font-mono); letter-spacing: -0.04em; text-wrap: balance;
 }
 .fxr-story h3:focus { outline: none; }
 .fxr-story p { margin: 9px 0 0; font-size: 16px; line-height: 1.45; color: #d3dae2; text-wrap: pretty; }
@@ -68,17 +53,15 @@
 }
 .fxr[data-beat='2'] .fxr-big { color: #19e3a0; }
 
-/* Phone: the sidebar first with its names in two columns, then the picture under the stage. */
+/* Phone: the names first in two columns, then the picture under the stage. */
 @media (max-width: 767px) {
-  .fxr { flex: none; container-type: inline-size; display: flex; flex-direction: column; }
-  .fxr-side { position: relative; width: auto; padding: 24px 20px 20px; overflow: visible; }
-  .fxr .fxr-side .panel-hook { font-size: 26px; }
-  .fxr .fxr-side .panel-text { margin-top: 16px; font-size: 16px; }
-  .fxr-names { margin-top: 20px; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .panel-stage > .fxr { flex: none; }
+  .fxr { container-type: inline-size; display: flex; flex-direction: column; }
+  .fxr-side { position: relative; width: auto; padding: 20px; overflow: visible; }
+  .fxr-names { grid-template-columns: 1fr 1fr; column-gap: 16px; }
   .fxr-names li { padding: 8px 0; align-content: start; }
   .fxr-name { font-size: 18px; }
-  .fxr-limit { margin-top: 6px; }
-  .fxr-more { margin-top: 20px; font-size: 14px; }
+  .fxr-limit { max-width: none; margin-top: 6px; }
   /* About what the panel shows at once, so headline, picture and button are read together. */
   .fxr { --stage: clamp(400px, 100svh - 430px, 600px); }
   .fxr-stage { position: relative; left: 0; height: var(--stage); padding: 18px 20px 20px; }

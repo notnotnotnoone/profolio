@@ -28,7 +28,7 @@ export function Crest() {
   )
 }
 
-/** Water that surges with speed, then sloshes from side to side until it calms. */
+/** Water that swells with speed, leans, then calms without much slosh. */
 export class Sea {
   private swell: Spring = { x: 0, v: 0 }
   private list: Spring = { x: 0, v: 0 }
@@ -36,8 +36,8 @@ export class Sea {
 
   /** `push` is the edge's speed, signed, about -1..1. */
   step(push: number, side: number, dt: number): void {
-    spring(this.swell, Math.min(1, Math.abs(push)), 9, 0.42, dt)
-    spring(this.list, clamp(push, -1, 1) * side, 6.5, 0.24, dt)
+    spring(this.swell, Math.min(1, Math.abs(push)), 9, 0.8, dt)
+    spring(this.list, clamp(push, -1, 1) * side, 6.5, 0.7, dt)
     this.drift += dt * (0.05 + 0.5 * Math.abs(this.swell.x))
   }
 

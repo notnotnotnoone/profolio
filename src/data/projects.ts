@@ -9,6 +9,7 @@ export type ProjectId =
   | 'ytphone'
   | 'synced'
   | 'roadmap'
+  | 'farmtofridge'
   | 'stash'
   | 'agora'
   | 'lynxhorizon'
@@ -88,21 +89,21 @@ export const FLAGSHIPS: [Project, Project, Project, Project, Project] = [
   },
 ]
 
-// Newest first (full first-commit date breaks same-month ties).
+// Strongest first. ytphone stays off the end: its red would run into the finale's orange.
 export const ARCHIVE: ArchiveProject[] = [
   {
-    id: 'brain',
-    name: 'brain',
-    line: 'A 362-million-parameter Llama-type model, fine-tuned to finish the word you are typing.',
+    id: 'coma',
+    name: 'coma',
+    line: 'Windows lid-shut companion that keeps your coding agent alive on battery while freezing bloat and holding your hotspot.',
     details:
-      'Built for Completionist. 35 small language models filled in the same 600 blanks, four finalists were fine-tuned on 2 million tokens of real writing on one Colab T4, and SmolLM2-360M won: 185 keystrokes saved per 100 words, against 26 for a plain word list. It is small enough to run on a laptop CPU as a 271 MB file.',
-    stack: ['PyTorch', 'LoRA', 'SmolLM2-360M', 'llama.cpp GGUF', 'Colab T4'],
-    screenshot: '/screenshots/brain.png',
-    screenshotAlt: 'the trained model finishing a sentence, beside a chart of keystrokes saved: word list 26, GPT-2 143, before training 178, after training 185',
+      'Turns lid-shut into Coma Mode: caps CPU power to 25% (or 15% in Deep Coma), suspends background desktop bloat, pings your phone hotspot every 80 seconds so it never drops, and reaps orphaned headless browsers while protecting your terminal and agent ancestor chain. Includes a live TUI (coma tui), dry-run inspection, and a coma check hook that teaches agents to work heads-down without waiting.',
+    stack: ['Go 1.26', 'Windows API', 'Bubble Tea TUI', 'Single Binary'],
+    screenshot: '/screenshots/coma.png',
+    screenshotAlt: 'coma TUI displaying Normal Mode battery status and enter coma action',
     shipped: '2026-12',
-    primary: { label: 'Weights ↗', href: 'https://huggingface.co/notnotnotnoone/completionist-brain' },
-    repo: repo('completionist-brain'),
-    palette: ['#17112B', '#B79CFF', '#FF9F1C', '#F4F1E8', '#5FCB8E'],
+    primary: NO_LIVE,
+    repo: repo('clamshell'),
+    palette: ['#131B2E', '#9EC5FF', '#F2A65A', '#34D399', '#1F2937'],
   },
   {
     id: 'reshuffle',
@@ -119,60 +120,32 @@ export const ARCHIVE: ArchiveProject[] = [
     palette: ['#0B0D14', '#4DE5C7', '#5EA2FF', '#FFB963', '#FF6B8B'],
   },
   {
-    id: 'coma',
-    name: 'coma',
-    line: 'Windows lid-shut companion that keeps your coding agent alive on battery while freezing bloat and holding your hotspot.',
+    id: 'brain',
+    name: 'brain',
+    line: 'A 362-million-parameter Llama-type model, fine-tuned to finish the word you are typing.',
     details:
-      'Turns lid-shut into Coma Mode: caps CPU power to 25% (or 15% in Deep Coma), suspends background desktop bloat, pings your phone hotspot every 80 seconds so it never drops, and reaps orphaned headless browsers while protecting your terminal and agent ancestor chain. Includes a live TUI (coma tui), dry-run inspection, and a coma check hook that teaches agents to work heads-down without waiting.',
-    stack: ['Go 1.26', 'Windows API', 'Bubble Tea TUI', 'Single Binary'],
-    screenshot: '/screenshots/coma.png',
-    screenshotAlt: 'coma TUI displaying Normal Mode battery status and enter coma action',
+      'Built for Completionist. 35 small language models filled in the same 600 blanks, four finalists were fine-tuned on 2 million tokens of real writing on one Colab T4, and SmolLM2-360M won: 185 keystrokes saved per 100 words, against 26 for a plain word list. It is small enough to run on a laptop CPU as a 271 MB file.',
+    stack: ['PyTorch', 'LoRA', 'SmolLM2-360M', 'llama.cpp GGUF', 'Colab T4'],
+    screenshot: '/screenshots/brain.png',
+    screenshotAlt: 'the trained model finishing a sentence, beside a chart of keystrokes saved: word list 26, GPT-2 143, before training 178, after training 185',
     shipped: '2026-12',
-    primary: NO_LIVE,
-    repo: repo('clamshell'),
-    palette: ['#131B2E', '#9EC5FF', '#F2A65A', '#34D399', '#1F2937'],
+    primary: { label: 'Weights ↗', href: 'https://huggingface.co/notnotnotnoone/completionist-brain' },
+    repo: repo('completionist-brain'),
+    palette: ['#17112B', '#B79CFF', '#FF9F1C', '#F4F1E8', '#5FCB8E'],
   },
   {
-    id: 'ytphone',
-    name: 'ytphone',
-    line: 'Downloads YouTube videos and playlists and beams them straight to your phone over Wi-Fi with a QR code.',
+    id: 'farmtofridge',
+    name: 'farm-to-fridge',
+    line: 'A receipt shows what your groceries cost in dollars. This shows what they cost in greenhouse gas.',
     details:
-      'A single-file Windows Textual TUI powered by yt-dlp, Deno, and ffmpeg. Paste any video or playlist URL to convert tracks to cover-art-tagged MP3s or MP4s, bundle playlists into a resumable HTTP Range zip, skip deleted/private videos cleanly, and scan the terminal QR code on your phone—no cables, cloud, or companion app.',
-    stack: ['Python 3.10+', 'Textual TUI', 'yt-dlp', 'ffmpeg', 'LAN HTTP'],
-    screenshot: '/screenshots/ytphone.gif',
-    screenshotAlt: 'ytphone terminal demo converting a playlist to MP3 and displaying a Wi-Fi QR code',
+      'Scan a barcode, search 443 foods, or photograph a receipt, and get one total for the basket, split into farm, factory, packaging, transport, store, and home. Every food becomes a patch of land in a 3D world, and a bigger patch means more emissions. The figures come from Agribalyse, a public French database of average footprints, never from AI, which only matches products, reads receipts, suggests meals, and guesses brand owners.',
+    stack: ['React + Three.js', 'TypeScript', 'Hono API', 'Agribalyse 3.1', 'Open Food Facts'],
+    screenshot: '/screenshots/farm-to-fridge.png',
+    screenshotAlt: 'Farm to Fridge showing 1 kg of peanut butter at about 4.1 kg CO2e, drawn as a 3D path from farm to factory, packaging, transport, store and home',
     shipped: '2026-12',
-    primary: NO_LIVE,
-    repo: repo('ytphone'),
-    palette: ['#0C0C0C', '#FF3B30', '#F2F2F2', '#00C2A8', '#FFC857'],
-  },
-  {
-    id: 'synced',
-    name: 'synced',
-    line: 'One hub for coding agents—syncs MCP servers, skills, and shared instructions across Claude, Codex, Gemini, and Opencode.',
-    details:
-      'Preview-first configuration hub kept in one dotfolder. Translates per-agent quirks (Gemini httpUrl, Opencode command arrays, Codex TOML), preserves destination-only skills additively, isolates provider-specific overlays, snapshots originals before every --apply with atomic rollback, and updates only managed instruction blocks.',
-    stack: ['Python 3.11+', 'CLI', 'MCP Config', 'Atomic Backups'],
-    screenshot: '/screenshots/synced.png',
-    screenshotAlt: 'synced status and sync preview output across Claude, Codex, Gemini, and Opencode',
-    shipped: '2026-10',
-    primary: NO_LIVE,
-    repo: repo('ai-sync'),
-    palette: ['#10151C', '#4F8CFF', '#E8EDF3', '#34D399', '#F59E0B'],
-  },
-  {
-    id: 'roadmap',
-    name: 'roadmap',
-    line: 'A zero-dependency, Git-versioned roadmap and task board built for AI agents to drive and humans to read offline.',
-    details:
-      'Drops a self-contained HTML/CSS/JS viewer (map-style roadmap + filterable IDE-style Task Board) and a stdlib Python CLI directly into any repo—no SaaS tabs, no bundler, works over file://. Includes five Day/Night themes (Evergreen, Blueprint, Neon, Minimal, Sunset), token-efficient agent briefings, and pre-commit roadmap validation.',
-    stack: ['Python stdlib', 'HTML / CSS / JS', 'Offline file://', '5 Themes'],
-    screenshot: '/screenshots/roadmap.png',
-    screenshotAlt: "roadmap's Evergreen theme showing a destination sign, telemetry ticker, and milestone exits",
-    shipped: '2026-10',
-    primary: NO_LIVE,
-    repo: repo('roadmap-gen'),
-    palette: ['#1F2937', '#16A34A', '#FBBF24', '#F9FAFB', '#60A5FA'],
+    primary: { label: 'Live ↗', href: 'https://farm-to-fridge.vercel.app/#demo' },
+    repo: repo('farm-to-fridge'),
+    palette: ['#4F58F8', '#FFD23F', '#FF6B1A', '#FFFFFF', '#111A72'],
   },
   {
     id: 'stash',
@@ -201,5 +174,47 @@ export const ARCHIVE: ArchiveProject[] = [
     primary: NO_LIVE,
     repo: repo('agora'),
     palette: ['#F2EBDD', '#8C2F39', '#2F4858', '#C9A227', '#5B8E7D'],
+  },
+  {
+    id: 'roadmap',
+    name: 'roadmap',
+    line: 'A zero-dependency, Git-versioned roadmap and task board built for AI agents to drive and humans to read offline.',
+    details:
+      'Drops a self-contained HTML/CSS/JS viewer (map-style roadmap + filterable IDE-style Task Board) and a stdlib Python CLI directly into any repo—no SaaS tabs, no bundler, works over file://. Includes five Day/Night themes (Evergreen, Blueprint, Neon, Minimal, Sunset), token-efficient agent briefings, and pre-commit roadmap validation.',
+    stack: ['Python stdlib', 'HTML / CSS / JS', 'Offline file://', '5 Themes'],
+    screenshot: '/screenshots/roadmap.png',
+    screenshotAlt: "roadmap's Evergreen theme showing a destination sign, telemetry ticker, and milestone exits",
+    shipped: '2026-10',
+    primary: NO_LIVE,
+    repo: repo('roadmap-gen'),
+    palette: ['#1F2937', '#16A34A', '#FBBF24', '#F9FAFB', '#60A5FA'],
+  },
+  {
+    id: 'ytphone',
+    name: 'ytphone',
+    line: 'Downloads YouTube videos and playlists and beams them straight to your phone over Wi-Fi with a QR code.',
+    details:
+      'A single-file Windows Textual TUI powered by yt-dlp, Deno, and ffmpeg. Paste any video or playlist URL to convert tracks to cover-art-tagged MP3s or MP4s, bundle playlists into a resumable HTTP Range zip, skip deleted/private videos cleanly, and scan the terminal QR code on your phone—no cables, cloud, or companion app.',
+    stack: ['Python 3.10+', 'Textual TUI', 'yt-dlp', 'ffmpeg', 'LAN HTTP'],
+    screenshot: '/screenshots/ytphone.gif',
+    screenshotAlt: 'ytphone terminal demo converting a playlist to MP3 and displaying a Wi-Fi QR code',
+    shipped: '2026-12',
+    primary: NO_LIVE,
+    repo: repo('ytphone'),
+    palette: ['#0C0C0C', '#FF3B30', '#F2F2F2', '#00C2A8', '#FFC857'],
+  },
+  {
+    id: 'synced',
+    name: 'synced',
+    line: 'One hub for coding agents—syncs MCP servers, skills, and shared instructions across Claude, Codex, Gemini, and Opencode.',
+    details:
+      'Preview-first configuration hub kept in one dotfolder. Translates per-agent quirks (Gemini httpUrl, Opencode command arrays, Codex TOML), preserves destination-only skills additively, isolates provider-specific overlays, snapshots originals before every --apply with atomic rollback, and updates only managed instruction blocks.',
+    stack: ['Python 3.11+', 'CLI', 'MCP Config', 'Atomic Backups'],
+    screenshot: '/screenshots/synced.png',
+    screenshotAlt: 'synced status and sync preview output across Claude, Codex, Gemini, and Opencode',
+    shipped: '2026-10',
+    primary: NO_LIVE,
+    repo: repo('ai-sync'),
+    palette: ['#10151C', '#4F8CFF', '#E8EDF3', '#34D399', '#F59E0B'],
   },
 ]

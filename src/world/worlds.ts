@@ -50,6 +50,7 @@ export const ARCHIVE_LOOK: Partial<Record<ProjectId, { flood: string; ink: strin
   ytphone: { flood: '#ff3b30', ink: '#0c0c0c', accent: '#0c0c0c' },
   synced: { flood: '#e8edf3', ink: '#10151c', accent: '#1d5fd6' },
   roadmap: { flood: '#fbbf24', ink: '#1f2937', accent: '#1f2937' },
+  farmtofridge: { flood: '#8fdcff', ink: '#111a72', accent: '#111a72' },
   stash: { flood: '#1a1613', ink: '#f3e9d8', accent: '#d9a441' },
   agora: { flood: '#8c2f39', ink: '#f2ebdd', accent: '#f2c94c' },
 }

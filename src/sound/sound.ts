@@ -110,8 +110,11 @@ export function play(cue: Cue, n = 0): void {
     tone('triangle', 190 + Math.random() * 130, 70, 0.13, 0.08 + n * 0.5)
     hiss(1900, 0.03, 0.04 + n * 0.2)
   } else if (cue === 'land') {
-    tone('sine', 150 - n * 12, 38, 0.42, 0.75)
-    hiss(700, 0.12, 0.35, 'lowpass')
+    // a slab dropped on a stone floor: weight, body, and the smack of contact
+    tone('sine', 92 - n * 5, 27, 0.75, 0.95)
+    tone('triangle', 128 - n * 7, 44, 0.24, 0.4)
+    hiss(240, 0.3, 0.6, 'lowpass')
+    hiss(1300, 0.03, 0.22, 'lowpass')
   } else if (cue === 'next') {
     hiss(1100, 0.16, 0.16)
     tone('triangle', 330 + n * 40, 300 + n * 40, 0.12, 0.12)

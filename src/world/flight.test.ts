@@ -6,6 +6,9 @@ import {
   blastMix,
   cameraPose,
   COUNT,
+  drop,
+  FALL_FROM,
+  falling,
   floodMix,
   follow,
   HITS,
@@ -167,11 +170,46 @@ describe('the deck of cards', () => {
     }
   })
 
+  it('hangs each card over its own column, then drops it: no spin, faster and faster, dead on impact', () => {
+    for (const st of Object.values(STAGES))
+      for (let i = 0; i < COUNT; i++) {
+        const col = st.columns[i]
+        const zs = [0.0135, 0.009, 0.0045, 0].map((d) => {
+          const o = sheetPose(i, HITS[i] - d, st)
+          for (const turn of [o.roll, o.heading, o.flip]) expect(Math.abs(turn % 360)).toBeCloseTo(0, 6)
+          expect(Math.abs(o.x + st.w / 2 - col.x - col.w / 2)).toBeLessThan(col.w / 2)
+          return o.z
+        })
+        expect(zs[0]).toBeGreaterThan(st.h * 0.2)
+        expect(zs[1] - zs[2]).toBeGreaterThan(zs[0] - zs[1])
+        expect(zs[2] - zs[3]).toBeGreaterThan(zs[1] - zs[2])
+        // It does not bounce.
+        for (let d = 0; d < 0.007; d += 0.001) expect(sheetPose(i, HITS[i] + d, st).z).toBeCloseTo(0, 6)
+      }
+  })
+
+  it('finishes the drops by itself once the first card lets go', () => {
+    expect(falling(FALL_FROM - 0.001)).toBe(false)
+    const m = { at: FALL_FROM, v: 0 }
+    let t = 0
+    while (falling(m.at)) {
+      drop(m, m.at, 1 / 60)
+      t += 1 / 60
+    }
+    expect(m.at).toBe(1)
+    expect(t).toBeGreaterThan(1.5)
+    expect(t).toBeLessThan(2.2)
+  })
+
   it('paints the stack back to front from whichever side it is seen', () => {
     const at = (p: number) => paintOrder(Array.from({ length: COUNT }, (_, i) => i).map((i) => sheetPose(i, p, s)), cameraPose(p, s), p, [])
     expect(at(SLAPS[COUNT - 1] + 0.002)).toEqual([0, 1, 2, 3, 4])
     expect(at((BEATS.tumble[0] + BEATS.tumble[1]) / 2 - 0.006)).toEqual([4, 3, 2, 1, 0])
-    expect(at(0.95)).toEqual([0, 1, 2, 3, 4])
+    // Over the columns, whatever is higher covers what is lower.
+    for (const p of [0.87, 0.91, 0.95, 0.99]) {
+      const zs = at(p).map((i) => sheetPose(i, p, s).z)
+      expect(zs).toEqual([...zs].sort((a, b) => a - b))
+    }
   })
 
   it('changes the page for the stack, the flip and the fan, and leaves it to paper', () => {

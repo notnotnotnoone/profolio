@@ -29,6 +29,37 @@
   pointer-events: none;
 }
 
+/* A hairline while the opening loads. It waits a moment, so a fast load never flashes it. */
+.intro__load {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96px;
+  height: 2px;
+  margin-left: -48px;
+  border-radius: 1px;
+  overflow: hidden;
+  background: rgba(27, 26, 23, 0.16);
+  opacity: 0;
+  pointer-events: none;
+}
+.intro[data-state='load'] .intro__load {
+  animation: intro-load-in 240ms ease-out 200ms forwards;
+}
+.intro__load span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  opacity: 0.7;
+  transform: scaleX(0.12);
+  transform-origin: left;
+  transition: transform 600ms var(--out);
+}
+@keyframes intro-load-in {
+  to { opacity: 1; }
+}
+
 .intro__hint {
   position: absolute;
   left: 1.5rem;

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { ARCHIVE } from '../data/projects'
-import { glyph, letterBoxes, WORDS, type Letter } from './glyphs'
+import { glyph, letterBoxes, WALL_ROWS, WORDS, type Letter } from './glyphs'
 import { fieldFromCoverage } from './sdf'
 import { lookOf } from './worlds'
 
 describe('lettering', () => {
   it('spells the handle, one word per flagship', () => {
-    expect(WORDS.map((w) => w.join(''))).toEqual(['not', 'not', 'not', 'noone'])
+    expect(WORDS.map((w) => w.join(''))).toEqual(['not', 'not', 'not', 'no', 'one'])
+    expect(WALL_ROWS.map((row) => row.flatMap((i) => WORDS[i]).join(''))).toEqual(['not', 'not', 'not', 'noone'])
+    expect(WALL_ROWS.flat()).toEqual(WORDS.map((_, i) => i))
   })
 
   it.each(['n', 'o', 't', 'e'] as Letter[])('%s fills its box and never leaves it, at any proportions', (ch) => {

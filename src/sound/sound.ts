@@ -1,6 +1,6 @@
 /**
  * Sound, off until the visitor turns it on. Everything is synthesised, so there is nothing to load.
- * Each flagship has its own voice: a digital blip, a soft pixel chirp, a road thump, a paper tick.
+ * Each flagship has its own voice: a digital blip, a soft pixel chirp, an acrylic chime, a road thump, a paper tick.
  */
 type Cue = 'open' | 'land' | 'knock' | 'pick' | 'next'
 
@@ -122,6 +122,11 @@ export function play(cue: Cue, n = 0): void {
   } else if (n === 1) {
     ;[523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.14, 0.13, i * 0.05))
   } else if (n === 2) {
+    // two sheets of acrylic touching
+    tone('sine', 1180, 1180, 0.22, 0.11)
+    tone('sine', 1770, 1770, 0.3, 0.07, 0.07)
+    hiss(5200, 0.03, 0.12, 'highpass')
+  } else if (n === 3) {
     tone('sine', 110, 46, 0.3, 0.6)
     hiss(420, 0.22, 0.3, 'lowpass')
   } else {

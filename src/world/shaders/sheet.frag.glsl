@@ -116,13 +116,17 @@ void main() {
       lit = mix(lit, lit * (0.62 + 0.7 * pearl), 0.55 * (1.0 - 0.55 * ndv) + 0.12);
       lit += s * (0.12 + 0.6 * fres);
     } else if (u_kind == 2) {
+      // Clear-coated tiles: flat colour under a polished face.
+      lit = col * (0.78 + 0.26 * key);
+      lit += s * (0.06 + 0.7 * fres) + pow(key, 40.0) * 0.12;
+    } else if (u_kind == 3) {
       // Asphalt with retroreflective paint: the lines throw light straight back at the viewer.
       float grit = hash(floor(p * 0.9));
       lit = col * (0.72 + 0.4 * key) * (0.9 + 0.2 * grit);
       lit += col * inked * pow(ndv, 6.0) * 2.1;
       lit += s * (0.025 + 0.25 * fres) * (0.6 + 0.6 * grit);
     } else {
-      // Heavy cream stock, ink pressed into it.
+      // Heavy paper stock, ink pressed into it.
       float fibre = hash(floor(p * 1.3)) * 0.06 + snoise(p * vec2(0.02, 0.3)) * 0.02;
       lit = col * (0.76 + 0.3 * key + fibre * (1.0 - inked));
       lit += s * (0.03 + 0.22 * fres) * (0.5 + inked);

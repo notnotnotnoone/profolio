@@ -1,0 +1,115 @@
+/* TokenShare's panel body: a pale studio with five years of weeks standing in it. */
+.tks {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  background: #e9e8ea;
+  color: #17161a;
+  user-select: none;
+  font-family: Geist, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.tks-stage { position: absolute; inset: 0; touch-action: pan-y; }
+.tks-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.tks-head { position: absolute; left: 28px; top: 22px; display: flex; align-items: flex-end; gap: 14px; pointer-events: none; }
+.tks-number {
+  font-weight: 600; font-size: clamp(84px, min(19cqw, 26cqh), 168px);
+  line-height: 0.78; letter-spacing: -0.07em; padding: 8px 8px 0 0;
+}
+.tks-head p { margin: 0; font-size: clamp(21px, min(3.7cqw, 5.4cqh), 33px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.04; }
+.tks-say { position: absolute; right: 28px; top: 26px; width: 218px; margin: 0; font-size: 14px; line-height: 1.42; color: #45434c; pointer-events: none; }
+
+.tks-back {
+  position: absolute; right: 28px; bottom: 108px; border: 0; border-radius: 10px; padding: 10px 14px;
+  font: 600 14px/1 Geist, sans-serif; background: #fff; color: #17161a; cursor: pointer;
+  opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s;
+}
+/* Visible at once on the way in, so it can take keyboard focus. */
+.tks[data-near] .tks-back { opacity: 1; visibility: visible; transition: opacity 0.3s; }
+.tks-back:hover { background: #f6f5f8; }
+.tks button:focus-visible { outline: 3px solid #17161a; outline-offset: 2px; }
+
+.tks-bar { position: absolute; left: 20px; right: 20px; bottom: 18px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px; }
+.tks-tile {
+  position: relative; height: 74px; box-sizing: border-box; overflow: hidden; border-radius: 14px; background: #d6d5da;
+  padding: 11px 13px; font-size: 13px; font-weight: 500; line-height: 1.2;
+}
+.tks-tile u { position: absolute; inset: 0; background: var(--c); transform-origin: left; transform: scaleX(var(--v)); transition: transform 0.2s; }
+.tks-tile > span, .tks-tile > b { position: relative; display: block; pointer-events: none; white-space: nowrap; }
+.tks-tile > b { margin-top: 9px; font-size: 23px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+.tks-tile small { font-size: 13px; font-weight: 500; letter-spacing: 0; margin-left: 4px; }
+.tks-tile > button { position: absolute; inset: 0; width: 100%; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.tks-tile > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+/* The tile draws the ring for whatever fills it. */
+.tks-tile:has(:focus-visible) { outline: 3px solid #17161a; outline-offset: 2px; }
+.tks .tks-tile > button:focus-visible { outline: none; }
+
+.tks-share {
+  border: 0; border-radius: 14px; padding: 0 20px; min-width: 118px; cursor: pointer;
+  font: 600 15px/1.2 Geist, sans-serif; background: #17161a; color: #fff;
+}
+.tks-share:hover { background: #34323a; }
+
+.tks-pin { position: absolute; left: 0; top: 0; font-size: 12.5px; font-weight: 500; line-height: 1.2; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.tks-pin b { font-weight: 600; }
+.tks-pin::after { content: ''; position: absolute; left: 0; top: 100%; width: 1.5px; height: 20px; margin-top: 3px; background: #17161a; }
+
+.tks-card {
+  position: absolute; left: 0; top: 0; width: 186px; box-sizing: border-box; padding: 12px 14px; border-radius: 14px;
+  background: #fff; box-shadow: 0 14px 34px -14px #17161a55; pointer-events: none; opacity: 0; transition: opacity 0.14s;
+  font-size: 13px; line-height: 1.55;
+}
+.tks-card[data-on='true'] { opacity: 1; }
+.tks-card h4 { margin: 0 0 5px; font-size: 13px; font-weight: 600; }
+.tks-card p { margin: 0; display: flex; align-items: center; gap: 7px; }
+.tks-card i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.tks-card p b { margin-left: auto; font-weight: 600; }
+.tks-card p:last-child { border-top: 1px solid #e4e3e8; margin-top: 5px; padding-top: 5px; }
+
+/* Out of sight until the keyboard reaches it: pointing at a week does the same job. */
+.tks-week { position: absolute; left: 20px; bottom: 104px; width: 260px; opacity: 0; pointer-events: none; font-size: 13px; font-weight: 500; }
+.tks-week input { display: block; width: 100%; margin: 4px 0 0; accent-color: #17161a; }
+.tks-week:focus-within { opacity: 1; padding: 10px 12px; border-radius: 12px; background: #fff; pointer-events: auto; }
+
+/* Without WebGL: the same rows in plain HTML, between the headline and the tiles. */
+.tks-plain { position: absolute; left: 28px; right: 28px; top: 40%; bottom: 160px; margin: 0; padding: 0; list-style: none; }
+.tks-plain--all { display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 2cqh, 14px); }
+.tks-plain--all li { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tks-plain--all li div { display: flex; height: clamp(14px, 4.4cqh, 28px); border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1.5px #17161a40; }
+.tks-plain--all i { height: 100%; }
+.tks-plain--one { display: flex; flex-direction: column; gap: 10px; }
+.tks-plain--one > div { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
+.tks-plain--one span { display: flex; flex-direction: column-reverse; border-radius: 3px; overflow: hidden; box-shadow: inset 0 0 0 1px #17161a33; }
+.tks-plain--one ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+
+/* A short window: the sentence moves up and tighter so the sheets keep their room. */
+@container (max-height: 600px) {
+  .tks-head { top: 16px; }
+  .tks-say { top: 18px; font-size: 13px; }
+  .tks-tile { height: 66px; padding: 9px 12px; }
+  .tks-tile > b { margin-top: 6px; }
+  .tks-back { bottom: 96px; }
+}
+
+@container (max-width: 620px) {
+  .tks-head { left: 20px; top: 14px; }
+  .tks-number { font-size: 76px; }
+  .tks-head p { font-size: 21px; }
+  .tks-say { left: 20px; right: 20px; top: 92px; width: auto; }
+  .tks-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); left: 14px; right: 14px; bottom: 14px; }
+  .tks-tile { height: 62px; padding: 9px 12px; }
+  .tks-tile > b { margin-top: 5px; font-size: 20px; }
+  .tks-share { min-height: 48px; }
+  .tks-pin { display: none; }
+  .tks-back { right: 14px; bottom: 228px; }
+  .tks-week { left: 14px; bottom: 228px; width: 200px; }
+  .tks-plain { left: 20px; right: 20px; top: 148px; bottom: 274px; }
+  .tks-plain--one > div { gap: 1px; }
+  .tks-plain--one ul { display: none; }
+}
+
+/* Phone: the panel body scrolls, so the picture gets a set height of its own. */
+@media (max-width: 767px) {
+  .tks { flex: none; height: 580px; }
+}

@@ -16,16 +16,16 @@ describe('stripRects', () => {
     expect(r.map(([x]) => x)).toEqual([0, 64, 384])
   })
 
-  it('lays out the four-column open deck (8 / 76 / 8 / 8)', () => {
-    const r = stripRects([8, 76, 8, 8], { w: 1000, h: 900 })
-    expect(r.map(([x]) => x)).toEqual([0, 80, 840, 920])
-    expect(r.map(([, , w]) => w)).toEqual([80, 760, 80, 80])
+  it('lays out the five-column open deck (7 / 72 / 7 / 7 / 7)', () => {
+    const r = stripRects([7, 72, 7, 7, 7], { w: 1000, h: 900 })
+    expect(r.map(([x]) => Math.round(x))).toEqual([0, 70, 790, 860, 930])
+    expect(r.map(([, , w]) => Math.round(w))).toEqual([70, 720, 70, 70, 70])
   })
 
-  it('splits the opening widths evenly across four columns', () => {
-    const r = stripRects([25, 25, 25, 25], { w: 1200, h: 800 })
-    expect(r).toHaveLength(4)
-    r.forEach(([, , w]) => expect(w).toBeCloseTo(300, 0))
+  it('splits the opening widths evenly across five columns', () => {
+    const r = stripRects([20, 20, 20, 20, 20], { w: 1200, h: 800 })
+    expect(r).toHaveLength(5)
+    r.forEach(([, , w]) => expect(w).toBeCloseTo(240, 0))
   })
 })
 
@@ -52,13 +52,14 @@ describe('groundFirst', () => {
   it('moves the most extreme-luminance color (the strip ground) to the front', () => {
     expect(groundFirst(FLAGSHIPS[0].palette)[0]).toBe('#0B0F14') // near-black
     expect(groundFirst(FLAGSHIPS[1].palette)[0]).toBe('#FFFFFF') // white
-    expect(groundFirst(FLAGSHIPS[2].palette)[0]).toBe('#2B2D31') // asphalt
-    expect(groundFirst(FLAGSHIPS[3].palette)[0]).toBe('#F5F0E6') // cream paper
+    expect(groundFirst(FLAGSHIPS[2].palette)[0]).toBe('#E9E8EA') // pale studio
+    expect(groundFirst(FLAGSHIPS[3].palette)[0]).toBe('#006B3F') // sign green
+    expect(groundFirst(FLAGSHIPS[4].palette)[0]).toBe('#1C3FB0') // cobalt clay
   })
 
   it('keeps the other colors in their original order', () => {
-    expect(groundFirst(FLAGSHIPS[2].palette)).toEqual(['#2B2D31', '#006B3F', '#FF9F1C', '#F4F1E8', '#5A5F66'])
-    expect(groundFirst(FLAGSHIPS[3].palette)).toEqual(['#F5F0E6', '#1B1A17', '#E4572E', '#2B50AA', '#8A8375'])
+    expect(groundFirst(FLAGSHIPS[3].palette)).toEqual(['#006B3F', '#FF9F1C', '#1F9D6A', '#F4F1E8', '#5A5F66'])
+    expect(groundFirst(FLAGSHIPS[4].palette)).toEqual(['#1C3FB0', '#E8EDFF', '#FF6A3D', '#F5F0E6', '#3458CC'])
   })
 })
 

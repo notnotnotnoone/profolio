@@ -3,7 +3,7 @@ precision highp float;
 precision highp int;
 
 // One closed strip per draw call. Colors are in linear light; we encode to sRGB at the end.
-uniform int u_kind;     // 0 digits matrix, 1 Bayer 8x8 dither, 2 contour lines, 3 halftone chart
+uniform int u_kind;     // 0 digits matrix, 1 Bayer 8x8 dither, 2 calendar of days, 3 words being finished, 4 halftone chart
 uniform vec3 u_pal[5];  // [0] is the strip's ground, [1..4] are inks
 uniform vec2 u_origin;  // strip bottom-left in device px (gl_FragCoord space)
 uniform vec2 u_size;    // strip size in CSS px

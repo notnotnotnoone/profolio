@@ -32,7 +32,7 @@
 }
 
 /*
- * A panel is always laid out at its final open size (the deck minus three strips), and its column
+ * A panel is always laid out at its final open size (the deck minus the other strips), and its column
  * clips it while deckMotion moves the columns. Letting the content follow the column re-laid-out and
  * re-rasterised every demo on every frame of a switch (measured: ~15% dropped frames, hitches to
  * 100ms). Fixed size means a switch only moves clip edges and transforms.
@@ -46,13 +46,13 @@
   transform-origin: 0 0;
 }
 .deck[data-layout='row'] .deck-panel > .panel {
-  width: calc(100cqw - 3 * max(64px, 8cqw));
+  width: calc(100cqw - var(--strips) * max(64px, var(--strip-share)));
 }
 .deck[data-layout='stack'] .deck-panel > .panel {
-  height: calc(max(480px, 100svh - var(--bar) - var(--tick)) - 192px);
+  height: calc(max(480px, 100svh - var(--bar) - var(--tick)) - var(--strips) * 64px);
 }
 
-/* Phone: stacked cards. Boot = four equal bands; open = one tall card plus three slim ones. */
+/* Phone: stacked cards. Boot = equal bands; open = one tall card plus slim ones. */
 @media (max-width: 767px) {
   .deck {
     flex-direction: column;

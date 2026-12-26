@@ -45,11 +45,12 @@ describe('findSeams', () => {
     ])
   })
 
-  it('finds all three seams in the four-column deck and marks the panel sides', () => {
-    expect(findSeams(row([80, 760, 80, 80], 1))).toEqual([
-      { left: 0, right: 1, x: 80, panel: 'right' },
-      { left: 1, right: 2, x: 840, panel: 'left' },
-      { left: 2, right: 3, x: 920, panel: 'none' },
+  it('finds all four seams in the five-column deck and marks the panel sides', () => {
+    expect(findSeams(row([70, 720, 70, 70, 70], 1))).toEqual([
+      { left: 0, right: 1, x: 70, panel: 'right' },
+      { left: 1, right: 2, x: 790, panel: 'left' },
+      { left: 2, right: 3, x: 860, panel: 'none' },
+      { left: 3, right: 4, x: 930, panel: 'none' },
     ])
   })
 

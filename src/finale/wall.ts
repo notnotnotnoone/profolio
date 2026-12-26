@@ -8,10 +8,10 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
 import { FLAGSHIPS } from '../data/projects'
 import { clamp, spring, type Spring } from '../archive/roll'
-import type { PanelIndex } from '../deck/deckState'
+import { PANEL_COUNT, type PanelIndex } from '../deck/deckState'
 import { groundFirst } from '../gl/uniforms'
 import { Faces } from '../world/faces'
-import { glyph, letterBoxes, trace, WORDS } from '../world/glyphs'
+import { glyph, letterBoxes, trace, WALL_ROWS, WORDS } from '../world/glyphs'
 import { disposeDeep, keycap, KEYCAP_DEPTH, keycapGeometry, studioEnvironment } from '../world/keycap'
 import { ALL_PROJECTS } from '../world/worlds'
 
@@ -210,6 +210,7 @@ export class Wall {
     const finish = [
       { roughness: 0.55, specularIntensity: 0.3, clearcoat: 0.22, clearcoatRoughness: 0.03 },
       { roughness: 0.35, color: '#dfe4ea', clearcoat: 0.6, clearcoatRoughness: 0.08, iridescence: 0.7, iridescenceIOR: 1.4 },
+      { roughness: 0.25, color: '#e4e3e8', clearcoat: 0.9, clearcoatRoughness: 0.05 },
       { roughness: 0.9, specularIntensity: 0.25 },
       { roughness: 0.75, color: '#dcd8d0' },
     ][kind]
@@ -248,17 +249,21 @@ export class Wall {
     fixed(0, 20, -4, 60, 40, 1)
     fixed(0, 20, 4.1, 60, 40, 1)
 
-    // The wall: noone at the bottom, then three nots, spanning most of the view.
+    // The wall: noone at the bottom, then three nots, spanning most of the view. Each word wears its flagship.
     const rowW = W * 2 * 0.93
     const rowH = Math.min(1.72, rowW * 0.3)
     const bevel = 0.055
     let order = 0
-    ;[...WORDS].reverse().forEach((word, r) => {
-      const kind = (WORDS.length - 1 - r) as PanelIndex
-      const ground = groundFirst(FLAGSHIPS[kind].palette)[0]
-      const tex = this.faces.make(kind, Math.round(rowW * FACE_PX), Math.round(rowH * FACE_PX))
-      this.faces.paint(kind, performance.now() / 1000, faceDpr())
-      const materials = this.letterMaterials(kind, ground, tex)
+    ;[...WALL_ROWS].reverse().forEach((words, r) => {
+      // One material per word on the row, repeated once for each of its letters.
+      const wears = words.flatMap((w) => {
+        const kind = w as PanelIndex
+        const tex = this.faces.make(kind, Math.round(rowW * FACE_PX), Math.round(rowH * FACE_PX))
+        this.faces.paint(kind, performance.now() / 1000, faceDpr())
+        const materials = this.letterMaterials(kind, groundFirst(FLAGSHIPS[kind].palette)[0], tex)
+        return WORDS[w].map(() => materials)
+      })
+      const word = words.flatMap((w) => WORDS[w])
       letterBoxes(word.length, rowW, rowH).forEach((box, i) => {
         const g = glyph(word[i], box.w, rowH)
         const shape = new THREE.Shape()
@@ -282,7 +287,7 @@ export class Wall {
         const uv = block.attributes.uv
         for (let k = 0; k < pos.count; k++) uv.setXY(k, (pos.getX(k) + box.x) / rowW, 1 + pos.getY(k) / rowH)
         block.translate(-box.w / 2, rowH / 2, -(DEPTH - bevel * 2) / 2)
-        this.add(new THREE.Mesh(block, materials), RAPIER.ColliderDesc.cuboid(box.w / 2, rowH / 2, DEPTH / 2).setDensity(0.4), {
+        this.add(new THREE.Mesh(block, wears[i]), RAPIER.ColliderDesc.cuboid(box.w / 2, rowH / 2, DEPTH / 2).setDensity(0.4), {
           kind: 'letter',
           id: word[i],
           dropAt: DROPS[order++],
@@ -554,7 +559,7 @@ export class Wall {
     this.renderer.shadowMap.needsUpdate = this.moving > 0
     if (this.moving) this.pieces.forEach((p) => p.live && this.place(p, this.bank / STEP))
     // One word's texture is repainted per frame, so the letters stay alive for a quarter of the cost.
-    this.faces.paint(this.faceTurn++ % 4, now, faceDpr())
+    this.faces.paint(this.faceTurn++ % PANEL_COUNT, now, faceDpr())
     this.renderer.render(this.scene, this.camera)
   }
 

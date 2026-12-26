@@ -10,11 +10,11 @@ import { Layer } from './Layer'
 import { groundFirst } from './uniforms'
 
 const IDLE = { current: { strip: null, mode: 'idle', progress: 0, x: 0, y: 0 } as StripFeel }
-const IDX = [0, 1, 2, 3] as const
+const IDX = [0, 1, 2, 3, 4] as const
 
 /** Mirrors App: Layer reports GL status, strips read it from context. */
 type Widths = readonly number[]
-function Harness({ paused = false, reducedMotion = false, widths = [8, 76, 8, 8] }: { paused?: boolean; reducedMotion?: boolean; widths?: Widths }) {
+function Harness({ paused = false, reducedMotion = false, widths = [7, 72, 7, 7, 7] }: { paused?: boolean; reducedMotion?: boolean; widths?: Widths }) {
   const [available, setAvailable] = useState(false)
   const status = useMemo(() => ({ available }), [available])
   return (
@@ -81,7 +81,7 @@ describe('Layer without WebGL2', () => {
     const { container } = render(<Harness />)
     expect(container.querySelector('canvas')).toBeNull()
     const strips = container.querySelectorAll<HTMLElement>('.strip')
-    expect(strips).toHaveLength(4)
+    expect(strips).toHaveLength(5)
     strips.forEach((s, i) => expectPaletteGradient(s, FLAGSHIPS[i].palette))
   })
 
@@ -145,16 +145,16 @@ describe('Layer with WebGL2', () => {
     const draws = () => fake.calls.filter((c) => c === 'drawArrays').length
     const { rerender } = render(<Harness reducedMotion />)
     const first = draws()
-    rerender(<Harness reducedMotion widths={[8, 76, 8, 8]} />)
+    rerender(<Harness reducedMotion widths={[7, 72, 7, 7, 7]} />)
     expect(draws()).toBe(first)
-    rerender(<Harness reducedMotion widths={[76, 8, 8, 8]} />)
+    rerender(<Harness reducedMotion widths={[72, 7, 7, 7, 7]} />)
     expect(draws()).toBeGreaterThan(first)
     expect(rafSpy).not.toHaveBeenCalled()
   })
 })
 
 describe('Layer swirly edge', () => {
-  /** Left edges of the four deck columns; mutate between frames to slide the seams. */
+  /** Left edges of the five deck columns; mutate between frames to slide the seams. */
   let xs: number[]
   let frame: FrameRequestCallback | null
   const tick = (ms: number) => act(() => frame?.(ms))
@@ -162,7 +162,7 @@ describe('Layer swirly edge', () => {
   function DeckHarness({ reducedMotion = false }: { reducedMotion?: boolean }) {
     return (
       <div className="deck-stage">
-        <Layer widths={[8, 76, 8, 8]} feel={IDLE} paused={false} reducedMotion={reducedMotion} />
+        <Layer widths={[7, 72, 7, 7, 7]} feel={IDLE} paused={false} reducedMotion={reducedMotion} />
         <div className="deck">
           {IDX.map((i) => (
             <div key={i} className="deck-col" data-testid={`col-${i}`} {...(i === 1 ? {} : { 'data-strip-index': i })} />
@@ -173,7 +173,7 @@ describe('Layer swirly edge', () => {
   }
 
   beforeEach(() => {
-    xs = [0, 80, 840, 920]
+    xs = [0, 70, 790, 860, 930]
     frame = null
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeGl().gl as unknown as RenderingContext)
     rafSpy.mockImplementation((cb) => {

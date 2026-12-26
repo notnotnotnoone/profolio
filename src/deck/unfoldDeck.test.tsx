@@ -58,7 +58,7 @@ function renderPanel(i: PanelIndex, isOpen: boolean) {
   ) : (
     <section className="panel panel--closed">
       <div className="strip">
-        <span className="strip-index">{`0${i + 1}/04`}</span>
+        <span className="strip-index">{`0${i + 1}/05`}</span>
         <span className="strip-name">{`Project ${i}`}</span>
         <span className="strip-rail" />
       </div>
@@ -149,7 +149,7 @@ describe('Deck unfold choreography', () => {
     const sheet = deckMotion.sheets().find((s) => s.index === 0)!
     expect(sheet.tear).toBe(0)
     expect(sheet.rect[0]).toBe(0)
-    expect(sheet.rect[2]).toBeCloseTo(1440 * 0.08)
+    expect(sheet.rect[2]).toBeCloseTo(1440 * 0.07)
 
     const names = [...document.querySelectorAll('.unfold-ghost')].map((g) => g.textContent)
     expect(names).toContain('Project 0')
@@ -177,7 +177,7 @@ describe('Deck unfold choreography', () => {
     play(2500)
     expect(document.querySelector('[data-leaving]')).toBeNull()
     expect(document.querySelector('.unfold-ghost')).toBeNull()
-    expect([0, 1, 2, 3].map(widthOf)).toEqual([8, 8, 76, 8])
+    expect([0, 1, 2, 3, 4].map(widthOf)).toEqual([7, 7, 72, 7, 7])
   })
 
   it('tears toward the end of the row, the start, or both, as the panel was thrown', () => {
@@ -187,11 +187,11 @@ describe('Deck unfold choreography', () => {
     const sheet = (i: number) => deckMotion.sheets().find((s) => s.index === i)!
     expect(document.querySelector('.unfold-ghost')?.textContent).toBe('Project 1')
     // From a quarter of the deck in the middle: there is panel to uncover on both sides.
-    expect(sheet(1).origin).toBeGreaterThan(1440 * 0.3)
-    expect(sheet(1).origin).toBeLessThan(1440 * 0.7)
+    expect(sheet(1).origin).toBeGreaterThan(1440 * 0.25)
+    expect(sheet(1).origin).toBeLessThan(1440 * 0.75)
     play(3000)
-    fireEvent.click(screen.getByRole('button', { name: /Project 3/ }))
-    expect(sheet(3).origin).toBeGreaterThan(1440 * 0.9)
+    fireEvent.click(screen.getByRole('button', { name: /Project 4/ }))
+    expect(sheet(4).origin).toBeGreaterThan(1440 * 0.9)
     play(3000)
     fireEvent.click(screen.getByRole('button', { name: /Project 0/ }))
     expect(sheet(0).origin).toBeLessThan(1440 * 0.1)
@@ -200,11 +200,11 @@ describe('Deck unfold choreography', () => {
   it('folds the open panel into its strip before the replay takes over', () => {
     render(<LiveDeck initial={{ phase: 'open', open: 2 }} controls />)
     fireEvent.click(screen.getByRole('button', { name: 'replay' }))
-    expect(document.querySelectorAll('.strip-name')).toHaveLength(4)
+    expect(document.querySelectorAll('.strip-name')).toHaveLength(5)
     expect(document.querySelector('.unfold-ghost')?.textContent).toBe('Project 2')
     play(3000)
     expect(document.querySelector('.deck')?.getAttribute('data-phase')).toBe('boot')
-    expect([0, 1, 2, 3].map(widthOf)).toEqual([25, 25, 25, 25])
+    expect([0, 1, 2, 3, 4].map(widthOf)).toEqual([20, 20, 20, 20, 20])
     expect(document.querySelector('.panel-brand')).toBeNull()
   })
 
@@ -232,16 +232,16 @@ describe('Deck unfold choreography', () => {
     render(<LiveDeck initial={{ phase: 'open', open: 1 }} />)
     fireEvent.click(screen.getByRole('button', { name: /Project 0/ }))
     play(200)
-    const before = [0, 1, 2, 3].map(widthOf)
+    const before = [0, 1, 2, 3, 4].map(widthOf)
     const tears = Object.fromEntries(deckMotion.sheets().map((s) => [s.index, s.tear]))
     fireEvent.click(screen.getByRole('button', { name: /Project 2/ }))
-    expect([0, 1, 2, 3].map(widthOf)).toEqual(before)
+    expect([0, 1, 2, 3, 4].map(widthOf)).toEqual(before)
     deckMotion.sheets().forEach((s) => s.index in tears && expect(s.tear).toBe(tears[s.index]))
     const names = [...document.querySelectorAll('.unfold-ghost')].map((g) => g.textContent)
     expect(new Set(names).size).toBe(names.length)
     expect(document.querySelector('.deck-col[data-open="true"]')?.textContent).toContain('Project 2')
     play(3000)
-    expect([0, 1, 2, 3].map(widthOf)).toEqual([8, 8, 76, 8])
+    expect([0, 1, 2, 3, 4].map(widthOf)).toEqual([7, 7, 72, 7, 7])
     expect(document.querySelector('.unfold-ghost')).toBeNull()
   })
 })

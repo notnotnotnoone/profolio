@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { FLAGSHIPS } from '../data/projects'
-import type { PanelIndex } from '../deck/deckState'
+import { PANEL_INDICES, type PanelIndex } from '../deck/deckState'
 import { deckMotion } from '../deck/motion'
 import type { StripFeel } from '../input/useDeckInput'
 import { acquireGl, disposeGl, drawStrips, type GlBundle, type StripDraw } from './gl'
@@ -55,7 +55,7 @@ function measure(host: HTMLElement, widths: readonly number[]): { box: DOMRect; 
 }
 
 const hotStrips = (cols: Column[]) => {
-  const hot = [false, false, false, false]
+  const hot = PANEL_INDICES.map(() => false)
   for (const c of cols) if (c.hot) hot[c.index] = true
   return hot
 }

@@ -1,6 +1,6 @@
-export const PANEL_COUNT = 4
-export type PanelIndex = 0 | 1 | 2 | 3
-export const PANEL_INDICES: readonly PanelIndex[] = [0, 1, 2, 3]
+export const PANEL_COUNT = 5
+export type PanelIndex = 0 | 1 | 2 | 3 | 4
+export const PANEL_INDICES: readonly PanelIndex[] = Array.from({ length: PANEL_COUNT }, (_, i) => i as PanelIndex)
 export type DeckState = { phase: 'boot' | 'open'; open: PanelIndex }
 export type DeckAction =
   | { type: 'BOOT_DONE' }
@@ -11,9 +11,9 @@ export type DeckAction =
 
 export const INITIAL: DeckState = { phase: 'boot', open: 1 }
 
-/** Row widths: the open panel takes 76%, each closed strip 8%. Boot splits evenly. */
-export const OPEN_WIDTH = 76
-export const CLOSED_WIDTH = 8
+/** Row widths (%): each closed strip takes CLOSED_WIDTH, the open panel the rest. Boot splits evenly. */
+export const CLOSED_WIDTH = 7
+export const OPEN_WIDTH = 100 - (PANEL_COUNT - 1) * CLOSED_WIDTH
 export const BOOT_WIDTH = 100 / PANEL_COUNT
 
 export function deckReducer(s: DeckState, a: DeckAction): DeckState {

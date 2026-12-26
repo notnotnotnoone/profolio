@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PANEL_COUNT, PANEL_INDICES } from '../deck/deckState'
 import { covered } from '../gl/covered'
 import { loadThemeFonts } from '../panel/fonts'
-import { barTone, follow, skipProgress, skipTime, type Box, type Stage } from '../world/flight'
+import { barTone, drop, FALL_FROM, falling, follow, skipProgress, skipTime, type Box, type Stage } from '../world/flight'
 import type { Opening } from '../world/opening'
 import { play, whoosh } from '../sound/sound'
 import './intro.css'
@@ -103,7 +103,13 @@ export function Intro({ onDone }: { onDone: () => void }) {
         auto.t += dt * Math.min(1, auto.age / SKIP_RAMP)
         target = skipProgress(auto.t)
       }
+      const from = spring.at
       follow(spring, target, dt, STIFFNESS)
+      // The first card has let go: the rest follow to a beat, however the wheel is turned, unless it is turned back.
+      if (!auto && falling(spring.at) && target >= from) {
+        target = 1
+        drop(spring, Math.max(from, FALL_FROM), dt)
+      }
       if (Math.abs(target - spring.at) < 0.0002 && Math.abs(spring.v) < 0.002) {
         spring.at = target
         spring.v = 0
@@ -128,7 +134,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
     const nudge = (d: number) => {
       if (finished || auto || !world) return
-      target = Math.max(0, Math.min(1, target + d))
+      const base = d < 0 && falling(spring.at) ? spring.at : target
+      target = Math.max(0, Math.min(1, base + d))
     }
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return // pinch zoom

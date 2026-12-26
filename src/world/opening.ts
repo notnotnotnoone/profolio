@@ -27,6 +27,7 @@ import {
   sheetWid,
   SLAPS,
   smooth,
+  tableMix,
   tokenMix,
   type Camera,
   type Sheet,
@@ -39,6 +40,8 @@ import { wordField } from './sdf'
 import floodFrag from './shaders/flood.frag.glsl?raw'
 import floodVert from './shaders/flood.vert.glsl?raw'
 import sheetFrag from './shaders/sheet.frag.glsl?raw'
+import shadowFrag from './shaders/shadow.frag.glsl?raw'
+import shadowVert from './shaders/shadow.vert.glsl?raw'
 import sheetVert from './shaders/sheet.vert.glsl?raw'
 import { ORANGE, PAPER, WORLDS } from './worlds'
 
@@ -104,6 +107,7 @@ export class Opening {
   private camera = new THREE.PerspectiveCamera(36, 1, 8, 9000)
   private sheets: THREE.ShaderMaterial[] = []
   private meshes: THREE.Mesh[] = []
+  private shadows: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = []
   private fieldMax: number[] = WORLDS.map(() => 0)
   private flood: THREE.ShaderMaterial
   private tokens: THREE.Mesh[] = []
@@ -218,6 +222,21 @@ export class Opening {
       this.meshes.push(mesh)
       this.scene.add(mesh)
     })
+    const plane = new THREE.PlaneGeometry(1, 1)
+    this.shadows = WORLDS.map(() => {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: shadowVert,
+        fragmentShader: shadowFrag,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        uniforms: { u_half: { value: new THREE.Vector2() }, u_mid: { value: new THREE.Vector2() }, u_soft: { value: 1 }, u_dark: { value: 0 } },
+      })
+      const mesh = new THREE.Mesh(plane, mat)
+      mesh.frustumCulled = false
+      this.scene.add(mesh)
+      return mesh
+    })
     this.scene.add(this.tokenGroup)
     this.resize(stage)
   }
@@ -292,6 +311,8 @@ export class Opening {
     for (let k = 0; k < COUNT; k++) this.meshes[this.order[k]].renderOrder = k
     for (let i = 0; i < COUNT; i++) this.sheet(i, f, loose)
 
+    this.ground(p)
+
     const fu = this.flood.uniforms
     for (let i = 0; i < COUNT; i++) {
       const c = cardShadow(this.poses[i], cam, s, p, this.cast)
@@ -315,7 +336,7 @@ export class Opening {
     this.shock[0] = this.hit.x
     this.shock[1] = this.hit.y
     this.shock[2] = age * 1.7
-    this.shock[3] = age < 0.7 ? Math.pow(1 - age / 0.7, 2) * (1 - beat(p, [0.982, 1], smooth)) : 0
+    this.shock[3] = age < 0.7 ? Math.pow(1 - age / 0.7, 2) * (p < HITS[0] ? 1 : 0) * (1 - beat(p, [0.982, 1], smooth)) : 0
     this.post.render(this.scene, this.camera, { fx, smear: this.speed * 0.6 * fx, hit: this.shock, time: now })
     this.adapt(dt)
   }
@@ -370,7 +391,7 @@ export class Opening {
     u.u_time.value = now
     u.u_vivid.value = o.vivid
     u.u_lit.value = o.lit
-    u.u_edge.value = Math.min(1, o.lit * 5)
+    u.u_edge.value = Math.min(1, Math.max(o.lit, tableMix(p)) * 5)
     u.u_label.value = o.front
     u.u_grow.value = o.swell >= 1 ? 9999 : o.swell * (this.fieldMax[i] + 3)
 
@@ -393,6 +414,24 @@ export class Opening {
       this.onLand?.(i)
     }
     this.landed[i] = done
+  }
+
+  /** Shadows on the table: wide and faint from high up, small and dark once the card is down. */
+  private ground(p: number): void {
+    const table = tableMix(p)
+    const down = HITS.filter((at) => p >= at).length
+    this.shadows.forEach((mesh, i) => {
+      const o = this.poses[i]
+      mesh.visible = table > 0.01
+      if (!mesh.visible) return
+      const high = Math.max(0, o.z) / this.stage.h
+      const u = mesh.material.uniforms
+      u.u_half.value.set(o.len / 2, o.wid / 2)
+      u.u_mid.value.set(o.x + o.z * 0.1, o.y + o.z * 0.06)
+      u.u_soft.value = 9 + high * 180
+      u.u_dark.value = (table * 0.62) / (1 + high * 1.6)
+      mesh.renderOrder = p < HITS[i] ? down - 0.5 : -0.5
+    })
   }
 
   /** The archive's keycaps: loose in the ring's wake, drawn in as it winds up, thrown clear when the stack closes. */

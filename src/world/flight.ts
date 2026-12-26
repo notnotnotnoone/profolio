@@ -9,7 +9,7 @@
  *   gather   it winds up, spins once more, and each sheet slaps onto a stack as it comes past
  *   tumble   the stack flips over a diagonal, its cards trailing one another
  *   fan      it opens like a hand of cards across the whole view
- *   deal     bottom card first, each one flicks out and slams onto its column of the deck
+ *   deal     the cards rise and hang over their columns, then drop one by one, dead weight
  *
  * Units are CSS px from the viewport's centre, y down, z toward the viewer. At z = 0 the resting
  * camera maps 1 unit to 1 CSS px, which is how the landing lines up with the real deck.
@@ -66,9 +66,9 @@ export const BEATS = {
   gather: [0.482, 0.622] as Span,
   tumble: [0.624, 0.742] as Span,
   fan: [0.71, 0.795] as Span,
-  deal: [0.825, 1] as Span,
+  deal: [0.8, 1] as Span,
   /** The page colour takes over from the last flood. */
-  paper: [0.845, 0.94] as Span,
+  paper: [0.802, 0.878] as Span,
 }
 
 export const clamp01 = (t: number) => Math.max(0, Math.min(1, t))
@@ -123,8 +123,9 @@ const SKIP: ReadonlyArray<readonly [number, number]> = [
   [BEATS.parade[1], 1.2],
   [BEATS.gather[1], 1.68],
   [BEATS.tumble[1], 2.16],
-  [BEATS.deal[0], 2.42],
-  [1, 3.2],
+  [BEATS.deal[0], 2.4],
+  [0.8765, 2.8],
+  [1, 4.3],
 ]
 function along(points: ReadonlyArray<readonly [number, number]>, v: number, from: 0 | 1): number {
   const to = from ? 0 : 1
@@ -137,6 +138,16 @@ function along(points: ReadonlyArray<readonly [number, number]>, v: number, from
 }
 export const skipTime = (p: number) => along(SKIP, p, 0)
 export const skipProgress = (seconds: number) => along(SKIP, seconds, 1)
+
+/** Progress per second once the first card lets go: a card lands about every third of a second. */
+const PACE = 0.065
+/** Is it falling here? Then scrolling no longer drives it. */
+export const falling = (p: number) => p >= FALL_FROM && p < 1
+/** Moves the opening along by gravity. */
+export function drop(s: { at: number; v: number }, from: number, dt: number): void {
+  s.at = Math.min(1, from + PACE * dt)
+  s.v = PACE
+}
 
 /** Margin around, and gap between, the word bands. */
 export const bandGap = (s: Stage) => Math.max(6, Math.min(s.w, s.h) * 0.012)
@@ -158,6 +169,8 @@ export const ringRise = (s: Stage) => (sheetWid(s) * 1.18) / COUNT
 const CARD_SHAPE = 1.38
 export const cardWid = (s: Stage) => Math.min(s.h * 0.42, s.w * 0.5)
 const THICK = 9
+/** Thickness of a card hanging over its column, px. */
+const SLAB = 26
 const GAP = 13
 
 const side = (i: number) => i - (COUNT - 1) / 2
@@ -195,10 +208,22 @@ export const SLAPS = Array.from({ length: COUNT }, (_, i) => {
 })
 
 /** When each card hits its column. */
-export const HITS = Array.from({ length: COUNT }, (_, i) => 0.891 + i * 0.021)
-const FLIGHT = 0.07
+export const HITS = Array.from({ length: COUNT }, (_, i) => 0.89 + i * 0.0205)
+/** The cards rise off the hand together, */
+const RAISE: Span = [BEATS.deal[0], 0.862]
+/** each draws itself up, */
+const WIND = 0.0105
+/** and drops. */
+const DROP = 0.0135
+/** Where the first one lets go. */
+export const FALL_FROM = HITS[0] - DROP
+/** The page is seen as a table top while the cards hang over it, and squarely again once the last is down. */
+export const tableMix = (p: number) => beat(p, RAISE, smooth) * (1 - beat(p, [HITS[COUNT - 1] + 0.005, 0.999], smooth))
+const TABLE = 33
+/** How far over the page they hang. */
+const hangHeight = (s: Stage) => restDistance(s) * (tall(s) ? 0.14 : 0.2)
 /** How long a landing takes to settle. */
-const SETTLE = 0.024
+const SETTLE = 0.0145
 
 const shudder = (p: number, at: readonly number[], over = KICK) => {
   let k = 0
@@ -341,34 +366,35 @@ export function sheetPose(i: number, p: number, s: Stage): Sheet {
   o.heading = -360 - WAY_ROUND[i] + at.heading
   o.kappa = at.kappa
 
-  // Out of the hand and down onto its column. It lies under every card still to come, so the order
-  // never changes; and it tips and bends only as far as its height above the page leaves room for.
-  const t = clamp01((p - (HITS[i] - FLIGHT)) / FLIGHT)
-  if (t > 0) {
-    const col = s.columns[i]
-    const go = smoother(clamp01((t - 0.08) / 0.84)) - 0.06 * hump(t, 0, 0.42)
-    const high = at.z * (1 - t * t * t)
-    const room = high * (1 - high / at.z) * 2
-    o.x = lerp(at.x, col.x + col.w / 2 - s.w / 2, go)
-    o.y = lerp(at.y, col.y + col.h / 2 - s.h / 2, go) - (i ? W * 0.22 * hump(t, 0.1, 0.95) : 0)
-    o.len = lerp(W, col.w, smooth(t))
-    o.wid = lerp(W * CARD_SHAPE, col.h, smooth(t))
-    o.z = high
-    o.roll = lerp(at.roll, SPIN, go)
-    const reach = Math.hypot(o.len, o.wid) / 2
-    o.heading = -360 - WAY_ROUND[i] + at.heading * (1 - smooth(clamp01(t * 3))) + Math.asin(Math.min(0.5, (0.28 * room) / reach)) / RAD
-    o.kappa = lerp(at.kappa, 0, smooth(clamp01(t * 3))) + (1.2 * room) / (o.len * o.len)
-    o.thick = THICK * (1 - beat(t, [0.6, 1], smooth))
-    // Off the page and back, and a smaller hop for every neighbour that lands after it.
-    for (let j = i; j < COUNT; j++) o.z += hop(p, HITS[j]) * W * (j === i ? 0.09 : 0.035)
-    const print = 1 - beat(p, [HITS[i] - 0.02, HITS[i] + 0.022], smooth)
-    o.lit = print
-    o.vivid = print
-  }
+  // Up out of the hand: straightened, and hung over its own column, still in the hand's order.
+  const up = beat(p, RAISE, smoother)
+  if (up <= 0) return o
+  const col = s.columns[i]
+  const cx = col.x + col.w / 2 - s.w / 2
+  const cy = col.y + col.h / 2 - s.h / 2
+  // Then it draws itself up, stops, and drops like a slab: slow to start, flat out when it hits.
+  const over = hangHeight(s) * (1 + 0.55 * beat(p, [HITS[i] - DROP - WIND, HITS[i] - DROP * 1.15], easeOut))
+  const t = clamp01((p - (HITS[i] - DROP)) / DROP)
+  const fell = Math.pow(t, 2.2)
+  const grown = lerp(0.84, 1, fell)
+  const inward = lerp(0.9, 1, fell)
+  o.x = lerp(at.x, cx * inward, up)
+  o.y = lerp(at.y, cy * inward, up)
+  o.z = lerp(at.z, over * (1 - fell), up)
+  o.len = lerp(W, col.w * grown, up)
+  o.wid = lerp(W * CARD_SHAPE, col.h * grown, up)
+  o.roll = lerp(at.roll, 0, up)
+  o.heading = -360 - WAY_ROUND[i] + at.heading * (1 - up)
+  o.kappa = at.kappa * (1 - up)
+  // It lands dead. Only the ones already down are knocked, the nearest hardest.
+  for (let j = i + 1; j < COUNT; j++) o.z += (hop(p, HITS[j]) * W * 0.11) / (j - i)
+  // They stay slabs until the last is down, then go flat as the view straightens.
+  const print = 1 - beat(p, [HITS[COUNT - 1] + 0.006, 0.998], smooth)
+  o.thick = lerp(THICK, SLAB, up) * print
+  o.lit = print
+  o.vivid = print
   return o
 }
-/** One full turn in its own plane, which keeps a card in its layer however fast it goes. */
-const SPIN = -360
 const hop = (p: number, at: number) => {
   const u = (p - at) / SETTLE
   return u <= 0 || u >= 1 ? 0 : Math.sin(u * Math.PI * 2) ** 2 * (1 - u) ** 2
@@ -420,7 +446,7 @@ export function cameraPose(p: number, s: Stage): Camera {
   const stack = beat(p, [BEATS.gather[0], SLAPS[COUNT - 1]], smooth)
   const under = hump(p, BEATS.gather[1] - 0.012, BEATS.fan[1] - 0.02)
   const fan = beat(p, [BEATS.tumble[1] - 0.07, BEATS.fan[1]], smooth)
-  const rest = beat(p, [BEATS.fan[1] + 0.012, HITS[COUNT - 2]], smooth)
+  const rest = beat(p, [BEATS.fan[1] + 0.005, HITS[0] - DROP], smooth)
 
   const at = stackAt(p, s)
   let view = lerp(s.h, s.h + R * 0.4, beat(p, BEATS.curl))
@@ -433,24 +459,28 @@ export function cameraPose(p: number, s: Stage): Camera {
   view += W * 0.08 * under
   view = lerp(view, tall(s) ? (W * 1.12 * s.h) / s.w : W * CARD_SHAPE * 1.2, fan)
   view = lerp(view, s.h, rest)
-  view *= 1 - 0.035 * shudder(p, SLAPS) - 0.014 * shudder(p, HITS, SETTLE)
+  const table = tableMix(p)
+  view *= 1 + (tall(s) ? 0.12 : 0.24) * table
+  view *= 1 - 0.035 * shudder(p, SLAPS) - 0.03 * shudder(p, HITS, SETTLE)
 
   let fov = lerp(restFov, 44, stack)
   fov = lerp(fov, 50, fan)
   fov = lerp(fov, restFov, rest)
 
   const d = view / 2 / Math.tan((fov / 2) * RAD)
-  const pitch = (14 + 2.5 * Math.sin(turn * 2.1)) * ring + 6 * stack * (1 - fan) - 30 * under + 5 * fan * (1 - rest)
+  const pitch = (14 + 2.5 * Math.sin(turn * 2.1)) * ring + 6 * stack * (1 - fan) - 30 * under + 5 * fan * (1 - rest) - TABLE * table
   const yaw = (24 * creep + 3 * Math.sin(turn * 1.7 + 0.6)) * ring - 27 * under + 6 * fan * (1 - rest) * (1 - 2 * beat(p, [BEATS.fan[0], HITS[1]], smooth))
   const roll =
-    (2.4 * Math.sin(turn * 0.9) + 5.5 * rate) * ring + 9 * under - 3 * fan * (1 - rest) + 1.4 * shudder(p, SLAPS)
+    (2.4 * Math.sin(turn * 0.9) + 5.5 * rate) * ring + 9 * under - 3 * fan * (1 - rest) +
+    1.4 * shudder(p, SLAPS) +
+    HITS.reduce((r, at, i) => r - side(i) * 0.32 * kick(p, at, SETTLE), 0)
   const hold = stack * (1 - rest)
   // The ring climbs, so follow the height of whichever sheet is in front.
   const level = side(Math.min(COUNT - 1, Math.max(0, turn))) * ringRise(s) * 0.62 * ring
   const cp = Math.cos(pitch * RAD)
   return {
     x: Math.sin(yaw * RAD) * cp * d,
-    y: level + at.y * hold * 0.25 - Math.sin(pitch * RAD) * d,
+    y: level + at.y * hold * 0.25 - Math.sin(pitch * RAD) * d - s.h * 0.016 * shudder(p, HITS, SETTLE),
     z: at.z * hold + Math.cos(yaw * RAD) * cp * d,
     pitch,
     yaw,
@@ -471,13 +501,16 @@ export function cardShadow(o: Sheet, cam: Camera, s: Stage, p: number, out: numb
   out[4] = -o.roll * RAD
   out[5] = 6 + high * 90
   // Gone at contact, which is what makes the card look as if it has landed.
-  out[6] = 0.3 * Math.min(1, high * 7) * beat(p, BEATS.fan, smooth)
+  // Over the table the cards throw real ones instead.
+  out[6] = 0.3 * Math.min(1, high * 7) * beat(p, BEATS.fan, smooth) * (1 - tableMix(p))
   return out
 }
 
 /** The order to paint the sheets in, far to near. In the stack that is the cards' own order, whichever side it is seen from. */
 export function paintOrder(o: readonly Sheet[], cam: Camera, p: number, out: number[]): number[] {
   for (let i = 0; i < COUNT; i++) out[i] = i
+  // Hung over their columns they lie flat side by side, so height alone decides.
+  if (p >= RAISE[1]) return out.sort((a, b) => o[a].z - o[b].z || a - b)
   if (p >= BEATS.fan[0]) return out
   if (p >= SLAPS[COUNT - 1]) {
     const m = rotation(o[1])

@@ -2,8 +2,11 @@ export function CompletionistPitchExtra() {
   return (
     <div className="cm-extra">
       <div className="cm-card">
-        <h3>3-Layer Local Ranking</h3>
+        <h3>4-Layer Local Ranking</h3>
         <ul>
+          <li>
+            <b>Our own Llama:</b> a 362M-parameter model we fine-tuned reads your sentence and picks first. The other layers fill in the rest.
+          </li>
           <li>
             <b>Base vocabulary:</b> ~146k English words ranked by Zipf frequency.
           </li>

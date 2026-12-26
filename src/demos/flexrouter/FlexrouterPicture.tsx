@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { deckMotion } from '../../deck/motion'
-import { COPY } from '../../panel/copy'
 import { ensureFontsLink } from '../../panel/fonts'
 import { THEMES } from '../../panel/themes'
 import { action, advance, COPY_BY_BEAT, failure, nameState, press, START, wipe, type Action, type Beat } from './beats'
 import { digitRows } from './digits'
-import { OTHER_SERVICES, PROVIDERS } from './providers'
+import { PROVIDERS } from './providers'
 import recording from './recording.json'
 import { createRenderer, type Renderer } from './renderer'
 import type { Recording } from './types'
@@ -35,7 +34,7 @@ function offsetIn(el: HTMLElement, root: HTMLElement) {
 type Shown = { beat: Beat; action: Action; failed: number | null }
 const FIRST: Shown = { beat: 0, action: null, failed: null }
 
-/** flexrouter's whole panel body: the sidebar and the stage, under one picture made of digits. */
+/** flexrouter's stage: four provider names and the story, under one picture made of digits. */
 export function FlexrouterPicture() {
   const root = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
@@ -197,14 +196,11 @@ export function FlexrouterPicture() {
   }
 
   const [headline, line] = COPY_BY_BEAT[shown.beat]
-  const { hook, pitch } = COPY.flexrouter
 
   return (
     <div ref={root} className="fxr" data-beat={shown.beat} data-plain={plain || undefined}>
       <div ref={host} className="fxr-canvas" />
       <div className="fxr-side">
-        <p className="panel-hook">{hook}</p>
-        <p className="panel-text">{pitch}</p>
         <ul className="fxr-names" aria-label="Free AI providers in this demo">
           {PROVIDERS.map((p, i) => {
             const state = nameState(shown.beat, i, shown.failed)
@@ -221,10 +217,6 @@ export function FlexrouterPicture() {
             )
           })}
         </ul>
-        <p className="fxr-more">
-          <code>pip install flexrouter</code>
-          Python 3.11+. Also works with {OTHER_SERVICES}.
-        </p>
       </div>
       <div ref={stage} className="fxr-stage">
         <div className="fxr-story" aria-live="polite">

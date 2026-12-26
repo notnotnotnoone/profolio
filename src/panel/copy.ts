@@ -6,9 +6,13 @@ export type PanelCopy = { hook: string; pitch: string; spec: Array<[string, stri
 export const COPY: Record<Theme['id'], PanelCopy> = {
   flexrouter: {
     hook: 'One local endpoint for every free-tier LLM API.',
-    pitch: 'It runs on your machine and works with anything built for OpenAI. Daily spend caps keep the bill at zero.',
-    // Its picture takes the whole panel body: no spec table.
-    spec: [],
+    pitch:
+      'Free AI tiers cut you off after a few dozen requests a minute. flexrouter runs on your machine and spreads your requests across providers. When one runs out, the next takes over, and spend caps keep the bill at zero.',
+    spec: [
+      ['stack', 'Python, OpenAI-style API'],
+      ['does', 'failover and spend caps'],
+      ['try', 'pip install flexrouter'],
+    ],
   },
   studio0: {
     hook: 'Say your schoolwork out loud and watch Jev file it.',
@@ -21,10 +25,14 @@ export const COPY: Record<Theme['id'], PanelCopy> = {
     ],
   },
   tokenshare: {
-    hook: "Friends use the AI quota you'd waste.",
-    // Its picture takes the whole panel body and carries its own words.
-    pitch: '',
-    spec: [],
+    hook: 'Share your unused AI coding plan with friends.',
+    pitch:
+      "AI plans reset on a timer, and whatever you didn't use is gone. TokenShare lets friends use it instead. Your Claude Code or OpenCode shows up in their T3 Code, up to the limit you set. It all runs on your computer, so your login never leaves it.",
+    spec: [
+      ['stack', 'Electron, React 19, TypeScript'],
+      ['platform', 'Windows x64, Apple Silicon macOS'],
+      ['privacy', 'no TokenShare server in the middle'],
+    ],
   },
   completionist: {
     hook: 'Tab-to-accept autocomplete in every Windows text box.',
@@ -38,8 +46,12 @@ export const COPY: Record<Theme['id'], PanelCopy> = {
   },
   lynxhorizon: {
     hook: 'A tiny model that guesses when your coding agent will finish.',
-    // Its clay world takes the whole panel body and carries its own words: no pitch or spec table.
-    pitch: '',
-    spec: [],
+    pitch:
+      "Coding agents don't say how long they'll take. lynxhorizon-1 reads the session log that Claude Code, Codex, OpenCode or Antigravity already writes and predicts how much work is left. Its live speed turns that into a countdown.",
+    spec: [
+      ['stack', 'Python, XGBoost + BGE-small, RWKV-7'],
+      ['privacy', 'runs locally'],
+      ['try', 'python predict.py session.jsonl --watch'],
+    ],
   },
 }

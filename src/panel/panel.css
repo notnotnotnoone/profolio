@@ -79,7 +79,8 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
   background: var(--surface);
 }
 .panel-stage > :first-child { flex: 1; min-height: 0; }
-.panel-body--own > * { flex: 1; min-width: 0; }
+/* These demos paint their whole stage themselves. */
+.panel-stage:has(> .fxr, > .lxc, > .tks) { padding: 0; }
 
 .panel-stage-error { margin: 0; align-self: center; font: 400 0.8rem var(--font-mono); color: var(--muted); }
 

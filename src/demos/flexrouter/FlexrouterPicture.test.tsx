@@ -78,7 +78,7 @@ describe('FlexrouterPicture without WebGL', () => {
     expect(item('mistral')).toHaveAttribute('data-state', 'on')
   })
 
-  it('names the four providers with their free limits, and the rest of the sidebar', () => {
+  it('names the four providers with their free limits', () => {
     render(<FlexrouterPicture />)
     const rows = within(screen.getByRole('list', { name: 'Free AI providers in this demo' })).getAllByRole('listitem')
     expect(rows.map((r) => r.textContent)).toEqual([
@@ -87,10 +87,6 @@ describe('FlexrouterPicture without WebGL', () => {
       'llm7free models only',
       'mistralabout 1 request a second',
     ])
-    expect(screen.getByText('pip install flexrouter')).toBeInTheDocument()
-    expect(screen.getByText(/Python 3\.11\+/).textContent).toContain(
-      'Also works with Cerebras, OpenRouter, NVIDIA NIM, Ollama, SambaNova and SiliconFlow.',
-    )
   })
 
   it('does not start until it is on screen', async () => {

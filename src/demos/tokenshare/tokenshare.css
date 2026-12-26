@@ -1,4 +1,4 @@
-/* TokenShare's panel body: a pale studio with five years of weeks standing in it. */
+/* TokenShare's stage: a pale studio with five years of weeks standing in it. */
 .tks {
   position: relative;
   container-type: size;
@@ -109,7 +109,15 @@
   .tks-plain--one ul { display: none; }
 }
 
+/* The panel's stage: room for three tiles across, so the bar is two rows. */
+@container (min-width: 460px) and (max-width: 620px) {
+  .tks-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tks-back { bottom: 158px; }
+  .tks-week { bottom: 158px; }
+  .tks-plain { bottom: 204px; }
+}
+
 /* Phone: the panel body scrolls, so the picture gets a set height of its own. */
 @media (max-width: 767px) {
-  .tks { flex: none; height: 580px; }
+  .panel-stage > .tks { flex: none; height: 580px; }
 }

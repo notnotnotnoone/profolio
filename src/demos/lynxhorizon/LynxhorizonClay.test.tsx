@@ -39,7 +39,7 @@ describe('LynxhorizonClay without WebGL', () => {
     run(0.1)
     expect(container.querySelector('canvas')).toBeNull()
     expect(container.querySelector('.lxc-plain-model')).not.toBeNull()
-    expect(tab('Meet the model')).toHaveAttribute('aria-pressed', 'true')
+    expect(tab('What it does')).toHaveAttribute('aria-pressed', 'true')
 
     fireEvent.click(tab('What a guess costs'))
     expect(container.querySelectorAll('.lxc-plain-bars li')).toHaveLength(4)
@@ -49,7 +49,7 @@ describe('LynxhorizonClay without WebGL', () => {
     expect(container.querySelectorAll('.lxc-plain-columns li')).toHaveLength(4)
     expect(screen.getByText(/Median miss on the 100-row test\. lynxhorizon: 23\.0s/)).toHaveClass('sr-only')
 
-    fireEvent.click(tab('Lynxpace'))
+    fireEvent.click(tab('Lynxpace, the app'))
     expect(screen.getByRole('link', { name: 'Lynxpace' })).toHaveAttribute('href', LYNXPACE_URL)
     expect(screen.getByRole('link', { name: 'technical report' })).toHaveAttribute('href', REPORT_URL)
   })
@@ -57,7 +57,7 @@ describe('LynxhorizonClay without WebGL', () => {
   it('runs the countdown outside the live region, so it does not chatter', () => {
     const { container } = render(<LynxhorizonClay />)
     run(0.1)
-    fireEvent.click(tab('Lynxpace'))
+    fireEvent.click(tab('Lynxpace, the app'))
     const eta = () => container.querySelector('.lxc-plain-run b')!
     expect(eta().textContent).toBe('2m 45s')
     run(4)
@@ -72,9 +72,9 @@ describe('LynxhorizonClay without WebGL', () => {
     expect(tab('What a guess costs')).toHaveAttribute('aria-pressed', 'true')
     first.unmount()
     render(<LynxhorizonClay />)
-    fireEvent.click(tab('Meet the model'))
+    fireEvent.click(tab('What it does'))
     run(6)
-    expect(tab('Meet the model')).toHaveAttribute('aria-pressed', 'true')
+    expect(tab('What it does')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('stops its frames while the tab is hidden and when it unmounts', () => {

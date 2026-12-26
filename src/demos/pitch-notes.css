@@ -1,0 +1,9 @@
+/* The card between a pitch and its spec table, in each project's own colours. */
+.pn-card { padding: 10px 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.pn-card h3 { margin: 0 0 6px; font: 700 0.8rem/1.2 var(--font-mono); color: var(--accent-ink, var(--accent)); }
+.pn-card ul, .pn-card ol { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
+.pn-card ul { list-style: disc; }
+.pn-card ol { list-style: decimal; }
+.pn-card b { color: var(--fg); }
+.pn-card .pn-chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.pn-chips li { padding: 3px 7px; border-radius: var(--radius); border: 1px solid var(--border); color: var(--fg); font-size: 0.76rem; }

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { deckMotion } from '../../deck/motion'
 import { LOGOS } from '../../logos'
-import { COPY } from '../../panel/copy'
 import { SAMPLES, type Renderer } from './renderer'
 import { computeText, LYNXPACE_URL, MODELS, missText, REPORT_URL } from './scale'
 import { newScene, pose, stepScene, type View } from './scene'
@@ -11,14 +10,14 @@ import { giveBack, takePicture } from './warm'
 import './clay.css'
 
 const SAY: ReactNode[] = [
-  'lynxhorizon-1 reads the log your agent already writes and predicts how much work is left. This is lite, the smallest of three. It runs on a laptop CPU.',
-  'Volume is compute per guess. Kimi burns about 29,000 times what lynxhorizon lite does.',
-  'Height is the typical miss, in seconds. lynxhorizon lite keeps up with almost none of the compute.',
+  'This is lynxhorizon lite, the smallest of three. It is small enough to run on a laptop CPU, next to your agent.',
+  'You could ask a big AI for the same guess, but it takes far more computing. Bigger shape, more compute: Kimi uses about 29,000 times what lynxhorizon lite does.',
+  'Shorter is better: height is how many seconds a typical guess is off. lynxhorizon lite keeps up with the big AIs on a tiny fraction of the compute.',
   <>
     <a href={LYNXPACE_URL} target="_blank" rel="noreferrer">
       Lynxpace
     </a>{' '}
-    is the app that runs lynxhorizon. It puts a live countdown in your terminal while Claude Code, Codex and others work.
+    is the app that runs the model for you. It shows a live countdown in your terminal while Claude Code, Codex and others work.
     <code>npx lynxpace --demo</code>
   </>,
 ]
@@ -36,7 +35,7 @@ const MIN_QUALITY = 0.55
 /** Frames without movement before the full-size picture is worth making: a drag pauses for one or two. */
 const SETTLE_FRAMES = 6
 
-/** lynxhorizon's whole panel body: the sidebar and the stage, over one clay world. */
+/** lynxhorizon's stage: the tabs, and one clay world under them. */
 export function LynxhorizonClay() {
   const root = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
@@ -288,7 +287,6 @@ export function LynxhorizonClay() {
     <div ref={root} className="lxc" data-mode={mode} data-plain={plain || slowStart || undefined}>
       <div ref={host} className="lxc-canvas" />
       <div className="lxc-side">
-        <p className="panel-hook">{COPY.lynxhorizon.hook}</p>
         <div className="lxc-tabs" role="group" aria-label="What to look at">
           {TABS.map((name, i) => (
             <button key={name} type="button" aria-pressed={mode === i} onClick={() => choose(i as Mode)}>

@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FLAGSHIPS } from '../data/projects'
-import { BODIES, PITCH_BACKDROPS, PITCH_EXTRAS, STAGES } from '../demos/stages'
+import { PITCH_BACKDROPS, PITCH_EXTRAS, STAGES } from '../demos/stages'
+import { COPY } from './copy'
 import { FlagshipPanel } from './FlagshipPanel'
 import { THEMES } from './themes'
 
@@ -64,25 +65,20 @@ describe('FlagshipPanel', () => {
     expect(screen.getByText('roadmap')).toBeInTheDocument()
   })
 
-  it('a body takes the place of the pitch and stage, inside the same shell', () => {
-    const { container } = render(panel(0, true, { body: <div>picture</div> }))
-    expect(screen.getByText('picture').parentElement).toHaveClass('panel-body', 'panel-body--own')
-    expect(container.querySelector('.panel-pitch, .panel-stage, .panel-spec')).toBeNull()
-    expect(container.querySelector('.panel-spine')).not.toBeNull()
-    expect(container.querySelector('.panel-header')).not.toBeNull()
-    expect(container.querySelector('.panel-footer')).not.toBeNull()
-  })
-
-  it.each(IDX)('panel %i without a body keeps the pitch and stage columns', (i) => {
+  it.each(IDX)('panel %i has the pitch and stage columns', (i) => {
     const { container } = render(panel(i, true))
     const body = container.querySelector('.panel-body') as HTMLElement
     expect(body.className).toBe('panel-body')
     expect(Array.from(body.children, (c) => c.className)).toEqual(['panel-pitch', 'panel-stage'])
   })
 
-  it('flexrouter, tokenshare and lynxhorizon have bodies of their own; the other two keep their stage, pitch extra and backdrop', () => {
-    expect(Object.keys(BODIES).sort()).toEqual(['flexrouter', 'lynxhorizon', 'tokenshare'])
-    for (const map of [STAGES, PITCH_EXTRAS, PITCH_BACKDROPS]) expect(Object.keys(map).sort()).toEqual(['completionist', 'studio0'])
+  it('every flagship fills the same preset: hook, pitch, spec, stage, pitch extra and backdrop', () => {
+    const ids = FLAGSHIPS.map((p) => p.id).sort()
+    for (const map of [STAGES, PITCH_EXTRAS, PITCH_BACKDROPS, COPY]) expect(Object.keys(map).sort()).toEqual(ids)
+    for (const copy of Object.values(COPY)) {
+      expect(copy.hook && copy.pitch).toBeTruthy()
+      expect(copy.spec.length).toBeGreaterThan(0)
+    }
   })
 
   it('a stage or extra that throws shows one quiet line, and the rest of the panel stays', () => {

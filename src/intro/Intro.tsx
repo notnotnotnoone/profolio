@@ -43,6 +43,7 @@ function measureStage(): Stage {
 export function Intro({ onDone }: { onDone: () => void }) {
   const host = useRef<HTMLDivElement>(null)
   const label = useRef<HTMLSpanElement>(null)
+  const loadBar = useRef<HTMLSpanElement>(null)
   const skip = useRef<() => void>(() => {})
   const [state, setState] = useState<'load' | 'play' | 'reveal'>('load')
   const doneRef = useRef(onDone)
@@ -190,11 +191,23 @@ export function Intro({ onDone }: { onDone: () => void }) {
       if (!dead) finish()
     }
 
+    /** Moves the loading line on as each real step arrives; the CSS transition smooths the gaps. */
+    let loaded = 0.12
+    const advance = (by: number) => {
+      loaded += by
+      if (!dead && loadBar.current) loadBar.current.style.transform = `scaleX(${loaded})`
+    }
+    const arrived = <T,>(step: Promise<T>, by: number) =>
+      step.then((value) => {
+        advance(by)
+        return value
+      })
+
     const start = async () => {
       try {
         const [{ Opening }] = await Promise.all([
-          import('../world/opening'),
-          Promise.race([loadThemeFonts(), wait(FONT_WAIT_MS)]),
+          arrived(import('../world/opening'), 0.38),
+          arrived(Promise.race([loadThemeFonts(), wait(FONT_WAIT_MS)]), 0.3),
         ])
         if (dead) return
         stage = measureStage()
@@ -247,6 +260,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
   return (
     <div className="intro" ref={host} data-state={state} data-hint="on">
       <h1 className="sr-only">notnotnotnoone</h1>
+      <span className="intro__load" aria-hidden="true">
+        <span ref={loadBar} />
+      </span>
       <span className="intro__token" ref={label} aria-hidden="true" />
       <p className="intro__hint" aria-hidden="true">
         Scroll

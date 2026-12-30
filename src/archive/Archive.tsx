@@ -104,24 +104,24 @@ function partsOf(card: HTMLElement, w: number, h: number): Part[] {
     {
       el: get('.archive-lead'),
       on: LEAD,
-      pose: (d, v) => `translateY(${px(d * h * 0.3)}) rotate(${deg(d * -1.5)})`,
+      pose: (d) => `translateY(${px(d * h * 0.26)})`,
     },
     {
       el: get('.archive-details'),
       on: DETAILS,
-      pose: (d, v) => `translateY(${px(d * h * 0.36)}) rotate(${deg(d)})`,
+      pose: (d) => `translateY(${px(d * h * 0.3)})`,
     },
     {
       el: get('.archive-links'),
       on: LINKS,
-      pose: (d, v) => `translateY(${px(d * h * 0.42)}) rotate(${deg(d * -1.5)})`,
+      pose: (d) => `translateY(${px(d * h * 0.34)})`,
     },
   ]
   card.querySelectorAll<HTMLElement>('.archive-tags li').forEach((el, i) => {
     parts.push({
       el,
       on: TAG0 + Math.min(TAGS - 1, i),
-      pose: (d, v) => `translateY(${px(d * h * 0.4)}) rotate(${deg(d * (i % 2 ? -4 : 4))})`,
+      pose: (d) => `translateY(${px(d * h * 0.32)})`,
     })
   })
   const name = get('.archive-name')
@@ -129,7 +129,6 @@ function partsOf(card: HTMLElement, w: number, h: number): Part[] {
   const letters = Array.from(name.querySelectorAll<HTMLElement>('i'))
   letters.forEach((el, i) => {
     const out = el.offsetLeft + el.offsetWidth / 2 - w / 2
-    const turn = i % 2 ? 1 : -1
     parts.push({
       el,
       on: LETTER0 + Math.round((i / Math.max(1, letters.length - 1)) * (LETTERS - 1)),
@@ -141,7 +140,7 @@ function partsOf(card: HTMLElement, w: number, h: number): Part[] {
         const fast = Math.min(1, Math.abs(v))
         return (
           `perspective(1100px) translate(${px(-out * 0.1 * far)}, ${px(y)}) rotateX(${deg(clamp(d, -1, 1) * -40)}) ` +
-          `rotate(${deg(d < 0 ? d * 2.5 * turn : 0)}) scale(${(1 - 0.12 * far).toFixed(4)}, ${(1 + fast * 0.05).toFixed(4)})`
+          `scale(${(1 - 0.12 * far).toFixed(4)}, ${(1 + fast * 0.05).toFixed(4)})`
         )
       },
     })
@@ -283,8 +282,8 @@ export function Archive() {
       // Quicker than the text and with no bounce, so a page's words never outrun their own ground.
       spring(wave, aimAt, 12, 1, dt)
       follow.forEach((s, i) => spring(s, on + (aimAt - on) * 0.5, FOLLOW[i][0], FOLLOW[i][1], dt))
-      // How hard the roll bends, leans and smears things: kept gentle.
-      const rush = (drum.v / 4.2) * 0.45
+      // How hard the roll stretches the drum's screens: kept gentle.
+      const rush = (drum.v / 4.2) * 0.12
       pour(dt, x)
       parts.forEach((list, i) => {
         if (cards[i].style.visibility === 'hidden') return
@@ -295,12 +294,12 @@ export function Archive() {
         }
         if (!screens) {
           const d = clamp(i - drum.x, -1.2, 1.2)
-          place(shots[i], d === 0 ? 'none' : `translateY(${px(d * box.h * 0.9)}) rotate(${deg(d * 6)}) skewY(${deg(clamp(rush, -1, 1) * 4)})`)
+          place(shots[i], d === 0 ? 'none' : `translateY(${px(d * box.h * 0.9)})`)
         }
       })
       dots.forEach((dot, i) => {
         const near = ramp(1, 0, Math.abs(i - drum.x))
-        place(dot, `translateY(${px(near * 3)}) rotate(${deg(clamp(rush, -1, 1) * near * 10)}) scale(${(0.82 + near * 0.36).toFixed(3)})`)
+        place(dot, `translateY(${px(near * 1)}) scale(${(0.88 + near * 0.2).toFixed(3)})`)
         dot.style.opacity = (0.55 + near * 0.45).toFixed(2)
       })
       // The pane keeps its size and place between two slots that differ.

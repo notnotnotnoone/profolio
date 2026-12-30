@@ -1,5 +1,10 @@
-export type Theme = {
-  id: 'flexrouter' | 'studio0' | 'tokenshare' | 'completionist' | 'lynxhorizon'
+import type { ProjectId } from '../data/projects'
+import type { Look } from '../demos/tokenbuild/nights'
+
+type FlagshipId = 'flexrouter' | 'studio0' | 'tokensuite' | 'completionist' | 'lynxhorizon'
+
+export type Theme<Id extends ProjectId = FlagshipId> = {
+  id: Id
   /** the strip's procedural texture (spec §6.4), named in the panel footer */
   texture: string
   vars: Record<`--${string}`, string>
@@ -7,6 +12,82 @@ export type Theme = {
 }
 
 const gf = (families: string) => `https://fonts.googleapis.com/css2?${families}&display=swap`
+
+/** TokenShare's section in the Token Suite: pale studio ground, ink type, one orange accent; the friends' colours live in the picture. */
+export const TOKENSHARE_VARS: Theme['vars'] = {
+  '--bg': '#e9e8ea',
+  '--surface': '#ffffff',
+  '--fg': '#17161a',
+  '--muted': '#55535c',
+  '--accent': '#ff7a1a',
+  '--accent-ink': '#a34700',
+  '--accent-2': '#17161a',
+  '--border': '#d3d2d8',
+  '--radius': '10px',
+  '--font-display': "'Geist', system-ui, sans-serif",
+  '--font-body': "'Geist', system-ui, sans-serif",
+  '--font-mono': "'Geist', system-ui, sans-serif",
+  '--bg-image': 'none',
+  '--bg-size': 'auto',
+  '--btn-shadow': 'none',
+  '--frame': 'none',
+}
+
+/** What every section of the Token Suite shares: Geist and flat grounds. */
+const SUITE_BASE: Theme['vars'] = {
+  '--radius': '10px',
+  '--font-display': "'Geist', system-ui, sans-serif",
+  '--font-body': "'Geist', system-ui, sans-serif",
+  '--font-mono': "'Geist', system-ui, sans-serif",
+  '--bg-image': 'none',
+  '--bg-size': 'auto',
+  '--btn-shadow': 'none',
+  '--frame': 'none',
+}
+
+/** TokenSolve's section: near black, so the wall's own colors do the talking. */
+export const TOKENSOLVE_VARS: Theme['vars'] = {
+  ...SUITE_BASE,
+  '--bg': '#0b0b0d',
+  '--surface': '#161619',
+  '--fg': '#ffffff',
+  '--muted': '#b9b9c2',
+  '--accent': '#ff8a2b',
+  '--accent-ink': '#ffad5c',
+  '--accent-2': '#ffffff',
+  '--border': '#26262b',
+}
+
+const look = (bg: string, fg: string, muted: string, border: string, surface: string, mark: string, hook = 'Geist'): Theme['vars'] => ({
+  ...SUITE_BASE,
+  '--bg': bg,
+  '--surface': surface,
+  '--fg': fg,
+  '--muted': muted,
+  '--accent': mark,
+  '--accent-ink': mark,
+  '--accent-2': fg,
+  '--border': border,
+  '--hook': `'${hook}', system-ui, sans-serif`,
+})
+
+/** TokenBuild's section starts out dull, then takes on whichever page you keep. */
+export const TOKENBUILD_LOOKS: Record<Look, Theme['vars']> = {
+  dull: look('#e6e6e6', '#1d1d1d', '#4c4c4c', '#bdbdbd', '#d9d9d9', '#1d1d1d'),
+  level: look('#ececec', '#1d1d1d', '#4c4c4c', '#bdbdbd', '#d9d9d9', '#1f6b3a'),
+  pillow: look('#d9c8ff', '#2c1046', '#533573', '#b99be9', '#e9deff', '#8a1f6d', 'Bagel Fat One'),
+  sky: look('#0d1430', '#fff3e2', '#b9bfdc', '#2b3560', '#17204a', '#ffb27a', 'Young Serif'),
+  loud: look('#ff4a1c', '#160500', '#3d0f00', '#c93208', '#ff6b42', '#160500', 'Anton'),
+  town: look('#bfe6d2', '#10352b', '#2f5a4d', '#93c7ae', '#d5f1e2', '#8f2814'),
+}
+
+/** The Token Suite's own deck, in order. The last three fonts are for the pages TokenBuild hands back. */
+const SUITE_FONTS = gf('family=Geist:wght@400..700&family=Anton&family=Bagel+Fat+One&family=Young+Serif')
+export const SUITE_THEMES: Array<Theme<ProjectId>> = [
+  { id: 'tokenshare', texture: 'calendar of days', fontsHref: SUITE_FONTS, vars: TOKENSHARE_VARS },
+  { id: 'tokensolve', texture: 'brick wall', fontsHref: SUITE_FONTS, vars: TOKENSOLVE_VARS },
+  { id: 'tokenbuild', texture: 'windows at night', fontsHref: SUITE_FONTS, vars: TOKENBUILD_LOOKS.dull },
+]
 
 export const THEMES: Record<Theme['id'], Theme> = {
   // near-black, faint dot grid, sharp corners, mono with // labels, emerald + coral
@@ -58,20 +139,20 @@ export const THEMES: Record<Theme['id'], Theme> = {
       '--frame': 'none',
     },
   },
-  // pale studio ground, ink type, one orange accent; the friends' colours live in the picture
-  tokenshare: {
-    id: 'tokenshare',
+  // the power plant's night, white type, one orange accent
+  tokensuite: {
+    id: 'tokensuite',
     texture: 'calendar of days',
-    fontsHref: gf('family=Geist:wght@400..700'),
+    fontsHref: SUITE_FONTS,
     vars: {
-      '--bg': '#e9e8ea',
-      '--surface': '#ffffff',
-      '--fg': '#17161a',
-      '--muted': '#55535c',
+      '--bg': '#0e0d13',
+      '--surface': '#19181f',
+      '--fg': '#ffffff',
+      '--muted': '#aaa7b5',
       '--accent': '#ff7a1a',
-      '--accent-ink': '#a34700',
-      '--accent-2': '#17161a',
-      '--border': '#d3d2d8',
+      '--accent-ink': '#ffb06b',
+      '--accent-2': '#ffffff',
+      '--border': '#2b2933',
       '--radius': '10px',
       '--font-display': "'Geist', system-ui, sans-serif",
       '--font-body': "'Geist', system-ui, sans-serif",

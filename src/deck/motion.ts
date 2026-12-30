@@ -1,4 +1,4 @@
-import { CLOSED_WIDTH, OPEN_WIDTH, PANEL_COUNT, PANEL_INDICES, type DeckState, type PanelIndex } from './deckState'
+import { CLOSED_WIDTH, openWidth, PANEL_COUNT, PANEL_INDICES, type DeckState, type PanelIndex } from './deckState'
 import { atRest, columnSpan, leanFor, openRect, resizeRow, restingRow, stepRow, stripSize, throwRow, type Row } from './columns'
 import { aimName, landName, launchName, measureHeader, measureLabel, moveName, type Label, type NameFlight } from './names'
 import { landStrip, playContent, type Sweep } from './unfold'
@@ -10,8 +10,8 @@ import type { Seam } from '../gl/seams'
  * it), the project name in flight, the strips' labels swaying behind. Nothing here is on a timer of
  * its own, so a switch in the middle of another just changes where things are headed.
  *
- * A module singleton because the pieces that need it (Deck, PanelCover, the strips' Layer) are
- * siblings that must agree within a frame. Each frame is computed once, by whoever asks first.
+ * One per deck, kept in this module because the pieces that need it (Deck, PanelCover, the strips'
+ * Layer) are siblings that must agree within a frame. Each frame is computed once, by whoever asks first.
  */
 
 /** Seconds for a cover to tear away, and for a leaving panel's texture to close over it again. */
@@ -26,6 +26,11 @@ const MAX_DT = 1 / 20
 
 /** Furthest a seam strays over the panel beside it: its bow, swinging, and its ripple. */
 export const CROSS_PX = 120
+
+/** Furthest a strip's lettering swings behind its column, and how quickly it settles. */
+const SWAY_MAX = 6
+const SWAY_GAIN = 0.008
+const SWAY_DAMPING = 34
 
 /** A column's texture, standing in front of its panel. */
 export type Sheet = {
@@ -84,7 +89,12 @@ const settle = (dt: number, tau: number) => 1 - Math.exp(-dt / tau)
 /** Leaves fast, so the tear carries on the sweep's momentum, and eases out. Reversed, it slams shut. */
 export const tearAt = (p: number) => 1 - (1 - p) ** 1.55
 
-class DeckMotion {
+export class DeckMotion {
+  readonly indices: readonly PanelIndex[]
+  constructor(readonly count: number = PANEL_COUNT) {
+    this.indices = PANEL_INDICES.slice(0, count)
+  }
+
   private deck: HTMLElement | null = null
   private ghosts: HTMLElement | null = null
   private cols: Column[] = []
@@ -164,23 +174,23 @@ class DeckMotion {
     if (!deck) return false
     const els = Array.from(deck.querySelectorAll<HTMLElement>('.deck-col'))
     const box = deck.getBoundingClientRect()
-    if (els.length !== PANEL_COUNT || !(box.width > 0 && box.height > 0)) return false
+    if (els.length !== this.count || !(box.width > 0 && box.height > 0)) return false
     const stack = deck.dataset.layout === 'stack'
     const size = stack ? box.height : box.width
     const strip = stripSize(size, stack)
     if (!this.row || this.stack !== stack) {
-      this.row = restingRow(prev, size, strip)
+      this.row = restingRow(prev, size, strip, this.count)
       this.cols = []
     } else if (this.row.size !== size) resizeRow(this.row, size, strip, prev)
     this.stack = stack
     this.cross = stack ? box.width : box.height
     if (this.cols.length === 0) this.cols = els.map((el, i) => this.column(el, prev.phase === 'open' && prev.open === i))
     const row = this.row
-    const before = PANEL_INDICES.map((i) => columnSpan(row, i))
+    const before = this.indices.map((i) => columnSpan(row, i))
     throwRow(row, next)
     this.state = next
 
-    PANEL_INDICES.forEach((i) => {
+    this.indices.forEach((i) => {
       const c = this.cols[i]
       c.el = els[i]
       const [start, span] = before[i]
@@ -208,7 +218,7 @@ class DeckMotion {
           c.twist = this.lastDwell.strip === i ? this.lastDwell.k : 0
         }
         // Uncovers from where the strip stood, the way the column grew.
-        const [os, oe] = openRect(i, size, strip)
+        const [os, oe] = openRect(i, size, strip, this.count)
         if (c.p < 0.03) {
           c.origin = Math.max(os, Math.min(oe, start + span / 2))
           const mid = (c.origin - os) / (oe - os)
@@ -259,10 +269,10 @@ class DeckMotion {
       const panel = this.panelOf(c)
       const head = panel && measureHeader(panel)
       if (!head) return
-      const was = restingRow(prev, row.size, row.strip)
+      const was = restingRow(prev, row.size, row.strip, this.count)
       const [s, w] = columnSpan(was, i)
       const home = goal === 1 ? s + w / 2 : this.slot(i)
-      const [at] = openRect(i, row.size, row.strip)
+      const [at] = openRect(i, row.size, row.strip, this.count)
       c.name = launchName(this.ghosts, c.el, c.label, head, { p: goal === 1 ? 0 : 1, home, at, own: [s, s + w], flat: this.stack })
     }
     if (c.name) aimName(c.name, goal)
@@ -272,7 +282,7 @@ class DeckMotion {
   private slot(i: PanelIndex): number {
     const g = this.row!.goal
     const a = i === 0 ? 0 : g[i - 1]
-    const b = i === PANEL_COUNT - 1 ? this.row!.size : g[i]
+    const b = i === this.count - 1 ? this.row!.size : g[i]
     return (a + b) / 2
   }
 
@@ -282,7 +292,7 @@ class DeckMotion {
     c.waiting = false
     const panel = this.panelOf(c)
     if (!panel || !this.row) return
-    const [os, oe] = openRect(i, this.row.size, this.row.strip)
+    const [os, oe] = openRect(i, this.row.size, this.row.strip, this.count)
     playContent(panel, { axis: this.stack ? 'y' : 'x', from: (c.origin - os) / (oe - os), dir: c.dir, tear: TEAR_S * 1000 })
   }
 
@@ -294,7 +304,7 @@ class DeckMotion {
     const near = (v: number | null) => {
       if (v === null || !this.row || this.state?.phase !== 'open') return null
       const open = this.state.open
-      const edge = openRect(open, this.row.size, this.row.strip)
+      const edge = openRect(open, this.row.size, this.row.strip, this.count)
       return v > edge[0] + this.row.strip * 1.6 && v < edge[1] - this.row.strip * 1.6 ? null : v
     }
     if (at !== null && !this.row) this.adopt()
@@ -326,11 +336,11 @@ class DeckMotion {
     if (!deck || !this.state) return
     const box = deck.getBoundingClientRect()
     const els = Array.from(deck.querySelectorAll<HTMLElement>('.deck-col'))
-    if (els.length !== PANEL_COUNT || !(box.width > 0)) return
+    if (els.length !== this.count || !(box.width > 0)) return
     this.stack = deck.dataset.layout === 'stack'
     const size = this.stack ? box.height : box.width
     this.cross = this.stack ? box.width : box.height
-    this.row = restingRow(this.state, size, stripSize(size, this.stack))
+    this.row = restingRow(this.state, size, stripSize(size, this.stack), this.count)
     this.cols = els.map((el, i) => this.column(el, this.state!.phase === 'open' && this.state!.open === i))
   }
   resize() {
@@ -346,7 +356,7 @@ class DeckMotion {
       this.stack = stack
       this.cols.forEach((c) => c.name && landName(c.name))
       this.cols.forEach((c) => (c.name = null))
-      this.row = restingRow(this.state, size, stripSize(size, stack))
+      this.row = restingRow(this.state, size, stripSize(size, stack), this.count)
       this.row.thrown = true
       this.wake()
       return
@@ -380,14 +390,14 @@ class DeckMotion {
     const dt = this.last ? Math.min(MAX_DT, (now - this.last) / 1000) : 1 / 120
     this.last = now
     row.lean = leanFor(state, row, this.at, this.held, this.dwell)
-    const mid = PANEL_INDICES.map((i) => columnSpan(row, i)).map(([s, w]) => s + w / 2)
+    const mid = this.indices.map((i) => columnSpan(row, i)).map(([s, w]) => s + w / 2)
     stepRow(row, dt)
 
-    PANEL_INDICES.forEach((i) => {
+    this.indices.forEach((i) => {
       const c = this.cols[i]
       const [start, span] = columnSpan(row, i)
       const open = state.phase === 'open' && state.open === i
-      const [os, oe] = openRect(i, row.size, row.strip)
+      const [os, oe] = openRect(i, row.size, row.strip, this.count)
       const opened = (span - row.strip) / (oe - os - row.strip)
 
       // The cover: holds while the column is thrown open, then tears; on a leaving panel it closes.
@@ -408,7 +418,7 @@ class DeckMotion {
 
       // The texture is carried by the column's leading edge and slides on when that stops.
       const v = i > 0 ? row.v[i - 1] : 0
-      const w = i < PANEL_COUNT - 1 ? row.v[i] : 0
+      const w = i < this.count - 1 ? row.v[i] : 0
       if (open) {
         const lead = c.dir < 0 ? v : c.dir > 0 ? w : 0
         if (lead * c.texV <= 0 || Math.abs(lead) > Math.abs(c.texV)) c.texV += (lead - c.texV) * settle(dt, 0.02)
@@ -429,10 +439,10 @@ class DeckMotion {
         landStrip(c.el, c.name !== null)
       }
 
-      // Labels hang behind their column like something on a string.
+      // Labels hang behind their column like something on a string: a short, well-damped lean.
       const mv = (start + span / 2 - mid[i]) / dt
-      const to = open ? 0 : Math.max(-16, Math.min(16, -mv * 0.02))
-      c.swayV += ((to - c.sway) * 420 - c.swayV * 13) * dt
+      const to = open ? 0 : Math.max(-SWAY_MAX, Math.min(SWAY_MAX, -mv * SWAY_GAIN))
+      c.swayV += ((to - c.sway) * 420 - c.swayV * SWAY_DAMPING) * dt
       c.sway += c.swayV * dt
 
       if (c.name) {
@@ -461,7 +471,7 @@ class DeckMotion {
   private write() {
     const row = this.row!
     this.written = true
-    PANEL_INDICES.forEach((i) => {
+    this.indices.forEach((i) => {
       const c = this.cols[i]
       const [start, span] = columnSpan(row, i)
       const s = c.el.style
@@ -472,7 +482,7 @@ class DeckMotion {
       }
       const panel = this.panelOf(c)
       if (panel && c.content) {
-        const [os, oe] = openRect(i, row.size, row.strip)
+        const [os, oe] = openRect(i, row.size, row.strip, this.count)
         const size = oe - os
         // Stands at its own place in the deck while the column's edges pass over it, drifting with
         // the sweep if it is on its way out, and stretched if the column is thrown wider than it.
@@ -515,7 +525,7 @@ class DeckMotion {
     if (!this.stack && this.state) {
       const s = this.state
       this.cols.forEach((c, i) => {
-        c.el.style.flexBasis = `${s.phase === 'boot' ? 100 / PANEL_COUNT : i === s.open ? OPEN_WIDTH : CLOSED_WIDTH}%`
+        c.el.style.flexBasis = `${s.phase === 'boot' ? 100 / this.count : i === s.open ? openWidth(this.count) : CLOSED_WIDTH}%`
       })
     }
   }
@@ -541,7 +551,7 @@ class DeckMotion {
 
   /** From where a tear starts to the farther side of the panel. */
   private reach(i: PanelIndex, c: Column): number {
-    const [os, oe] = openRect(i, this.row!.size, this.row!.strip)
+    const [os, oe] = openRect(i, this.row!.size, this.row!.strip, this.count)
     return Math.max(1, c.origin - os, oe - c.origin)
   }
 
@@ -550,7 +560,7 @@ class DeckMotion {
     const state = this.state
     if (!row || !state) return []
     const out: Sheet[] = this.crossings()
-    PANEL_INDICES.forEach((i) => {
+    this.indices.forEach((i) => {
       const c = this.cols[i]
       if (!c.content || c.p >= 1) return
       const [start, span] = columnSpan(row, i)
@@ -586,7 +596,7 @@ class DeckMotion {
   /** Vivid and idle life, stepped once a frame by the strips' Layer. */
   breathe(dt: number, hot: boolean[]) {
     const awake = this.state?.phase === 'open'
-    PANEL_INDICES.forEach((i) => {
+    this.indices.forEach((i) => {
       const covering = this.cols[i]?.content ?? false
       const opening = awake && this.state!.open === i
       const goal = opening || hot[i] ? 1 : awake ? 0.35 : 0
@@ -600,3 +610,5 @@ class DeckMotion {
 }
 
 export const deckMotion = new DeckMotion()
+/** The Token Suite's own deck of three, further down the page. */
+export const suiteMotion = new DeckMotion(3)

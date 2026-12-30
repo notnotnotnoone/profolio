@@ -1,11 +1,12 @@
-import { FLAGSHIPS } from '../data/projects'
+import { FLAGSHIPS, type ProjectId } from '../data/projects'
 import type { PanelIndex } from '../deck/deckState'
+import { FLAGSHIP_LOOKS, type StripLook } from './looks'
 import { CROSS_PX, type Sheet } from '../deck/motion'
 import coverSrc from './shaders/cover.frag.glsl?raw'
 import vertSrc from './shaders/quad.vert.glsl?raw'
 import { withShared } from './gl'
 import { SEAM_AMP_PX, type Seam } from './seams'
-import { groundFirst, paletteUniform } from './uniforms'
+import { paletteUniform } from './uniforms'
 
 const NAMES = [
   'u_kind', 'u_pal', 'u_size', 'u_dpr', 'u_time', 'u_vivid', 'u_mode', 'u_gap', 'u_mouse', 'u_canvas', 'u_axis', 'u_at', 'u_tex',
@@ -31,7 +32,7 @@ export type Cover = {
 }
 
 /** A canvas that can wear any flagship's texture. Null when WebGL2 isn't available. */
-export function createCover(): Cover | null {
+export function createCover(looks: StripLook[] = FLAGSHIP_LOOKS): Cover | null {
   const canvas = document.createElement('canvas')
   canvas.setAttribute('aria-hidden', 'true')
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true })
@@ -55,9 +56,12 @@ export function createCover(): Cover | null {
     (typeof NAMES)[number],
     WebGLUniformLocation | null
   >
-  const palettes = FLAGSHIPS.map((p) => paletteUniform(groundFirst(p.palette)))
-  // Completionist's strip is sign green, but its panel is asphalt.
-  const backdrops = FLAGSHIPS.map((p, i) => (p.id === 'completionist' ? paletteUniform(['#2B2D31', ...p.palette.slice(1)] as typeof p.palette) : palettes[i]))
+  // Two panels open on another ground than their strip's: Completionist's asphalt, the Token Suite's night.
+  const grounds: Partial<Record<ProjectId, string>> = { completionist: '#2B2D31', tokensuite: '#0E0D13' }
+  const backdrops = FLAGSHIPS.map((p, i) => {
+    const ground = grounds[p.id]
+    return ground ? paletteUniform([ground, ...p.palette.slice(1)] as typeof p.palette) : FLAGSHIP_LOOKS[i].palette
+  })
   gl.bindVertexArray(gl.createVertexArray())
   gl.useProgram(program)
 
@@ -121,12 +125,13 @@ export function createCover(): Cover | null {
         else gl.scissor(0, H - b, W, b - a)
         edge(at.u_edgeA, scene.seams.find((m) => m.right === s.index))
         edge(at.u_edgeB, scene.seams.find((m) => m.left === s.index))
-        gl.uniform1i(at.u_kind, s.index)
-        gl.uniform3fv(at.u_pal, palettes[s.index])
+        const { kind, palette } = looks[s.index]
+        gl.uniform1i(at.u_kind, kind)
+        gl.uniform3fv(at.u_pal, palette)
         gl.uniform2f(at.u_size, sw, sh)
         gl.uniform2f(at.u_at, x, y)
         // The chart is drawn across its whole column, so it keeps to it; the rest are carried along.
-        const slide = s.index === 4 && row ? 0 : s.slide
+        const slide = kind === 4 && row ? 0 : s.slide
         gl.uniform2f(at.u_tex, x + (row ? slide : 0), y + (row ? 0 : slide))
         gl.uniform1f(at.u_tear, s.tear)
         gl.uniform3f(at.u_from, s.origin, s.reach, scene.hit)

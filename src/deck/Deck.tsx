@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { CLOSED_WIDTH, columnWidths, INITIAL, PANEL_COUNT, PANEL_INDICES, type DeckAction, type DeckState, type PanelIndex } from './deckState'
-import { deckMotion } from './motion'
+import { CLOSED_WIDTH, columnWidths, INITIAL, type DeckAction, type DeckState, type PanelIndex } from './deckState'
+import { deckMotion, type DeckMotion } from './motion'
 import type { Label } from './names'
 import { canAnimate } from './unfold'
 import { usePhone } from './usePhone'
@@ -10,10 +10,12 @@ type Props = {
   state: DeckState
   dispatch: (a: DeckAction) => void
   renderPanel: (i: PanelIndex, isOpen: boolean) => ReactNode
+  /** The clock this deck runs on, which also says how many columns it has. */
+  motion?: DeckMotion
 }
 
 /** What deck.css needs to size a panel: how many strips stand beside it, and how wide each is. */
-const DECK_VARS = { '--strips': PANEL_COUNT - 1, '--strip-share': `${CLOSED_WIDTH}cqw` } as CSSProperties
+const deckVars = (count: number) => ({ '--strips': count - 1, '--strip-share': `${CLOSED_WIDTH}cqw` }) as CSSProperties
 
 /** A mounted deck's way of folding itself up before a replay takes the page over. */
 let foldMounted: ((then: () => void) => void) | null = null
@@ -26,12 +28,12 @@ export function foldDeck(then: () => void): void {
 
 const same = (a: DeckState, b: DeckState) => a.phase === b.phase && (a.phase === 'boot' || a.open === b.open)
 
-export function Deck({ state: given, dispatch, renderPanel }: Props) {
+export function Deck({ state: given, dispatch, renderPanel, motion = deckMotion }: Props) {
   // A fold plays on the deck's own account: the rest of the app hears of it when it is over.
   const [fold, setFold] = useState<{ on: DeckState; then: () => void } | null>(null)
   const folding = fold !== null && fold.on === given
   const state = folding ? INITIAL : given
-  const widths = columnWidths(state)
+  const widths = columnWidths(state, motion.count)
   const phone = usePhone()
   const cols = useRef<Array<HTMLDivElement | null>>([])
   const deckRef = useRef<HTMLDivElement>(null)
@@ -49,7 +51,7 @@ export function Deck({ state: given, dispatch, renderPanel }: Props) {
   const labels = useRef<Partial<Record<PanelIndex, Label>>>({})
   if (!same(seen, state)) {
     // The page still shows the old state here, which is the only time its strips can be measured.
-    labels.current = deckMotion.readLabels()
+    labels.current = motion.readLabels()
     setSeen(state)
     const gone = seen.phase === 'open' && canAnimate() ? [...leaving, seen.open] : leaving
     setLeaving(gone.filter((i, k) => gone.indexOf(i) === k && !(state.phase === 'open' && i === state.open)))
@@ -71,27 +73,28 @@ export function Deck({ state: given, dispatch, renderPanel }: Props) {
       f.then()
       setFold(null)
     }
-    const detach = deckMotion.attach(deck, ghostRef.current, rested)
+    const detach = motion.attach(deck, ghostRef.current, rested)
     const fold = (then: () => void) => (givenRef.current.phase === 'boot' ? then() : setFold({ on: givenRef.current, then }))
-    foldMounted = fold
-    const onResize = () => deckMotion.resize()
+    // Only the first deck is folded for a replay.
+    if (motion === deckMotion) foldMounted = fold
+    const onResize = () => motion.resize()
     window.addEventListener('resize', onResize)
     return () => {
       detach()
       if (foldMounted === fold) foldMounted = null
       window.removeEventListener('resize', onResize)
     }
-  }, [])
+  }, [motion])
 
   const prevState = useRef<DeckState | null>(null)
   useLayoutEffect(() => {
     const prev = prevState.current
     prevState.current = state
-    if (!prev || same(prev, state)) return deckMotion.rest(state)
-    if (canAnimate() && deckMotion.switchTo(prev, state, labels.current)) return
+    if (!prev || same(prev, state)) return motion.rest(state)
+    if (canAnimate() && motion.switchTo(prev, state, labels.current)) return
     setLeaving([])
     foldRef.current?.then()
-  }, [state])
+  }, [state, motion])
 
   // The strips lean toward the pointer and give under a press.
   useEffect(() => {
@@ -101,9 +104,9 @@ export function Deck({ state: given, dispatch, renderPanel }: Props) {
       if (e.pointerType === 'touch') return
       const r = deck.getBoundingClientRect()
       const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
-      deckMotion.point(over ? { x: e.clientX - r.left, y: e.clientY - r.top } : null)
+      motion.point(over ? { x: e.clientX - r.left, y: e.clientY - r.top } : null)
     }
-    const away = () => deckMotion.point(null)
+    const away = () => motion.point(null)
     window.addEventListener('pointermove', move, { passive: true })
     document.documentElement.addEventListener('mouseleave', away)
     return () => {
@@ -111,28 +114,28 @@ export function Deck({ state: given, dispatch, renderPanel }: Props) {
       document.documentElement.removeEventListener('mouseleave', away)
       away()
     }
-  }, [phone])
+  }, [phone, motion])
   useEffect(() => {
-    const up = () => deckMotion.press(null)
+    const up = () => motion.press(null)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
     return () => {
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
     }
-  }, [])
+  }, [motion])
 
   return (
     <>
-      <div className="deck" ref={deckRef} data-phase={state.phase} data-layout={phone ? 'stack' : 'row'} style={DECK_VARS}>
-        {PANEL_INDICES.map((i) => {
+      <div className="deck" ref={deckRef} data-phase={state.phase} data-layout={phone ? 'stack' : 'row'} style={deckVars(motion.count)}>
+        {motion.indices.map((i) => {
           const isOpen = state.phase === 'open' && state.open === i
           const going = !isOpen && leaving.includes(i)
           const open = () => dispatch({ type: 'OPEN', index: i })
           const onPointerDown = (e: { clientX: number; clientY: number }) => {
             const r = deckRef.current?.getBoundingClientRect()
-            if (r) deckMotion.point({ x: e.clientX - r.left, y: e.clientY - r.top })
-            deckMotion.press(i)
+            if (r) motion.point({ x: e.clientX - r.left, y: e.clientY - r.top })
+            motion.press(i)
           }
           const onKeyDown = (e: KeyboardEvent) => {
             if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {

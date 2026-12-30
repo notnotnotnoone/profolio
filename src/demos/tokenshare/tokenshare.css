@@ -118,6 +118,3 @@
 }
 
 /* Phone: the panel body scrolls, so the picture gets a set height of its own. */
-@media (max-width: 767px) {
-  .panel-stage > .tks { flex: none; height: 580px; }
-}

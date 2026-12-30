@@ -1,9 +1,9 @@
 /**
  * What lands on a panel once its texture tears away, and on a strip once it has closed. The tear
  * passes over the panel from where the strip stood, and each thing arrives as its edge goes by, still
- * travelling the way the sweep was. They move like what they are: the copy skids in, the logo rolls,
- * the buttons drop and bounce, the stage is heavy, the spine is drawn. WAAPI transforms only; every
- * animation lets go of its element when it is done.
+ * travelling the way the sweep was. They move like what they are: the copy slips in, the logo slides
+ * over, the buttons drop, the stage comes forward, the spine is drawn. Springs are tightly damped so
+ * every piece settles in one motion. WAAPI transforms only; every animation lets go when it is done.
  */
 
 /** Which way the panel is uncovered along the row: -1 toward the start, 1 toward the end, 0 both. */
@@ -35,13 +35,40 @@ export function spring(omega: number, zeta: number): Spring {
   return { easing: `linear(${at.map((v) => v.toFixed(4)).join(', ')})`, duration: Math.round(s * 1000) }
 }
 
-const SKID = spring(13, 0.72)
-const TRAIL = spring(12, 0.86)
-const ROLL = spring(12, 0.5)
-const DROP = spring(17, 0.42)
-const HEAVY = spring(9.5, 0.78)
-const DRAW = spring(10, 0.66)
-const SWAY = spring(14, 0.45)
+/** Tightly damped: each piece settles in one motion with only a hair of give. */
+const SPRINGS = {
+  skid: spring(12, 0.92),
+  trail: spring(12, 0.95),
+  roll: spring(12, 0.9),
+  drop: spring(16, 0.9),
+  heavy: spring(11, 0.95),
+  draw: spring(10, 0.88),
+  sway: spring(12, 0.92),
+}
+
+/** How far each thing travels, and how much it squashes, skews or spins on the way. */
+const TRAVEL = {
+  spineY: 14,
+  spineSquash: 1.05,
+  logoX: 24,
+  logoTurn: 16,
+  btnRowY: 14,
+  btnStackY: 10,
+  btnSquashX: 0.98,
+  btnSquashY: 1.03,
+  hookX: 44,
+  hookLean: 0,
+  textX: 36,
+  textLean: 0,
+  extraX: 24,
+  specBase: 24,
+  specStep: 8,
+  stageX: 24,
+  stageStackY: 10,
+  stageScale: 0.98,
+  footerY: 8,
+  indexY: 10,
+}
 
 export function canAnimate(): boolean {
   return typeof Element !== 'undefined' && typeof (Element.prototype as Element & { animate?: unknown }).animate === 'function'
@@ -75,11 +102,13 @@ export function playContent(panel: HTMLElement, r: Reveal): void {
     const d = Math.max(0, Math.min(1, at)) - r.from
     return { dir: r.dir || Math.sign(d) || 1, delay: Math.min(1, Math.abs(d) / reach) * r.tear * 0.5 }
   }
+  const S = SPRINGS
+  const T = TRAVEL
   const move = (px: number) => (row ? `translate3d(${px.toFixed(1)}px, 0, 0)` : `translate3d(0, ${px.toFixed(1)}px, 0)`)
   // A phone's column is short: less travel, and nothing starts below its place (it would scroll).
   const far = row ? 1 : 0.3
   const q = (s: string) => Array.from(panel.querySelectorAll<HTMLElement>(s))
-  const lean = (dir: number, deg: number) => (row ? ` skewX(${(dir * deg).toFixed(1)}deg)` : '')
+  const lean = (dir: number, deg: number) => (row && deg ? ` skewX(${(dir * deg).toFixed(1)}deg)` : '')
 
   // Read everything first, then start everything: one layout, not one per element.
   const plan: Array<() => void> = []
@@ -91,12 +120,12 @@ export function playContent(panel: HTMLElement, r: Reveal): void {
   q('.panel-spine span').forEach((el) =>
     add(el, ({ delay }) => {
       appear(el, delay)
-      run(el, [{ transform: 'translateY(-46px) scaleY(1.7)' }, { transform: 'none' }], { ...DROP, delay })
+      run(el, [{ transform: `translateY(-${T.spineY}px) scaleY(${T.spineSquash})` }, { transform: 'none' }], { ...S.drop, delay })
     }),
   )
   q('.panel-spine i').forEach((el) =>
     add(el, ({ delay }) =>
-      run(el, [{ transform: 'scaleY(0)', transformOrigin: '50% 0' }, { transform: 'scaleY(1)', transformOrigin: '50% 0' }], { ...DRAW, delay: delay + 40 }),
+      run(el, [{ transform: 'scaleY(0)', transformOrigin: '50% 0' }, { transform: 'scaleY(1)', transformOrigin: '50% 0' }], { ...S.draw, delay: delay + 40 }),
     ),
   )
 
@@ -104,20 +133,20 @@ export function playContent(panel: HTMLElement, r: Reveal): void {
     add(el, ({ dir, delay }) => {
       appear(el, delay)
       // Rolls in along the header rail and rocks to a stop.
-      run(el, [{ transform: `translateX(${-dir * 130}px) rotate(${-dir * 230}deg)` }, { transform: 'none' }], { ...ROLL, delay })
+      run(el, [{ transform: `translateX(${-dir * T.logoX}px) rotate(${-dir * T.logoTurn}deg)` }, { transform: 'none' }], { ...S.roll, delay })
     }),
   )
   q('.panel-brand time').forEach((el) =>
     add(el, ({ delay }) => {
       // Pulled out from behind the name once that is down.
-      run(el, [{ clipPath: 'inset(0 100% 0 0)', transform: 'translateX(-34px)' }, { clipPath: 'inset(0 0% 0 0)', transform: 'none' }], { ...TRAIL, delay: delay + 230 })
+      run(el, [{ clipPath: 'inset(0 100% 0 0)', transform: 'translateX(-34px)' }, { clipPath: 'inset(0 0% 0 0)', transform: 'none' }], { ...S.trail, delay: delay + 230 })
     }),
   )
   q('.link-btn').forEach((el, i) =>
     add(el, ({ dir, delay }) => {
       const wait = delay + 90 + (dir < 0 ? 1 - i : i) * 75
       appear(el, wait, 70)
-      run(el, [{ transform: `translateY(${row ? -54 : -26}px) scale(0.86, 1.3)` }, { transform: 'none' }], { ...DROP, delay: wait })
+      run(el, [{ transform: `translateY(${row ? -T.btnRowY : -T.btnStackY}px) scale(${T.btnSquashX}, ${T.btnSquashY})` }, { transform: 'none' }], { ...S.drop, delay: wait })
     }),
   )
 
@@ -125,27 +154,27 @@ export function playContent(panel: HTMLElement, r: Reveal): void {
   if (hook)
     add(hook, ({ dir, delay }) => {
       appear(hook, delay)
-      run(hook, [{ transform: move(-dir * 210 * far) + lean(dir, 13) }, { transform: 'none' }], { ...SKID, delay })
+      run(hook, [{ transform: move(-dir * T.hookX * far) + lean(dir, T.hookLean) }, { transform: 'none' }], { ...S.skid, delay })
     })
   const text = panel.querySelector<HTMLElement>('.panel-text')
   if (text)
     add(text, ({ dir, delay }) => {
       appear(text, delay + 60, 180)
-      run(text, [{ transform: move(-dir * 120 * far) + lean(dir, 5) }, { transform: 'none' }], { ...TRAIL, delay: delay + 60 })
+      run(text, [{ transform: move(-dir * T.textX * far) + lean(dir, T.textLean) }, { transform: 'none' }], { ...S.trail, delay: delay + 60 })
     })
   // Whatever else the pitch carries hangs a beat behind the copy.
   q('.panel-pitch-inner > :not(.panel-hook, .panel-text, .panel-spec, .s0-pitch-copy)').forEach((el, i) =>
     add(el, ({ dir, delay }) => {
       const wait = delay + 110 + i * 50
       appear(el, wait, 160)
-      run(el, [{ transform: move(-dir * 80 * far) }, { transform: 'none' }], { ...TRAIL, delay: wait })
+      run(el, [{ transform: move(-dir * T.extraX * far) }, { transform: 'none' }], { ...S.trail, delay: wait })
     }),
   )
   q('.panel-spec > div').forEach((el, i) =>
     add(el, ({ dir, delay }) => {
       const wait = delay + 100 + i * 48
       appear(el, wait)
-      run(el, [{ transform: move(-dir * (70 + i * 26) * far) }, { transform: 'none' }], { ...SKID, delay: wait })
+      run(el, [{ transform: move(-dir * (T.specBase + i * T.specStep) * far) }, { transform: 'none' }], { ...S.skid, delay: wait })
     }),
   )
 
@@ -153,13 +182,13 @@ export function playContent(panel: HTMLElement, r: Reveal): void {
     add(el, ({ dir, delay }) => {
       const wait = delay * 0.75 + i * 90
       const origin = row ? `${dir > 0 ? 0 : 100}% 60%` : `50% ${dir > 0 ? 0 : 100}%`
-      const away = row ? move(-dir * 150) : 'translate3d(0, -40px, 0)'
-      run(el, [{ transform: `${away} scale(0.9)`, transformOrigin: origin }, { transform: 'none', transformOrigin: origin }], { ...HEAVY, delay: wait })
+      const away = row ? move(-dir * T.stageX) : `translate3d(0, -${T.stageStackY}px, 0)`
+      run(el, [{ transform: `${away} scale(${T.stageScale})`, transformOrigin: origin }, { transform: 'none', transformOrigin: origin }], { ...S.heavy, delay: wait })
     }),
   )
   q('.panel-footer > span').forEach((el, i) =>
     add(el, ({ delay }) => {
-      run(el, [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(16px)' }, { clipPath: 'inset(0 0 0% 0)', transform: 'none' }], { ...SKID, delay: delay + 200 + i * 60 })
+      run(el, [{ clipPath: 'inset(0 0 100% 0)', transform: `translateY(${T.footerY}px)` }, { clipPath: 'inset(0 0 0% 0)', transform: 'none' }], { ...S.skid, delay: delay + 200 + i * 60 })
     }),
   )
   plan.forEach((go) => go())
@@ -167,12 +196,14 @@ export function playContent(panel: HTMLElement, r: Reveal): void {
 
 /** A column has closed into its strip: the number drops in, the colours snap open, the name swings home. */
 export function landStrip(col: HTMLElement, nameInFlight: boolean): void {
+  const S = SPRINGS
+  const T = TRAVEL
   const index = col.querySelector('.strip-index')
   if (index) {
     appear(index, 0)
-    run(index, [{ transform: 'translateY(-26px)' }, { transform: 'none' }], DROP)
+    run(index, [{ transform: `translateY(-${T.indexY}px)` }, { transform: 'none' }], S.drop)
   }
-  run(col.querySelector('.strip-rail'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { ...SWAY, delay: 60 })
+  run(col.querySelector('.strip-rail'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { ...S.sway, delay: 60 })
   const name = col.querySelector('.strip-name')
   if (name && !nameInFlight) appear(name, 0, 160)
 }

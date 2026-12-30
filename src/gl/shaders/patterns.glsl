@@ -1,4 +1,4 @@
-// The five project textures. Shared by the deck strips (strips.frag.glsl) and the 3D ribbons
+// The project textures: 0-4 are the flagships', 2, 5 and 6 the Token Suite's. Shared by the deck strips (strips.frag.glsl) and the 3D ribbons
 // (src/world), so a ribbon that lands on a strip is already the same picture.
 // The including shader declares: u_pal[5], u_size, u_time, u_dpr, u_vivid.
 
@@ -175,10 +175,59 @@ vec3 forecast(vec2 p, float breath, float calm) {
   return col;
 }
 
+// ---- 5: brick wall (TokenSolve) ----
+// Bricks in a dark wall, with the one line that got through climbing them.
+const vec2 BRICK = vec2(28.0, 13.0);
+vec2 brickAt(vec2 p) {
+  float row = floor(p.y / BRICK.y);
+  return vec2(floor(p.x / BRICK.x + 0.5 * mod(row, 2.0)), row);
+}
+vec2 brickMid(vec2 k) {
+  return vec2(k.x + 0.5 - 0.5 * mod(k.y, 2.0), k.y + 0.5) * BRICK;
+}
+
+vec3 bricks(vec2 p, float breath, float calm) {
+  vec2 k = brickAt(p);
+  vec2 mid = brickMid(k);
+  vec2 q = abs(p - mid) - (BRICK * 0.5 - 1.5) + 1.5;
+  float in_ = 1.0 - smoothstep(-0.4, 0.4, length(max(q, 0.0)) - 1.5);
+  float n = snoise(k * vec2(0.17, 0.1) + vec2(0.0, u_time * 0.02));
+  float shade = 0.1 + 0.34 * smoothstep(-0.5, 0.9, n) * (0.8 + 0.2 * breath) + 0.1 * hash(k);
+  vec3 col = mix(u_pal[0], u_pal[2], shade * mix(0.7, 1.0, u_vivid));
+  // now and then one a proof checker has stamped
+  col = mix(col, u_pal[4], step(0.975, hash(k + 19.0)) * 0.9);
+  float way = u_size.x * (0.5 + 0.3 * snoise(vec2(k.y * 0.045 + u_time * 0.02, 9.0)));
+  float hit = 1.0 - step(BRICK.x * 0.62, abs(mid.x - way));
+  col = mix(col, u_pal[1], hit * mix(0.8, 1.0, u_vivid));
+  return mix(u_pal[0], col, in_ * calm);
+}
+
+// ---- 6: windows at night (TokenBuild) ----
+// Everyone is asleep but the agents: windows light up and go out again.
+const vec2 PANE = vec2(14.0, 18.0);
+vec3 windows(vec2 p, float breath, float calm) {
+  vec2 k = floor(p / PANE);
+  vec2 q = abs(p - (k + 0.5) * PANE) - vec2(4.5, 6.0) + 1.0;
+  float in_ = 1.0 - smoothstep(-0.4, 0.4, length(max(q, 0.0)) - 1.0);
+  float n = snoise(k * vec2(0.13, 0.09) + vec2(u_time * 0.012, -u_time * 0.02));
+  // Each has its own moment to change, so they never all blink at once.
+  float turn = u_time / 14.0 + hash(k + 3.0) * 50.0;
+  float was = hash(k + vec2(floor(turn) * 5.0, 1.0));
+  float is = hash(k + vec2(floor(turn) * 5.0 + 5.0, 1.0));
+  float want = 0.5 - 0.42 * n;
+  float lit = mix(step(want, was), step(want, is), smoothstep(0.0, 0.05, fract(turn))) * (0.86 + 0.14 * breath);
+  float who = hash(k + 41.0);
+  vec3 lamp = who < 0.62 ? u_pal[1] : who < 0.78 ? u_pal[2] : who < 0.9 ? u_pal[3] : u_pal[4];
+  vec3 dark = mix(u_pal[0], u_pal[4], 0.06);
+  return mix(u_pal[0], mix(dark, lamp, lit * mix(0.62, 1.0, u_vivid)), in_ * calm);
+}
+
 vec3 pattern(int kind, vec2 p, float breath, float calm) {
   return kind == 0 ? digits(p, breath, calm)
     : kind == 1 ? dither(p, breath, calm)
     : kind == 2 ? days(p, breath, calm)
     : kind == 3 ? words(p, breath, calm)
+    : kind == 5 ? bricks(p, breath, calm)
+    : kind == 6 ? windows(p, breath, calm)
     : forecast(p, breath, calm);
 }

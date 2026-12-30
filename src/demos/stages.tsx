@@ -8,16 +8,15 @@ import { PitchTexture } from '../panel/PitchTexture'
 import { Studio0PitchBackdrop } from './studio0/Studio0PitchBackdrop'
 import { LynxhorizonClay } from './lynxhorizon/LynxhorizonClay'
 import { Roadmap } from './completionist/Roadmap'
-import { FlexrouterNotes, LynxhorizonNotes, TokenshareNotes } from './PitchNotes'
-import { Tokenshare } from './tokenshare/Tokenshare'
+import { FlexrouterNotes, LynxhorizonNotes, TokenSuiteNotes } from './PitchNotes'
+import { TokenSuite } from './tokensuite/TokenSuite'
 
 const Studio0Demo = lazy(() => import('./studio0/Studio0Demo').then((m) => ({ default: m.Studio0Demo }))) // preloaded during the opening (PRELOADERS)
-
 /** One playable stage per flagship. */
 export const STAGES: Record<Theme['id'], ReactNode> = {
   flexrouter: <FlexrouterPicture />,
   studio0: <Suspense fallback={<div />}><Studio0Demo /></Suspense>,
-  tokenshare: <Tokenshare />,
+  tokensuite: <TokenSuite />,
   completionist: <CompletionistDemo />,
   lynxhorizon: <LynxhorizonClay />,
 }
@@ -31,7 +30,7 @@ export const EXTRAS: Partial<Record<Theme['id'], ReactNode>> = {
 export const PITCH_BACKDROPS: Record<Theme['id'], ReactNode> = {
   flexrouter: <PitchTexture kind={0} />,
   studio0: <Studio0PitchBackdrop />,
-  tokenshare: <PitchTexture kind={2} />,
+  tokensuite: <PitchTexture kind={2} />,
   completionist: <PitchTexture kind={3} />,
   lynxhorizon: <PitchTexture kind={4} />,
 }
@@ -40,7 +39,7 @@ export const PITCH_BACKDROPS: Record<Theme['id'], ReactNode> = {
 export const PITCH_EXTRAS: Record<Theme['id'], ReactNode> = {
   flexrouter: <FlexrouterNotes />,
   studio0: <ObjectTypesList />,
-  tokenshare: <TokenshareNotes />,
+  tokensuite: <TokenSuiteNotes />,
   completionist: <CompletionistPitchExtra />,
   lynxhorizon: <LynxhorizonNotes />,
 }

@@ -1,0 +1,69 @@
+/* The Token Suite's stage: a power plant at night, a number, and three buttons. */
+.tsu {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  background: #08080c;
+  color: #fff;
+  user-select: none;
+  font-family: Geist, system-ui, sans-serif;
+}
+.tsu-stage { position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s; }
+.tsu-stage[data-shown] { opacity: 1; }
+.tsu-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.tsu-head { position: absolute; left: 24px; top: 24px; display: flex; align-items: flex-end; gap: 13px; pointer-events: none; }
+.tsu-number { font-size: 92px; font-weight: 600; line-height: 0.76; letter-spacing: -0.07em; padding: 4px 6px 0 0; font-variant-numeric: tabular-nums; }
+.tsu-head p { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.08; }
+.tsu-note { position: absolute; right: 20px; top: 26px; font-size: 14px; color: #aaa7b5; pointer-events: none; }
+.tsu-again {
+  position: absolute; right: 16px; top: 54px; border: 0; border-radius: 10px; padding: 11px 14px;
+  font: 600 14px/1 Geist, sans-serif; background: #fff; color: #17161a; cursor: pointer;
+}
+
+.tsu-apps {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 16px 16px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end;
+  background: linear-gradient(transparent, #08080c 55%); pointer-events: none;
+}
+.tsu-apps p { margin: 0; padding-bottom: 12px; text-align: center; font-size: 14px; line-height: 1.35; color: #aaa7b5; }
+.tsu-apps p[data-on] { color: #ffb06b; }
+.tsu-apps b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: #fff; }
+.tsu-apps p span { display: block; }
+.tsu-apps button {
+  width: 100%; height: 62px; border: 0; border-radius: 12px; padding: 0 4px; background: #fff; color: #17161a;
+  font: 600 17px/1.2 Geist, sans-serif; letter-spacing: -0.015em; cursor: pointer; pointer-events: auto;
+  transition: background 0.25s, transform 0.12s;
+}
+.tsu-apps small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.tsu-apps button[aria-pressed='true'] { background: #ff7a1a; cursor: default; }
+@media (hover: hover) {
+  .tsu-apps button[aria-pressed='false']:hover, .tsu-again:hover { background: #ffe4cc; }
+}
+.tsu-apps button[aria-pressed='false']:active { transform: scale(0.98); }
+.tsu button:focus-visible { outline: 3px solid #ffb06b; outline-offset: 2px; }
+
+/* Without WebGL: just the tank, and how full it is. */
+.tsu-tank {
+  position: absolute; left: 50%; top: 24%; bottom: 200px; width: min(200px, 40%); transform: translateX(-50%);
+  border: 3px solid #4a4854; border-radius: 16px; overflow: hidden;
+}
+.tsu-tank i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#ffb06b, #ff7a1a 30%, #a34700); }
+
+@container (max-width: 560px) {
+  .tsu-head { left: 16px; gap: 9px; }
+  .tsu-number { font-size: 62px; }
+  .tsu-head p { font-size: 16px; }
+  .tsu-note { right: 14px; top: 84px; font-size: 12.5px; }
+  .tsu-again { right: 12px; top: 108px; }
+  .tsu-apps { padding: 40px 8px 8px; gap: 6px; }
+  .tsu-apps p { font-size: 12px; }
+  .tsu-apps b { font-size: 13px; }
+  .tsu-apps button { height: 64px; font-size: 14px; }
+  .tsu-apps small { font-size: 11.5px; }
+}
+
+/* Phone: the panel scrolls, so the picture gets a set height of its own. */
+@media (max-width: 767px) {
+  .panel-stage > .tsu { flex: none; height: 600px; }
+}

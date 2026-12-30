@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
-import { FLAGSHIPS } from '../data/projects'
 import { PANEL_INDICES, type PanelIndex } from '../deck/deckState'
-import { deckMotion } from '../deck/motion'
+import { deckMotion, type DeckMotion } from '../deck/motion'
 import type { StripFeel } from '../input/useDeckInput'
 import { acquireGl, disposeGl, drawStrips, type GlBundle, type StripDraw } from './gl'
 import { covered } from './covered'
+import { FLAGSHIP_LOOKS, type StripLook } from './looks'
 import { SPLASH_MS } from '../input/constants'
 import { panelBites, stepSeams, stripEdges, touchDrive, type Column, type Hit, type Seam } from './seams'
-import { feelUniforms, groundFirst, paletteUniform, stripRects, type Rect } from './uniforms'
+import { feelUniforms, stripRects, type Rect } from './uniforms'
 import './layer.css'
 
 type Props = {
@@ -19,9 +19,12 @@ type Props = {
   /** Draw a still frame (redrawn on layout changes), never a loop. */
   reducedMotion: boolean
   onStatusChange?: (available: boolean) => void
+  /** Which deck it draws: its name, its clock and what its strips wear. */
+  deck?: string
+  motion?: DeckMotion
+  looks?: StripLook[]
 }
 
-const PALETTES = FLAGSHIPS.map((p) => paletteUniform(groundFirst(p.palette)))
 const MAX_DPR = 2
 
 /**
@@ -61,7 +64,7 @@ const hotStrips = (cols: Column[]) => {
 }
 
 /** One canvas behind the deck that draws every closed strip's breathing texture (spec §6.4). */
-export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: Props) {
+export function Layer({ widths, feel, paused, reducedMotion, onStatusChange, deck = 'main', motion = deckMotion, looks = FLAGSHIP_LOOKS }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [bundle, setBundle] = useState<GlBundle | null>(null)
   const live = useRef({ widths, feel })
@@ -76,7 +79,7 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
   // Adopt the shared context (warmUp may already have compiled it) and watch for loss.
   useEffect(() => {
     const host = hostRef.current!
-    const b = acquireGl()
+    const b = acquireGl(deck)
     if (!b) {
       statusRef.current?.(false)
       return
@@ -84,7 +87,7 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
     // No restore handling: once lost, the strips stay on their CSS gradients.
     const onLost = () => {
       b.canvas.remove()
-      disposeGl()
+      disposeGl(deck)
       setBundle(null)
       statusRef.current?.(false)
     }
@@ -97,7 +100,7 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
       b.canvas.remove()
       setBundle(null)
     }
-  }, [])
+  }, [deck])
 
   /** Set while the reduced-motion still frame is up: redraws it on demand. */
   const redrawStill = useRef<(() => void) | null>(null)
@@ -152,8 +155,8 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
       const feel = feelRef.current
       if (swirl) {
         // The columns first, so the textures are drawn where they are this frame.
-        deckMotion.linger(feel.mode === 'bog' ? feel.strip : null, feel.progress)
-        deckMotion.tick(time * 1000)
+        motion.linger(feel.mode === 'bog' ? feel.strip : null, feel.progress)
+        motion.tick(time * 1000)
       }
       const { box, cols } = measure(host, widths)
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
@@ -167,39 +170,41 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
       }
       const prev = seams.current
       const dt = prev.time === null ? 0 : Math.max(0, time - prev.time)
-      const axis = deckMotion.axis
+      const axis = motion.axis
       let list: Seam[] = []
       if (swirl) {
         list = stepSeams(prev.list, cols, dt, (s) => touchDrive(feel, splashT, s), axis)
         seams.current = { list, time }
-        deckMotion.seams = list
-        deckMotion.breathe(Math.min(dt, 0.1), hotStrips(cols))
+        motion.seams = list
+        motion.breathe(Math.min(dt, 0.1), hotStrips(cols))
       }
       // Stacked strips keep straight edges of their own: only the covers over them swell.
       if (axis === 'y') list = []
-      const hit: Hit = { at: deckMotion.impact, length: box.height }
+      const hit: Hit = { at: motion.impact, length: box.height }
       const draws = cols
-        .filter((c) => !c.open && !(swirl && deckMotion.sheeted(c.index)))
+        .filter((c) => !c.open && !(swirl && motion.sheeted(c.index)))
         .map((c): StripDraw => ({
-          kind: c.index,
+          kind: looks[c.index].kind,
           rect: c.rect,
-          palette: PALETTES[c.index],
-          vivid: deckMotion.vivid[c.index],
-          sway: axis === 'x' ? deckMotion.sway(c.index) : 0,
+          palette: looks[c.index].palette,
+          vivid: motion.vivid[c.index],
+          sway: axis === 'x' ? motion.sway(c.index) : 0,
           ...stripEdges(c.index, list),
         }))
       const local = { ...feel, x: feel.x - box.left, y: feel.y - box.top }
-      drawStrips(bundle, box.width, box.height, dpr, time, draws, feelUniforms(local, { w: box.width, h: box.height }, splashT), {
+      const touch = feelUniforms(local, { w: box.width, h: box.height }, splashT)
+      if (touch.strip >= 0) touch.strip = looks[touch.strip].kind // the shader knows a strip by its texture
+      drawStrips(bundle, box.width, box.height, dpr, time, draws, touch, {
         hit: hit.at,
-        life: swirl ? deckMotion.life : 0,
+        life: swirl ? motion.life : 0,
       })
       // In a switch the cover is up in front anyway and draws these itself.
-      const bitten = swirl && deckMotion.covering ? [] : cols.filter((c) => c.open || c.leaving)
+      const bitten = swirl && motion.covering ? [] : cols.filter((c) => c.open || c.leaving)
       paintOverlay(bitten.flatMap((c) => panelBites(c, list, dpr, hit)))
     }
     const reset = () => {
       paintOverlay([])
-      deckMotion.seams = []
+      motion.seams = []
       seams.current = { list: [], time: null }
     }
 
@@ -246,7 +251,7 @@ export function Layer({ widths, feel, paused, reducedMotion, onStatusChange }: P
       io?.disconnect()
       reset()
     }
-  }, [bundle, paused, reducedMotion])
+  }, [bundle, paused, reducedMotion, motion, looks])
 
   // Reduced motion has no loop, so the still frame must follow panel switches itself.
   const widthsKey = widths.join()

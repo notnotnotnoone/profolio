@@ -3,14 +3,14 @@ precision highp float;
 precision highp int;
 
 // One closed strip per draw call. Colors are in linear light; we encode to sRGB at the end.
-uniform int u_kind;     // 0 digits matrix, 1 Bayer 8x8 dither, 2 calendar of days, 3 words being finished, 4 halftone chart
+uniform int u_kind;     // 0 digits matrix, 1 Bayer 8x8 dither, 2 calendar of days, 3 words being finished, 4 halftone chart, 5 brick wall, 6 windows at night
 uniform vec3 u_pal[5];  // [0] is the strip's ground, [1..4] are inks
 uniform vec2 u_origin;  // strip bottom-left in device px (gl_FragCoord space)
 uniform vec2 u_size;    // strip size in CSS px
 uniform float u_dpr;
 uniform float u_time;   // seconds
 uniform vec2 u_canvas;  // canvas size in CSS px
-uniform int u_feelStrip;      // strip being touched (matches u_kind), -1 none
+uniform int u_feelStrip;      // texture of the strip being touched (matches u_kind), -1 none
 uniform int u_feelMode;       // 0 idle, 1 bog, 2 splash
 uniform float u_feelProgress; // bog depth 0..1
 uniform vec2 u_feelPos;       // cursor as 0..1 of the canvas, y down

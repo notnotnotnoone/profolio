@@ -1,10 +1,14 @@
 export type ProjectId =
   | 'flexrouter'
   | 'studio0'
+  | 'tokensuite'
   | 'tokenshare'
+  | 'tokensolve'
+  | 'tokenbuild'
   | 'completionist'
   | 'brain'
   | 'reshuffle'
+  | 'audiostream'
   | 'coma'
   | 'ytphone'
   | 'synced'
@@ -12,6 +16,7 @@ export type ProjectId =
   | 'farmtofridge'
   | 'stash'
   | 'agora'
+  | 'projectos'
   | 'lynxhorizon'
 
 /** No href = dimmed, non-clickable. */
@@ -41,6 +46,41 @@ export type ArchiveProject = Project & {
 const NO_LIVE: LinkSlot = { label: 'no live site' }
 const repo = (name: string): LinkSlot => ({ label: 'Repo ↗', href: `https://github.com/notnotnotnoone/${name}` })
 
+/** One of the three apps in the Token Suite, which has a deck of its own below the first. */
+export const TOKENSHARE: Project = {
+  id: 'tokenshare',
+  name: 'TokenShare',
+  shipped: '2026-12',
+  primary: { label: 'Download ↗', href: 'https://github.com/notnotnotnoone/tokenshare/releases/latest' },
+  repo: repo('tokenshare'),
+  // pale studio ground, then the friends' colours: orange, violet, green, blue
+  palette: ['#E9E8EA', '#FF7A1A', '#9D74FF', '#8FD925', '#3FA9FF'],
+}
+
+/** The two that aren't out yet, so there is nothing to link to. */
+const SOON = { primary: { label: 'Not out yet' }, repo: { label: 'No repo yet' } }
+
+export const TOKENSOLVE: Project = {
+  id: 'tokensolve',
+  name: 'TokenSolve',
+  shipped: '2026-12',
+  ...SOON,
+  // night, the line's orange, brick grey, the Referee's blue, Lean's white
+  palette: ['#0B0B0D', '#FF8A2B', '#6D6D78', '#3A2BFF', '#EDEDF4'],
+}
+
+export const TOKENBUILD: Project = {
+  id: 'tokenbuild',
+  name: 'TokenBuild',
+  shipped: '2026-12',
+  ...SOON,
+  // the night, then the crew's yellow, pink and green, and white
+  palette: ['#1D1566', '#FFD84D', '#FF9AD5', '#7BE3A0', '#F4E9FF'],
+}
+
+/** The Token Suite's apps, in the order its deck shows them. */
+export const SUITE = [TOKENSHARE, TOKENSOLVE, TOKENBUILD]
+
 export const FLAGSHIPS: [Project, Project, Project, Project, Project] = [
   {
     id: 'flexrouter',
@@ -61,13 +101,13 @@ export const FLAGSHIPS: [Project, Project, Project, Project, Project] = [
     palette: ['#FFFFFF', '#FF8A3D', '#FFE08A', '#7CC4FF', '#A8E6CF'],
   },
   {
-    id: 'tokenshare',
-    name: 'TokenShare',
+    id: 'tokensuite',
+    name: 'The Token Suite',
     shipped: '2026-12',
-    primary: { label: 'Download ↗', href: 'https://github.com/notnotnotnoone/tokenshare/releases/latest' },
-    repo: repo('tokenshare'),
-    // pale studio ground, then the friends' colours: orange, violet, green, blue
-    palette: ['#E9E8EA', '#FF7A1A', '#9D74FF', '#8FD925', '#3FA9FF'],
+    // TokenShare is the only one of the three that is out.
+    primary: { label: 'TokenShare ↗', href: TOKENSHARE.primary.href },
+    repo: TOKENSHARE.repo,
+    palette: TOKENSHARE.palette,
   },
   {
     id: 'completionist',
@@ -91,6 +131,20 @@ export const FLAGSHIPS: [Project, Project, Project, Project, Project] = [
 
 // Strongest first. ytphone stays off the end: its red would run into the finale's orange.
 export const ARCHIVE: ArchiveProject[] = [
+  {
+    id: 'projectos',
+    name: 'ProjectOS',
+    line: 'A map of your app’s ideas that shows which agent chat did what, and where you left off.',
+    details:
+      'A window onto your agents, not another runner: each chat reports in one command and becomes a sticker on every idea it touched. Ideas carry their current and next roadmap task, flowcharts show the choices worth arguing about, and a hackathon mode turns the same map into a shared board for a team.',
+    stack: ['Node', 'React', 'TypeScript', 'Zero-dep server'],
+    screenshot: '/screenshots/projectos.png',
+    screenshotAlt: 'ProjectOS map with ideas, their current roadmap tasks, version buttons and agent chat stickers',
+    shipped: '2026-12',
+    primary: NO_LIVE,
+    repo: repo('hackathonOS'),
+    palette: ['#F7FBFD', '#2E7BFF', '#12263A', '#2DD4BF', '#FBBF24'],
+  },
   {
     id: 'coma',
     name: 'coma',
@@ -118,6 +172,21 @@ export const ARCHIVE: ArchiveProject[] = [
     primary: NO_LIVE,
     repo: repo('smarter-shuffle'),
     palette: ['#0B0D14', '#4DE5C7', '#5EA2FF', '#FFB963', '#FF6B8B'],
+  },
+  {
+    id: 'audiostream',
+    name: 'audiostream',
+    line: 'Hear your PC through your phone. Scan one code, no app, no sign-up; the sound goes straight over your home Wi-Fi.',
+    details:
+      'The website sends Opus at 256 kbps through a sealed note held for a minute, while the Windows app streams raw audio at about 3 Mbps with no server at all. The phone page is a live view of the stream: a 3D sound landscape, delay held in reserve, the notes playing, stereo width, every 2.5 ms piece of sound, Wi-Fi arrivals, timing spread and a Fast-to-Smooth buffer that rides out freezes.',
+    stack: ['Go', 'WebRTC', 'Opus', 'Web Audio', 'Windows app'],
+    screenshot: '/screenshots/audiostream.png',
+    screenshotAlt:
+      "Audiostream's PC page with a QR code beside the phone's live sound landscape, delay, notes, stereo and buffer controls",
+    shipped: '2026-12',
+    primary: { label: 'Live ↗', href: 'https://audiostream-app.vercel.app' },
+    repo: repo('audiostream'),
+    palette: ['#14161A', '#E0530F', '#FFB24A', '#F0F1F4', '#1F6FD6'],
   },
   {
     id: 'brain',
@@ -180,8 +249,8 @@ export const ARCHIVE: ArchiveProject[] = [
     name: 'roadmap',
     line: 'A zero-dependency, Git-versioned roadmap and task board built for AI agents to drive and humans to read offline.',
     details:
-      'Drops a self-contained HTML/CSS/JS viewer (map-style roadmap + filterable IDE-style Task Board) and a stdlib Python CLI directly into any repo—no SaaS tabs, no bundler, works over file://. Includes five Day/Night themes (Evergreen, Blueprint, Neon, Minimal, Sunset), token-efficient agent briefings, and pre-commit roadmap validation.',
-    stack: ['Python stdlib', 'HTML / CSS / JS', 'Offline file://', '5 Themes'],
+      'Drops a self-contained HTML/CSS/JS viewer (map-style roadmap + filterable IDE-style Task Board) and a stdlib Python CLI directly into any repo—no SaaS tabs, no bundler, works over file://. Includes six Day/Night themes (ProjectOS, Evergreen, Blueprint, Neon, Minimal, Sunset), token-efficient agent briefings, and pre-commit roadmap validation.',
+    stack: ['Python stdlib', 'HTML / CSS / JS', 'Offline file://', '6 Themes'],
     screenshot: '/screenshots/roadmap.png',
     screenshotAlt: "roadmap's Evergreen theme showing a destination sign, telemetry ticker, and milestone exits",
     shipped: '2026-10',

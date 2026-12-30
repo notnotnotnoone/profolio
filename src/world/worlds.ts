@@ -46,12 +46,14 @@ export const WORLDS: readonly World[] = [
 export const ARCHIVE_LOOK: Partial<Record<ProjectId, { flood: string; ink: string; accent: string }>> = {
   brain: { flood: '#b79cff', ink: '#17112b', accent: '#17112b' },
   reshuffle: { flood: '#4de5c7', ink: '#0b0d14', accent: '#0b0d14' },
+  audiostream: { flood: '#14161a', ink: '#f0f1f4', accent: '#ff8a4c' },
   coma: { flood: '#131b2e', ink: '#dce9ff', accent: '#f2a65a' },
   ytphone: { flood: '#ff3b30', ink: '#0c0c0c', accent: '#0c0c0c' },
   synced: { flood: '#e8edf3', ink: '#10151c', accent: '#1d5fd6' },
   roadmap: { flood: '#fbbf24', ink: '#1f2937', accent: '#1f2937' },
   farmtofridge: { flood: '#8fdcff', ink: '#111a72', accent: '#111a72' },
   stash: { flood: '#1a1613', ink: '#f3e9d8', accent: '#d9a441' },
+  projectos: { flood: '#1e60d8', ink: '#ffffff', accent: '#ffffff' },
   agora: { flood: '#8c2f39', ink: '#f2ebdd', accent: '#f2c94c' },
 }
 

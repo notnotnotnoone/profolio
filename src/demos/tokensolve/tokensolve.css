@@ -1,0 +1,133 @@
+/* TokenSolve's stage: words and buttons over the wall. Each mood sets --ink, --soft and the ground. */
+.tsv {
+  --tsv-low: #8f9dff; --ink: #12122a; --soft: #3a4080; position: relative; overflow: hidden; background: #b7c0ff; outline: 0;
+  line-height: normal; font-family: Geist, system-ui, sans-serif; color: var(--ink); user-select: none; transition: color 0.3s;
+  container-type: size;
+}
+.tsv-pic, .tsv-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@property --tsv-top { syntax: '<color>'; inherits: true; initial-value: #dfe3ff; }
+.tsv { transition: color 0.3s, --tsv-top 0.5s; }
+.tsv-pic::after {
+  content: ''; position: absolute; inset: 0 0 auto; height: 270px; background: linear-gradient(var(--tsv-top) 45%, transparent);
+  opacity: 0; transition: opacity 0.8s; pointer-events: none;
+}
+[data-tall] .tsv-pic::after { opacity: 0.86; }
+.tsv-head { position: absolute; left: 24px; top: 24px; pointer-events: none; }
+.tsv-n {
+  display: block; font-size: 84px; font-weight: 600; line-height: 0.8; letter-spacing: -0.065em;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.tsv-w { margin: 14px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; }
+.tsv-eg { position: absolute; right: 20px; top: 24px; font-size: 14px; color: var(--soft); transition: color 0.3s; }
+.tsv-lanes {
+  position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end;
+  padding: 16px; transition: opacity 0.22s; pointer-events: none;
+}
+.tsv-lanes.done { opacity: 0; }
+.tsv-pick {
+  height: 198px; border: 0; border-radius: 14px; padding: 13px 14px; background: #fff; color: #12122a;
+  font: 500 13px/1.32 Geist, sans-serif; text-align: left; display: flex; flex-direction: column; cursor: pointer;
+  pointer-events: auto; transition: background 0.2s, color 0.2s, transform 0.12s;
+}
+.tsv-pick strong { font-size: 21px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+.tsv-pick b { margin-top: 10px; font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+.tsv-pick span { margin-top: 2px; color: #4b4f78; transition: color 0.2s; }
+.tsv-pick:hover, .tsv-pick:focus-visible { background: #12122a; color: #fff; }
+.tsv-pick:hover span, .tsv-pick:focus-visible span { color: #c3c8f2; }
+.tsv-pick:active { transform: scale(0.98); }
+.tsv-pick:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.tsv-pick.share { height: 92px; justify-content: center; gap: 5px; }
+.tsv-pick.share strong { font-size: 26px; }
+.tsv-bar { display: flex; gap: 2px; height: 7px; margin: auto 0 7px; }
+.tsv-bar u { background: currentColor; border-radius: 2px; min-width: 2px; }
+.tsv-bar u:nth-child(2) { opacity: 0.42; }
+.tsv-bar u:nth-child(3) { opacity: 0.16; }
+.tsv-pick em { font-style: normal; font-size: 12px; line-height: 1.35; color: #4b4f78; }
+.tsv-pick:hover em, .tsv-pick:focus-visible em { color: #c3c8f2; }
+.tsv-pr {
+  position: absolute; left: 20px; right: 20px; bottom: 20px; padding: 16px 18px; border-radius: 14px; background: #141416;
+  color: #fff; font-size: 14px; animation: tsv-in 0.5s;
+}
+.tsv-pr header { display: flex; justify-content: space-between; }
+.tsv-pr header b { font-weight: 600; }
+.tsv-pr header span { color: #5fe08f; font-variant-numeric: tabular-nums; }
+.tsv-pr pre { height: 84px; margin: 12px 0; font: 13px/21px ui-monospace, Consolas, monospace; color: #c9c9d1; overflow: hidden; }
+.tsv-pr mark { background: #ff8a2b; color: #1b0d04; border-radius: 4px; padding: 1px 4px; }
+.tsv-pr ul { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid #2c2c32; height: 81px; }
+.tsv-pr li { line-height: 23px; color: #a4a4ad; }
+.tsv-pr li.ok { color: #fff; }
+.tsv-pr li.ok::before { content: '✓ '; color: #5fe08f; }
+.tsv-low { position: absolute; left: 24px; right: 20px; bottom: 20px; pointer-events: none; }
+.tsv-ideas { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; max-width: 300px; }
+.tsv-ideas li { display: flex; gap: 9px; font-size: 14px; line-height: 1.25; animation: tsv-in 0.4s; }
+.tsv-ideas b { display: block; font-weight: 600; }
+.tsv-ideas em { display: block; font-style: normal; color: var(--soft); }
+.tsv-ideas i { flex: none; width: 12px; height: 12px; margin-top: 3px; border-radius: 50%; border: 2.5px solid currentColor; }
+.tsv-ideas li[data-state=dead] { opacity: 0.72; }
+.tsv-ideas li[data-state=dead] b { text-decoration: line-through; }
+.tsv-ideas li[data-state=dead] i { border-radius: 0; height: 0; border-width: 0 0 2.5px; margin-top: 8px; }
+.tsv-ideas li[data-state=live] i { background: currentColor; }
+@keyframes tsv-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.tsv-meter { margin-top: 16px; font-size: 13px; font-weight: 500; }
+.tsv-meter div { height: 6px; margin-top: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 18%, transparent); overflow: hidden; }
+.tsv-meter i { display: block; height: 100%; background: var(--ink); transform-origin: left; border-radius: 3px; }
+.tsv-act { position: absolute; right: 20px; bottom: 66px; display: flex; gap: 8px; }
+.tsv:has(.tsv-meter[hidden]) .tsv-act { bottom: 20px; }
+.tsv-act a { text-decoration: none; display: flex; align-items: center; }
+.tsv-act button, .tsv-act a {
+  height: 52px; padding: 0 20px; border: 0; border-radius: 12px; font: 600 16px/1 Geist, sans-serif; background: #ffffff59;
+  color: inherit; cursor: pointer; transition: transform 0.12s;
+}
+.tsv-act .main { background: #111114; color: #fff; }
+.tsv[data-mood=dark] .tsv-act .main { background: #fff; color: #111114; }
+.tsv-act button:active { transform: scale(0.97); }
+.tsv-act button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.tsv-msg {
+  position: absolute; left: 20px; right: 20px; bottom: 84px; padding: 15px 17px; border-radius: 14px; background: #141416;
+  color: #fff; font-size: 14px; line-height: 1.45; animation: tsv-in 0.6s;
+}
+.tsv-msg p { margin: 0; }
+.tsv-msg a { color: #ffad5c; text-underline-offset: 3px; }
+.tsv-msg small { display: block; margin-top: 9px; font-size: 13px; color: #a4a4ad; }
+@container (max-width: 520px) {
+  .tsv-eg { font-size: 12px; right: 16px; top: 18px; }
+  .tsv-n { font-size: 58px; }
+  .tsv-w { font-size: 17px; margin-top: 10px; }
+  .tsv-head { left: 16px; top: 18px; }
+  .tsv-lanes { padding: 10px; gap: 6px; }
+  .tsv-pick { height: 218px; padding: 11px 10px; font-size: 11.5px; line-height: 1.28; border-radius: 12px; }
+  .tsv-pick strong { font-size: 16px; }
+  .tsv-pick b { font-size: 13px; margin-top: 8px; }
+  .tsv-low { left: 16px; right: 14px; }
+  .tsv-ideas li { font-size: 12.5px; }
+  .tsv-ideas { max-width: 190px; }
+  .tsv-act button, .tsv-act a { height: 48px; padding: 0 14px; font-size: 15px; }
+  .tsv-msg { left: 14px; right: 14px; font-size: 13px; }
+}
+
+.tsv-pick small { font-size: inherit; }
+/* A phone's panel is short, too. */
+@container (max-width: 520px) and (max-height: 540px) {
+  .tsv-n { font-size: 50px; }
+  .tsv-w { font-size: 16px; }
+  .tsv-pick { height: 180px; padding: 10px 9px; }
+  .tsv-pick b { margin-top: 6px; }
+  .tsv-pick em { font-size: 11px; white-space: nowrap; }
+  .tsv-pick small { display: none; }
+  .tsv-pick.share { height: 76px; }
+  .tsv-pick.share strong { font-size: 21px; }
+  .tsv-low { bottom: 14px; }
+  .tsv-ideas { gap: 6px; }
+  .tsv-meter { margin-top: 10px; }
+  .tsv-pr { left: 14px; right: 14px; bottom: 14px; padding: 12px 14px; font-size: 13px; }
+  .tsv-pr pre { height: 63px; margin: 8px 0; font-size: 12px; }
+  .tsv-pr ul { height: 72px; padding-top: 8px; }
+  .tsv-pr li { line-height: 21px; }
+  .tsv-msg { bottom: 74px; padding: 11px 13px; font-size: 12.5px; line-height: 1.35; }
+  .tsv-msg small { margin-top: 5px; font-size: 12px; }
+}
+
+/* Without WebGL the mood is the whole picture. */
+.tsv[data-plain] { background: linear-gradient(var(--tsv-top), var(--tsv-low)); }

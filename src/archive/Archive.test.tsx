@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { Archive } from './Archive'
-import { ARCHIVE, FLAGSHIPS } from '../data/projects'
+import { ARCHIVE, FLAGSHIPS, SUITE } from '../data/projects'
 import { LOGOS } from '../logos'
 
 describe('Other Projects', () => {
@@ -42,9 +42,9 @@ describe('Other Projects', () => {
   })
 
   it('every ProjectId has a logo', () => {
-    for (const p of [...FLAGSHIPS, ...ARCHIVE]) {
+    for (const p of [...FLAGSHIPS, ...SUITE, ...ARCHIVE]) {
       expect(typeof LOGOS[p.id]).toBe('function')
     }
-    expect(Object.keys(LOGOS)).toHaveLength(FLAGSHIPS.length + ARCHIVE.length)
+    expect(Object.keys(LOGOS)).toHaveLength(FLAGSHIPS.length + SUITE.length + ARCHIVE.length)
   })
 })

@@ -1,24 +1,24 @@
 import { describe, it, expect } from 'vitest'
 import { PANEL_COUNT } from '../deck/deckState'
-import { FLAGSHIPS, ARCHIVE } from './projects'
+import { FLAGSHIPS, ARCHIVE, SUITE, TOKENSHARE } from './projects'
 
 describe('projects data', () => {
   it('flagships are in panel order', () => {
-    expect(FLAGSHIPS.map((p) => p.id)).toEqual(['flexrouter', 'studio0', 'tokenshare', 'completionist', 'lynxhorizon'])
+    expect(FLAGSHIPS.map((p) => p.id)).toEqual(['flexrouter', 'studio0', 'tokensuite', 'completionist', 'lynxhorizon'])
     expect(FLAGSHIPS).toHaveLength(PANEL_COUNT)
   })
 
-  it('archive holds the nine other projects, strongest first', () => {
-    expect(ARCHIVE.map((p) => p.id)).toEqual(['coma', 'reshuffle', 'brain', 'farmtofridge', 'stash', 'agora', 'roadmap', 'ytphone', 'synced'])
+  it('archive holds the other projects, strongest first', () => {
+    expect(ARCHIVE.map((p) => p.id)).toEqual(['projectos', 'coma', 'reshuffle', 'audiostream', 'brain', 'farmtofridge', 'stash', 'agora', 'roadmap', 'ytphone', 'synced'])
   })
 
   it('uses the agreed public names: flagships keep their casing, archive is lowercase', () => {
-    expect(FLAGSHIPS.map((p) => p.name)).toEqual(['flexrouter', 'STUDIO/0', 'TokenShare', 'Completionist', 'lynxhorizon-1'])
-    expect(ARCHIVE.map((p) => p.name)).toEqual(['coma', 'reshuffle', 'brain', 'farm-to-fridge', 'stash', 'agora', 'roadmap', 'ytphone', 'synced'])
+    expect(FLAGSHIPS.map((p) => p.name)).toEqual(['flexrouter', 'STUDIO/0', 'The Token Suite', 'Completionist', 'lynxhorizon-1'])
+    expect(ARCHIVE.map((p) => p.name)).toEqual(['ProjectOS', 'coma', 'reshuffle', 'audiostream', 'brain', 'farm-to-fridge', 'stash', 'agora', 'roadmap', 'ytphone', 'synced'])
   })
 
   it('every project has five hex palette colors and a YYYY-MM date', () => {
-    for (const p of [...FLAGSHIPS, ...ARCHIVE]) {
+    for (const p of [...FLAGSHIPS, ...SUITE, ...ARCHIVE]) {
       expect(p.palette).toHaveLength(5)
       for (const c of p.palette) expect(c).toMatch(/^#[0-9A-Fa-f]{6}$/)
       expect(p.shipped).toMatch(/^\d{4}-\d{2}$/)
@@ -26,7 +26,7 @@ describe('projects data', () => {
   })
 
   it('every href starts with https://', () => {
-    for (const p of [...FLAGSHIPS, ...ARCHIVE]) {
+    for (const p of [...FLAGSHIPS, ...SUITE, ...ARCHIVE]) {
       for (const slot of [p.primary, p.repo]) {
         if (slot.href !== undefined) expect(slot.href.startsWith('https://')).toBe(true)
       }
@@ -50,9 +50,10 @@ describe('projects data', () => {
     expect(FLAGSHIPS[4].shipped).toBe('2026-12')
   })
 
-  it('links tokenshare to its latest release', () => {
+  it('links tokenshare to its latest release, from its own section and from the suite', () => {
     expect(FLAGSHIPS[2].shipped).toBe('2026-12')
-    expect(FLAGSHIPS[2].primary).toEqual({ label: 'Download ↗', href: 'https://github.com/notnotnotnoone/tokenshare/releases/latest' })
+    expect(FLAGSHIPS[2].primary.href).toBe(TOKENSHARE.primary.href)
+    expect(TOKENSHARE.primary).toEqual({ label: 'Download ↗', href: 'https://github.com/notnotnotnoone/tokenshare/releases/latest' })
     expect(FLAGSHIPS[2].repo.href).toBe('https://github.com/notnotnotnoone/tokenshare')
   })
 
@@ -63,6 +64,6 @@ describe('projects data', () => {
   })
 
   it('never contains the owner full name', () => {
-    expect(JSON.stringify([...FLAGSHIPS, ...ARCHIVE])).not.toMatch(/Daniel/i)
+    expect(JSON.stringify([...FLAGSHIPS, ...SUITE, ...ARCHIVE])).not.toMatch(/Daniel/i)
   })
 })

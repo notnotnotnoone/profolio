@@ -81,7 +81,7 @@
   .deck-panel .panel-brand { flex: 1 0 100%; }
   .deck-panel .link-btn { flex: 1 1 0; width: auto; padding: 0 14px; }
   .deck-panel .panel-body {
-    flex-direction: column; overflow: hidden auto; overscroll-behavior: contain;
+    flex-direction: column; overflow: hidden auto;
   }
   .deck-panel .panel-pitch {
     flex: none; overflow: hidden; border-right: 0; border-bottom: 1px solid var(--border);

@@ -1,28 +1,23 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
-import type { Project } from '../data/projects'
+import { useEffect, type CSSProperties } from 'react'
+import type { Project, ProjectId } from '../data/projects'
 import type { PanelIndex } from '../deck/deckState'
 import { formatShipped } from '../archive/Archive'
 import { LOGOS } from '../logos'
 import { LinkButton } from './LinkButton'
-import { StageBoundary } from './StageBoundary'
+import { PanelBody, type PanelBodyProps } from './PanelBody'
 import { Strip } from './Strip'
 import { ensureFontsLink } from './fonts'
 import type { Theme } from './themes'
 import './panel.css'
 
-export type FlagshipPanelProps = {
+export type FlagshipPanelProps = Omit<PanelBodyProps, 'copyClass'> & {
   project: Project
-  theme: Theme
+  theme: Theme<ProjectId>
   index: PanelIndex
   isOpen: boolean
-  hook: string
-  pitch: string
-  pitchBackdrop?: ReactNode
-  pitchExtra?: ReactNode
-  spec: Array<[string, string]>
-  stage: ReactNode
-  /** Completionist roadmap only */
-  extra?: ReactNode
+  /** How many stand in its deck, and what they are part of (shown instead of the date). */
+  total?: number
+  family?: string
 }
 
 function useFonts(href?: string) {
@@ -31,7 +26,7 @@ function useFonts(href?: string) {
   }, [href])
 }
 
-export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitchBackdrop, pitchExtra, spec, stage, extra }: FlagshipPanelProps) {
+export function FlagshipPanel({ project, theme, index, isOpen, total, family, ...body }: FlagshipPanelProps) {
   useFonts(theme.fontsHref)
   const Logo = LOGOS[project.id]
   const style = theme.vars as CSSProperties
@@ -39,11 +34,12 @@ export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitc
   if (!isOpen) {
     return (
       <section className="panel panel--closed" data-theme-id={theme.id} style={style} aria-label={project.name}>
-        <Strip project={project} index={index} />
+        <Strip project={project} index={index} total={total} />
       </section>
     )
   }
 
+  const main = <PanelBody {...body} copyClass={theme.id === 'studio0' ? 's0-pitch-copy' : undefined} />
   return (
     <section className="panel" data-theme-id={theme.id} style={style} aria-label={project.name}>
       <div className="panel-frame">
@@ -56,42 +52,12 @@ export function FlagshipPanel({ project, theme, index, isOpen, hook, pitch, pitc
             <div className="panel-brand">
               <Logo size={32} />
               <h2 tabIndex={-1}>{project.name}</h2>
-              <time dateTime={project.shipped}>{formatShipped(project.shipped)}</time>
+              {family ? <span className="panel-family">{family}</span> : <time dateTime={project.shipped}>{formatShipped(project.shipped)}</time>}
             </div>
             <LinkButton slot={project.primary} kind="primary" />
-            <LinkButton slot={project.repo} kind="repo" />
+            {(project.repo.href || !family) && <LinkButton slot={project.repo} kind="repo" />}
           </header>
-          <div className="panel-body">
-            <div className={`panel-pitch${pitchBackdrop ? ' panel-pitch--backdrop' : ''}`}>
-              {pitchBackdrop}
-              <div className="panel-pitch-inner">
-                {theme.id === 'studio0' ? (
-                  <div className="s0-pitch-copy">
-                    <p className="panel-hook">{hook}</p>
-                    <p className="panel-text">{pitch}</p>
-                  </div>
-                ) : (
-                  <>
-                    <p className="panel-hook">{hook}</p>
-                    <p className="panel-text">{pitch}</p>
-                  </>
-                )}
-                {pitchExtra}
-                <dl className="panel-spec">
-                  {spec.map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </div>
-            <div className="panel-stage">
-              <StageBoundary>{stage}</StageBoundary>
-              {extra && <StageBoundary>{extra}</StageBoundary>}
-            </div>
-          </div>
+          {main}
           <footer className="panel-footer">
             <span>{`${theme.id} · ${theme.texture}`}</span>
             <span className="panel-footer-keys">← / →</span>

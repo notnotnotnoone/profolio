@@ -86,6 +86,21 @@ float standing(vec2 p, vec2 c, out float edge) {
     edge = step(0.001, q) * (1.0 - smoothstep(0.0, 0.03, d));
     return step(0.0, d);
   }
+  if (u_kind == 5) {
+    // Knocked out brick by brick.
+    vec2 k = brickAt(p);
+    vec2 off = p - brickMid(k);
+    float go = clamp(torn(c - off) * 1.4 - 0.4 * hash(k), 0.0, 1.0);
+    vec2 left_ = BRICK * 0.51 * (1.0 - go);
+    return step(abs(off.x), left_.x) * step(abs(off.y), left_.y) * (1.0 - step(1.0, go));
+  }
+  if (u_kind == 6) {
+    // Blinds going up, one window at a time.
+    vec2 k = floor(p / PANE);
+    float off = p.y - (k.y + 0.5) * PANE.y;
+    float go = clamp(torn(vec2(c.x, c.y - off)) * 1.4 - 0.4 * hash(k), 0.0, 1.0);
+    return step(off + 0.5 * PANE.y, PANE.y * (1.0 - go) + 0.01) * (1.0 - step(1.0, go));
+  }
   // Printed dots shrink to nothing.
   const float CELL = 22.0;
   float ca = 0.866, sa = 0.5;

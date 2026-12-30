@@ -15,8 +15,19 @@ export type StripFeel = {
 const IDLE: StripFeel = { strip: null, mode: 'idle', progress: 0, x: 0, y: 0 }
 
 const inScrollOwner = (t: EventTarget | null) => t instanceof Element && t.closest('[data-scroll-owner]') !== null
+/** Which deck something is part of: the page has more than one, and all but the first say their name. */
+const deckOf = (el: Element) => el.closest<HTMLElement>('[data-deck]')?.dataset.deck ?? 'main'
 /** Sideways wheel and swipe only switch panels when they happen over the deck itself. */
-const inDeck = (t: EventTarget | null) => t instanceof Element && t.closest('.deck') !== null
+const inDeck = (t: EventTarget | null, deck: string) => t instanceof Element && t.closest('.deck') !== null && deckOf(t) === deck
+/** The arrow keys belong to the deck across the middle of the window, or else to the first. */
+function deckInView(): string {
+  const mid = window.innerHeight / 2
+  for (const el of document.querySelectorAll<HTMLElement>('[data-deck]')) {
+    const r = el.getBoundingClientRect()
+    if (r.top <= mid && r.bottom > mid) return el.dataset.deck!
+  }
+  return 'main'
+}
 
 function isEditable(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false
@@ -27,10 +38,10 @@ const sameFeel = (a: StripFeel, b: StripFeel) =>
   a.strip === b.strip && a.mode === b.mode && a.progress === b.progress && a.x === b.x && a.y === b.y
 
 /** Closed strip under the point, found via Deck's `data-strip-index` columns. */
-function stripAt(x: number, y: number, open: PanelIndex): { index: PanelIndex; el: Element } | null {
+function stripAt(x: number, y: number, open: PanelIndex, deck: string): { index: PanelIndex; el: Element } | null {
   for (const el of document.querySelectorAll('[data-strip-index]')) {
     const index = Number(el.getAttribute('data-strip-index')) as PanelIndex
-    if (index !== open && contains(el.getBoundingClientRect(), x, y)) return { index, el }
+    if (index !== open && deckOf(el) === deck && contains(el.getBoundingClientRect(), x, y)) return { index, el }
   }
   return null
 }
@@ -42,7 +53,7 @@ function stripAt(x: number, y: number, open: PanelIndex): { index: PanelIndex; e
  * must not re-render the app. Wheel and swipe count only inside `.deck`, and events
  * inside `[data-scroll-owner]` never switch panels.
  */
-export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void): MutableRefObject<StripFeel> {
+export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void, deck = 'main', count = PANEL_COUNT): MutableRefObject<StripFeel> {
   const feel = useRef<StripFeel>(IDLE)
   const stateRef = useRef(state)
   const dispatchRef = useRef(dispatch)
@@ -119,12 +130,14 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
 
     const onMouseMove = (e: MouseEvent) => {
       if (isPhone()) return // no fling or bog on phones
+      // The page scrolled under a mouse that is lying still: nobody is asking for a strip.
+      if (!engaged && e.clientX === pos.x && e.clientY === pos.y) return
       const t = now()
       pos = { x: e.clientX, y: e.clientY }
       samples.push({ ...pos, t })
       samples = samples.filter((p) => p.t >= t - SAMPLE_WINDOW_MS)
       const s = stateRef.current
-      const hit = s.phase === 'open' && !inScrollOwner(e.target) ? stripAt(pos.x, pos.y, s.open) : null
+      const hit = s.phase === 'open' && !inScrollOwner(e.target) ? stripAt(pos.x, pos.y, s.open, deck) : null
       if (!hit) {
         if (engaged) disengage()
         return
@@ -143,7 +156,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-      if (isEditable(e.target) || inScrollOwner(e.target)) return
+      if (isEditable(e.target) || inScrollOwner(e.target) || deckInView() !== deck) return
       e.preventDefault()
       const from = document.activeElement
       // Switching with the arrow keys unmounts whatever was focused inside the old panel (or
@@ -154,7 +167,8 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       if (!handoff) return
       requestAnimationFrame(() => {
         if (stateRef.current.phase !== 'open' || stateRef.current.open === before) return
-        document.querySelector<HTMLElement>('.deck-col[data-open="true"] h2[tabindex="-1"]')?.focus()
+        const heads = document.querySelectorAll<HTMLElement>('.deck-col[data-open="true"] h2[tabindex="-1"]')
+        Array.from(heads).find((h) => deckOf(h) === deck)?.focus()
       })
     }
 
@@ -165,7 +179,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
 
     const onWheel = (e: WheelEvent) => {
       const s = stateRef.current
-      if (s.phase !== 'open' || !inDeck(e.target) || inScrollOwner(e.target)) return
+      if (s.phase !== 'open' || !inDeck(e.target, deck) || inScrollOwner(e.target)) return
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
       e.preventDefault() // keep sideways swipes from triggering browser back/forward
       clearTimeout(wheelTimer)
@@ -176,7 +190,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       }, WHEEL_IDLE_MS)
       if (wheelLocked) return
       const target = s.open + Math.sign(e.deltaX)
-      if (target < 0 || target >= PANEL_COUNT) {
+      if (target < 0 || target >= count) {
         wheelAcc = 0
         return
       }
@@ -199,7 +213,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       const t = e.touches[0] ?? e.changedTouches[0]
       touchStart =
         t && e.touches.length <= 1 && isPhone()
-          ? { x: t.clientX, y: t.clientY, ok: inDeck(e.target) && !inScrollOwner(e.target) && !isEditable(e.target) }
+          ? { x: t.clientX, y: t.clientY, ok: inDeck(e.target, deck) && !inScrollOwner(e.target) && !isEditable(e.target) }
           : null
     }
     const onTouchEnd = (e: TouchEvent) => {
@@ -239,7 +253,7 @@ export function useDeckInput(state: DeckState, dispatch: (a: DeckAction) => void
       clearTimeout(splashTimer)
       clearTimeout(wheelTimer)
     }
-  }, [])
+  }, [deck, count])
 
   return feel
 }

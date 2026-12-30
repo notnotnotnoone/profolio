@@ -34,7 +34,7 @@
 .panel-brand h2 { margin: 0; font: 800 1.4rem/1 var(--font-display); white-space: nowrap; }
 .panel-brand h2:focus { outline: none; }
 .panel-brand h2:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 4px; }
-.panel-brand time { font: 400 0.75rem var(--font-mono); color: var(--muted); white-space: nowrap; }
+.panel-brand :is(time, .panel-family) { font: 400 0.75rem var(--font-mono); color: var(--muted); white-space: nowrap; }
 
 .link-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -80,7 +80,7 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 }
 .panel-stage > :first-child { flex: 1; min-height: 0; }
 /* These demos paint their whole stage themselves. */
-.panel-stage:has(> .fxr, > .lxc, > .tks) { padding: 0; }
+.panel-stage:has(> .fxr, > .lxc, > .tks, > .tsv, > .tbd, > .tsu) { padding: 0; }
 
 .panel-stage-error { margin: 0; align-self: center; font: 400 0.8rem var(--font-mono); color: var(--muted); }
 
@@ -169,12 +169,15 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 /* Dark ink on the orange: white only reaches 2.9:1. */
 [data-theme-id='lynxhorizon'] .link-btn--primary { background: var(--accent); color: #1a0d05; }
 
-/* Dark ink on the orange: the pale ground on it only reaches 2.3:1. */
-[data-theme-id='tokenshare'] .link-btn--primary { color: var(--fg); }
-[data-theme-id='tokenshare'] .link-btn { font: 600 0.875rem var(--font-body); letter-spacing: 0; text-transform: none; }
-[data-theme-id='tokenshare'] .link-btn:not(.link-btn--primary) { border-color: transparent; }
-[data-theme-id='tokenshare'] .panel-brand h2 { font-weight: 600; letter-spacing: -0.03em; }
-[data-theme-id='tokenshare'] .panel-spine i { background: linear-gradient(#ff7a1a, #9d74ff, #3fa9ff); opacity: 1; }
+/* Dark ink on the orange: white only reaches 2.6:1. */
+[data-theme-id='tokensuite'] .link-btn--primary { color: #17161a; }
+[data-theme-id='tokensuite'] .link-btn { font: 600 0.875rem var(--font-body); letter-spacing: 0; text-transform: none; }
+[data-theme-id='tokensuite'] .link-btn:not(.link-btn--primary) { border-color: transparent; }
+[data-theme-id='tokensuite'] .panel-brand h2 { font-weight: 600; letter-spacing: -0.03em; }
+/* On the dark ground the calendar shouts: quieter, so the words and the demo lead. */
+[data-theme-id='tokensuite'] .pitch-texture { opacity: 0.42; }
+[data-theme-id='tokensuite'] .panel-text { color: #d3d1da; }
+[data-theme-id='tokensuite'] .panel-spine i { background: linear-gradient(#ff7a1a, #9d74ff, #3fa9ff); opacity: 1; }
 
 /* closed strip */
 /* Transparent so the WebGL layer shows through; Strip paints its own fallback gradient when GL is off. */
@@ -187,6 +190,9 @@ a.link-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2
 .strip[data-gl='on'] .strip-index,
 .strip[data-gl='on'] .strip-name { text-shadow: 0 0 3px var(--halo, var(--bg)), 0 0 12px var(--halo, var(--bg)); }
 .strip-index { font: 600 0.75rem var(--font-mono); color: var(--accent-ink, var(--accent)); }
+/* The Token Suite opens into the night, but its strip stays pale. */
+.panel--closed[data-theme-id='tokensuite'] { color: #17161a; }
+.panel--closed[data-theme-id='tokensuite'] .strip-index { color: #a34700; }
 /* amber is too faint on sign green at this size */
 [data-theme-id='completionist'] .strip-index { color: var(--fg); }
 .strip-name {

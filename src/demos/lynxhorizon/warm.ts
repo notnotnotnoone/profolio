@@ -46,7 +46,7 @@ export function giveBack(picture: Picture): void {
 }
 
 /** Phones and data savers only pay for the picture if they ask to see it. */
-function spared(): boolean {
+export function spared(): boolean {
   const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
   return !!saveData || isPhone() || !!window.matchMedia?.('(pointer: coarse)').matches
 }

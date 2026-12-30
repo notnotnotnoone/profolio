@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
-import { ARCHIVE, FLAGSHIPS, type Palette, type ProjectId } from '../data/projects'
+import { ARCHIVE, FLAGSHIPS, SUITE, type Palette, type ProjectId } from '../data/projects'
 import { groundFirst, paletteUniform } from '../gl/uniforms'
 
 export type LogoProps = { size?: number }
 
-const ALL = [...FLAGSHIPS, ...ARCHIVE]
+const ALL = [...FLAGSHIPS, ...SUITE, ...ARCHIVE]
 
 export function projectInfo(id: ProjectId): { name: string; palette: Palette } {
   const p = ALL.find((x) => x.id === id)

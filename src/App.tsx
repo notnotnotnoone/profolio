@@ -8,6 +8,7 @@ import { columnWidths, deckReducer } from './deck/deckState'
 import { initialDeckState, replayBoot, useBoot } from './deck/useBoot'
 import { FLAGSHIPS } from './data/projects'
 import { Archive } from './archive/Archive'
+import { Suite } from './suite/Suite'
 import { FlagshipPanel } from './panel/FlagshipPanel'
 import { THEMES } from './panel/themes'
 import { COPY } from './panel/copy'
@@ -18,6 +19,7 @@ import { GlStatusContext } from './gl/GlStatus'
 import { usePageHidden, useReducedMotion } from './gl/environment'
 import { Intro } from './intro/Intro'
 import { warmPicture } from './demos/lynxhorizon/warm'
+import { warmPlant } from './demos/tokensuite/warm'
 
 export default function App() {
   const [state, dispatch] = useReducer(deckReducer, undefined, initialDeckState)
@@ -28,6 +30,7 @@ export default function App() {
   const showIntro = state.phase === 'boot' && !introDone && !reducedMotion
   useBoot(dispatch, undefined, state.phase, showIntro)
   useEffect(() => warmPicture(), [])
+  useEffect(() => (state.phase === 'open' ? warmPlant() : undefined), [state.phase])
   const feel = useDeckInput(state, dispatch)
   const [glAvailable, setGlAvailable] = useState(false)
   const glStatus = useMemo(() => ({ available: glAvailable }), [glAvailable])
@@ -58,6 +61,7 @@ export default function App() {
       </div>
       {showIntro && <Intro onDone={() => setIntroDone(true)} />}
       <ProjectBar />
+      <Suite awake={state.phase === 'open'} />
       <Archive />
       <Footer
         early={!showIntro}

@@ -30,37 +30,44 @@ export type Row = {
 /** Closed strips: their share of a row and never under 64px (deck.css); always 64px bars in a stack. */
 export const stripSize = (size: number, stack: boolean) => (stack ? 64 : Math.max(64, (size * CLOSED_WIDTH) / 100))
 
-const SEAMS = PANEL_COUNT - 1
-const zeros = () => new Array<number>(SEAMS).fill(0)
+const zeros = (seams: number) => new Array<number>(seams).fill(0)
 /** Seam k lies before column k. */
-const seamIds = PANEL_INDICES.slice(1)
+const seamIds = (count: number) => PANEL_INDICES.slice(1, count)
+/** How many columns a row has: one more than its seams. */
+const countOf = (r: Row) => r.x.length + 1
 
 export const WIND_S = 0.075
 export const BOOT_WIND_S = 0.12
-const SURGE = { omega: 13.5, zeta: 0.74 }
-const IDLE = { omega: 19, zeta: 0.42 }
-const WIND = { omega: 30, zeta: 0.8 }
+/** Seams still lean and give, but settle straight away: damped surge, shallow recoil. */
+const SURGE = { omega: 13.5, zeta: 0.82 }
+const IDLE = { omega: 18, zeta: 0.8 }
+const WIND = { omega: 28, zeta: 0.9 }
+/** Fraction of a strip the seams pull back before letting go. */
+const BACK = 0.08
+/** Sideways shove (px per strip) a seam that stays put takes from its neighbour. */
+const KICK = 3
 /** Strips resist being squeezed, more the thinner they get. */
-const SQUASH = 46
+const SQUASH = 36
 const SUBSTEP_S = 1 / 240
 
-export function seamGoals(s: DeckState, size: number, strip: number): number[] {
-  return seamIds.map((k) =>
-    s.phase === 'boot' ? (size * k) / PANEL_COUNT : k <= s.open ? k * strip : size - (PANEL_COUNT - k) * strip,
+export function seamGoals(s: DeckState, size: number, strip: number, count = PANEL_COUNT): number[] {
+  return seamIds(count).map((k) =>
+    s.phase === 'boot' ? (size * k) / count : k <= s.open ? k * strip : size - (count - k) * strip,
   )
 }
 
 /** A panel's [start, end] when it is the open one. */
-export const openRect = (i: PanelIndex, size: number, strip: number): [number, number] => [i * strip, size - (PANEL_COUNT - 1 - i) * strip]
+export const openRect = (i: PanelIndex, size: number, strip: number, count = PANEL_COUNT): [number, number] => [i * strip, size - (count - 1 - i) * strip]
 
-export function restingRow(s: DeckState, size: number, strip: number): Row {
-  const goal = seamGoals(s, size, strip)
-  return { size, strip, x: [...goal], v: zeros(), goal, lean: zeros(), wind: 0, from: [...goal], back: zeros(), kick: zeros(), pull: new Array<number>(SEAMS).fill(1), thrown: false }
+export function restingRow(s: DeckState, size: number, strip: number, count = PANEL_COUNT): Row {
+  const goal = seamGoals(s, size, strip, count)
+  const seams = count - 1
+  return { size, strip, x: [...goal], v: zeros(seams), goal, lean: zeros(seams), wind: 0, from: [...goal], back: zeros(seams), kick: zeros(seams), pull: new Array<number>(seams).fill(1), thrown: false }
 }
 
 /** Point the row at a new deck state from wherever it is now. */
 export function throwRow(r: Row, next: DeckState): void {
-  const goal = seamGoals(next, r.size, r.strip)
+  const goal = seamGoals(next, r.size, r.strip, countOf(r))
   const travel = goal.map((g, k) => g - r.x[k])
   const far = Math.max(...travel.map(Math.abs))
   const moving = Math.max(...r.v.map(Math.abs)) > 200
@@ -70,12 +77,12 @@ export function throwRow(r: Row, next: DeckState): void {
   const both = travel.filter((d) => d < -1).length > 0 && travel.filter((d) => d > 1).length > 0
   r.wind = moving ? 0 : both ? BOOT_WIND_S : WIND_S
   r.from = [...r.x]
-  r.back = travel.map((d) => (Math.abs(d) > 1 ? -Math.sign(d) * r.strip * 0.15 : 0))
+  r.back = travel.map((d) => (Math.abs(d) > 1 ? -Math.sign(d) * r.strip * BACK : 0))
   // Seams that stay put still feel it: they are shoved away from the one that leaves.
   r.kick = travel.map((d, k) => {
     if (Math.abs(d) > 1) return 0
     const near = travel.reduce((best, t, j) => (Math.abs(t) > 1 && Math.abs(j - k) < Math.abs(best - k) ? j : best), Infinity)
-    return near === Infinity ? 0 : (-Math.sign(travel[near]) * r.strip * 8) / Math.abs(near - k)
+    return near === Infinity ? 0 : (-Math.sign(travel[near]) * r.strip * KICK) / Math.abs(near - k)
   })
   const sweep = next.phase === 'open' ? Math.sign(travel.find((d) => Math.abs(d) === far) ?? 1) : 0
   // The seam in front leads and the ones behind it are caught up and shunted along.
@@ -87,6 +94,8 @@ export function throwRow(r: Row, next: DeckState): void {
 export function stepRow(r: Row, dt: number): void {
   const n = Math.max(1, Math.ceil(dt / SUBSTEP_S))
   const h = dt / n
+  const count = countOf(r)
+  const seams = r.x.length
   for (let i = 0; i < n; i++) {
     const winding = r.wind > 0
     const soft = winding ? WIND : r.thrown ? SURGE : IDLE
@@ -96,29 +105,29 @@ export function stepRow(r: Row, dt: number): void {
       return -omega * omega * (x - to) - 2 * soft.zeta * omega * r.v[k]
     })
     // Squash: a strip thinner than it wants to be pushes both of its seams apart.
-    for (let c = 0; c < PANEL_COUNT; c++) {
+    for (let c = 0; c < count; c++) {
       const left = c === 0 ? 0 : r.x[c - 1]
-      const right = c === PANEL_COUNT - 1 ? r.size : r.x[c]
+      const right = c === count - 1 ? r.size : r.x[c]
       const short = r.strip * 0.92 - (right - left)
       if (short <= 0) continue
       const push = SQUASH * SQUASH * short * (1 + short / r.strip)
       if (c > 0) a[c - 1] -= push
-      if (c < PANEL_COUNT - 1) a[c] += push
+      if (c < count - 1) a[c] += push
     }
-    for (let k = 0; k < SEAMS; k++) {
+    for (let k = 0; k < seams; k++) {
       r.v[k] += a[k] * h
       r.x[k] += r.v[k] * h
     }
     // However hard it is hit, a strip never closes up completely.
     const least = r.strip * 0.4
-    for (let k = 0; k < SEAMS; k++) r.x[k] = Math.max(r.x[k], (k === 0 ? 0 : r.x[k - 1]) + least)
-    for (let k = SEAMS - 1; k >= 0; k--) r.x[k] = Math.min(r.x[k], (k === SEAMS - 1 ? r.size : r.x[k + 1]) - least)
+    for (let k = 0; k < seams; k++) r.x[k] = Math.max(r.x[k], (k === 0 ? 0 : r.x[k - 1]) + least)
+    for (let k = seams - 1; k >= 0; k--) r.x[k] = Math.min(r.x[k], (k === seams - 1 ? r.size : r.x[k + 1]) - least)
     if (winding) {
       r.wind -= h
       if (r.wind <= 0) {
         r.wind = 0
         r.kick.forEach((v, k) => (r.v[k] += v))
-        r.kick = zeros()
+        r.kick = zeros(seams)
       }
     }
   }
@@ -134,13 +143,13 @@ export function resizeRow(r: Row, size: number, strip: number, s: DeckState): vo
   r.v = r.v.map((v) => v * k)
   r.size = size
   r.strip = strip
-  r.goal = seamGoals(s, size, strip)
+  r.goal = seamGoals(s, size, strip, countOf(r))
 }
 
 /** The live [start, size] of a column. */
 export function columnSpan(r: Row, i: PanelIndex): [number, number] {
   const a = i === 0 ? 0 : r.x[i - 1]
-  const b = i === PANEL_COUNT - 1 ? r.size : r.x[i]
+  const b = i === r.x.length ? r.size : r.x[i]
   return [a, b - a]
 }
 
@@ -150,12 +159,13 @@ export function columnSpan(r: Row, i: PanelIndex): [number, number] {
  * opening it (0..1): it fills up as it goes.
  */
 export function leanFor(s: DeckState, r: Row, at: number | null, held: PanelIndex | null, dwell: { strip: PanelIndex; k: number } | null): number[] {
-  if (s.phase !== 'open') return zeros()
-  const grow = PANEL_INDICES.map((i) => {
+  const count = countOf(r)
+  if (s.phase !== 'open') return zeros(count - 1)
+  const grow = PANEL_INDICES.slice(0, count).map((i) => {
     if (i === s.open) return 0
     let g = 0
     if (at !== null) {
-      const start = i < s.open ? i * r.strip : r.size - (PANEL_COUNT - i) * r.strip
+      const start = i < s.open ? i * r.strip : r.size - (count - i) * r.strip
       const d = Math.max(0, start - at, at - start - r.strip)
       g = r.strip * 0.13 * Math.exp(-((d / (r.strip * 0.75)) ** 2))
     }
@@ -163,5 +173,5 @@ export function leanFor(s: DeckState, r: Row, at: number | null, held: PanelInde
     if (held === i) g = -r.strip * 0.14
     return g
   })
-  return seamIds.map((k) => (k <= s.open ? grow.slice(0, k).reduce((a, b) => a + b, 0) : -grow.slice(k).reduce((a, b) => a + b, 0)))
+  return seamIds(count).map((k) => (k <= s.open ? grow.slice(0, k).reduce((a, b) => a + b, 0) : -grow.slice(k).reduce((a, b) => a + b, 0)))
 }

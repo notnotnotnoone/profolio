@@ -1,0 +1,20 @@
+/* The Token Suite's own deck: a whole screen, with no bars above or below it. */
+.suite { --bar: 0px; --tick: 0px; }
+
+.suite .panel-brand h2 { font-weight: 600; letter-spacing: -0.03em; }
+.suite .panel-text a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.suite .link-btn { font: 600 0.875rem var(--font-body); letter-spacing: 0; text-transform: none; }
+/* Dark ink on the orange: white only reaches 2.6:1. */
+.suite .link-btn--primary { color: #17161a; }
+.suite .link-btn--repo { border-color: transparent; }
+/* Not out yet: a quiet outline, not the accent. */
+.suite .link-btn--off { border-color: var(--border); color: var(--muted); }
+.suite .strip-name { font-weight: 700; letter-spacing: 0; }
+/* TokenBuild opens on a grey page, but its strip is a night full of lit windows. */
+.suite .panel--closed[data-theme-id='tokenbuild'] { color: #fff; }
+.suite .panel--closed[data-theme-id='tokenbuild'] .strip-index { color: #ffd84d; }
+
+/* Phone: each stage as tall as the part of the card you can see. */
+@media (max-width: 767px) {
+  .suite .deck-panel .panel-stage { min-height: 0; height: clamp(420px, calc(100svh - 260px), 600px); }
+}

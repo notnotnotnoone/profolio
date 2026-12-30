@@ -21,15 +21,14 @@ function fallbackBackground(palette: Project['palette']): CSSProperties {
  * interactive inside. With WebGL up it is transparent and the texture layer
  * shows through; otherwise it paints a palette gradient.
  */
-export function Strip({ project, index }: { project: Project; index: PanelIndex }) {
+export function Strip({ project, index, total = PANEL_COUNT }: { project: Project; index: PanelIndex; total?: number }) {
   const { available } = useGlStatus()
   // The labels' halo is the strip's own ground (what the texture is drawn on), not the panel theme's --bg.
   const halo = { '--halo': groundFirst(project.palette)[0] } as CSSProperties
   const style = available ? halo : { ...halo, ...fallbackBackground(project.palette) }
-  const total = String(PANEL_COUNT).padStart(2, '0')
   return (
     <div className="strip" data-gl={available ? 'on' : 'off'} style={style}>
-      <span className="strip-index">{`${String(index + 1).padStart(2, '0')}/${total}`}</span>
+      <span className="strip-index">{`${String(index + 1).padStart(2, '0')}/${String(total).padStart(2, '0')}`}</span>
       <span className="strip-name">{project.name}</span>
       <span className="strip-rail" aria-hidden="true">
         {project.palette.map((c, i) => (

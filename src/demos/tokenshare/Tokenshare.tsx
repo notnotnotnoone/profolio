@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { deckMotion } from '../../deck/motion'
+import { suiteMotion } from '../../deck/motion'
 import { covered } from '../../gl/covered'
 import { apportion, PEOPLE, PINS, planWeeks, PLANS, squadWeeks, tally, WEEKS, weekRange, whose, your, yearOf, type Tally } from './data'
 import { printFloor } from './floor'
@@ -282,7 +282,7 @@ export function Tokenshare() {
       last = now
       if (!renderer && !failed) start()
       try {
-        const busy = deckMotion.busy
+        const busy = suiteMotion.busy
         // While the deck is being thrown this is under a cover, or leaving: one picture is enough.
         if (busy && (shown || failed)) return
         const dt = Math.min(0.033, Math.max(0, raw / 1000))
@@ -409,8 +409,8 @@ export function Tokenshare() {
     const seen =
       typeof IntersectionObserver === 'function'
         ? new IntersectionObserver(
-            ([e]) => {
-              onScreen = e.intersectionRatio >= 0.3
+            (looks) => {
+              onScreen = looks[looks.length - 1].intersectionRatio >= 0.3
               wake()
             },
             { threshold: [0, 0.3] },

@@ -96,7 +96,7 @@ describe('FlagshipPanel', () => {
   it.each([
     [0, 'flexrouter · number grid'],
     [1, 'studio0 · pixel dither'],
-    [2, 'tokenshare · calendar of days'],
+    [2, 'tokensuite · calendar of days'],
     [3, 'completionist · finished words'],
     [4, 'lynxhorizon · halftone chart'],
   ] as const)('panel %i footer reads theme · texture (spec §6.5)', (i, text) => {

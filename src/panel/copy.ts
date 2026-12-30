@@ -6,11 +6,12 @@ export type PanelCopy = { hook: string; pitch: string; spec: Array<[string, stri
 export const TOKENSHARE_COPY: PanelCopy = {
   hook: 'Share your unused AI coding plan with friends.',
   pitch:
-    "AI plans reset on a timer, and whatever you didn't use is gone. TokenShare lets friends use it instead. Your Claude Code or OpenCode shows up in their T3 Code, up to the limit you set. It all runs on your computer, so your login never leaves it.",
+    "AI plans reset on a timer, and what you didn't use is gone. TokenShare lets friends use it instead: invite them once, share a slice of your Claude Code or OpenCode, and it appears as a provider in their T3 Code — while your login stays on your computer.",
   spec: [
-    ['stack', 'Electron, React 19, TypeScript'],
+    ['stack', 'Electron, React 19, TypeScript, Iroh'],
     ['platform', 'Windows x64, Apple Silicon macOS'],
-    ['privacy', 'no TokenShare server in the middle'],
+    ['privacy', 'no TokenShare server; encrypted peer-to-peer'],
+    ['price', 'free, MIT licensed'],
   ],
 }
 
@@ -20,18 +21,20 @@ export const TOKENSOLVE_COPY: Omit<PanelCopy, 'pitch'> = {
   spec: [
     ['stack', 'Electron, React, TypeScript, Lean 4'],
     ['agents', 'Claude, Gemini and DeepSeek'],
-    ['needs', 'T3 Code and a GitHub account'],
+    ['needs', 'T3 Code, GitHub CLI and Node'],
+    ['privacy', 'results stay local until you publish'],
   ],
 }
 
 export const TOKENBUILD_COPY: PanelCopy = {
   hook: 'Go to bed. Wake up to better apps.',
   pitch:
-    "Your AI plan resets every week, and what you didn't use is gone. TokenBuild spends it overnight on your own projects. In the morning you decide what stays.",
+    "Your AI plan resets weekly, and what you didn't use is gone. TokenBuild spends it overnight on your projects: agents work in every project at once while a second tries to break each change. You wake to results and keep what you like.",
   spec: [
     ['stack', 'Electron, React, TypeScript'],
     ['agents', 'Claude Code'],
-    ['needs', 'Windows, Git and a paid Claude plan'],
+    ['needs', 'Windows, Node 22.18+, Git, a paid Claude plan'],
+    ['guard', 'stops at your share, 95% of the week, or before reset'],
   ],
 }
 
@@ -60,7 +63,7 @@ export const COPY: Record<Theme['id'], PanelCopy> = {
   tokensuite: {
     hook: 'Your unused AI plan could power all of this.',
     pitch:
-      'Your plan resets every week, and whatever is left is gone. These three apps each give the leftovers something to finish.',
+      'Your plan resets every week, and what’s left is gone. TokenShare lends it to friends in T3 Code, TokenSolve aims it at unsolved math, and TokenBuild spends it improving your apps overnight. All three run on your computer.',
     spec: [
       ['out now', 'TokenShare'],
       ['next', 'TokenSolve and TokenBuild'],

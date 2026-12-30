@@ -2,7 +2,7 @@
  * A project's name in flight between its strip and its panel's header. The lettering is a copy above
  * the deck; the real name at either end is hidden while it is out, and shown in the very frame the
  * copy is taken away, so there is only ever one. Position runs on a spring along an arc, and the swing
- * upright has a looser one of its own, so it arrives late and rocks into place.
+ * upright has a damped one of its own, so it turns over on the way and lands without rocking.
  */
 export type Pt = { x: number; y: number }
 
@@ -35,12 +35,15 @@ export type NameFlight = {
   own: [number, number]
 }
 
-const OUT = { omega: 12, zeta: 0.76, turnOmega: 15, turnZeta: 0.5 }
+const OUT = { omega: 12, zeta: 0.92, turnOmega: 15, turnZeta: 0.88 }
 /** The one going home gets out of the way of the one arriving. */
-const BACK = { omega: 13, zeta: 0.88, turnOmega: 15, turnZeta: 0.62 }
+const BACK = { omega: 13, zeta: 0.95, turnOmega: 15, turnZeta: 0.92 }
 const BEND = 0.17
-/** Comes toward the viewer on the way over. */
-const SWELL = 0.55
+/** How much it comes toward the viewer on the way over. */
+const SWELL = 0.12
+/** How far it leans into its own speed. */
+const SKEW_MAX = 3
+const SKEW_GAIN = 0.6
 
 /** Control point for a quadratic arc from s to t, bowed toward the top. */
 export function arcControl(s: Pt, t: Pt, bend: number): Pt {
@@ -208,7 +211,7 @@ function pose(f: NameFlight): void {
   pt[axis] = b - a < half * 2 ? (a + b) / 2 : Math.max(a + half, Math.min(b - half, pt[axis]))
   const angle = f.flat ? 0 : -90 * (1 - f.turn)
   // Leans into its own speed.
-  const skew = Math.max(-14, Math.min(14, f.v * (to.x < from.x ? 2.4 : -2.4)))
+  const skew = Math.max(-SKEW_MAX, Math.min(SKEW_MAX, f.v * (to.x < from.x ? SKEW_GAIN : -SKEW_GAIN)))
   f.outer.style.transform = `translate3d(${(pt.x - f.w / 2).toFixed(2)}px, ${(pt.y - f.h / 2).toFixed(2)}px, 0)`
   // The strip's halo belongs to the strip: anywhere else it is a smudge.
   const halo = f.p < 0.04 ? f.label.shadow : 'none'

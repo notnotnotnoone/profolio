@@ -25,7 +25,7 @@ export const SEAM_DRIFT = 0.9
 export const BOG_DRIVE = 0.45
 
 /** Furthest a seam bows ahead of itself while it is thrown, px, and the speed (px/s) that does it. */
-export const SEAM_BEND_PX = 78
+export const SEAM_BEND_PX = 43
 export const SEAM_BEND_SPEED = 4200
 /** The bow is a loose spring: when the seam stops it swings through and back before it lies straight. */
 const BEND_OMEGA = 19

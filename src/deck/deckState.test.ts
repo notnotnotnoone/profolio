@@ -3,15 +3,15 @@ import { deckReducer, columnWidths, INITIAL, PANEL_COUNT, type DeckState } from 
 
 describe('deckState', () => {
   it('starts in boot with five equal columns', () => {
-    expect(INITIAL).toEqual({ phase: 'boot', open: 1 })
+    expect(INITIAL).toEqual({ phase: 'boot', open: 2 })
     expect(PANEL_COUNT).toBe(5)
     expect(columnWidths(INITIAL)).toEqual([20, 20, 20, 20, 20])
   })
 
-  it('BOOT_DONE opens studio0 at 7/72/7/7/7', () => {
+  it('BOOT_DONE opens the Token Suite at 7/7/72/7/7', () => {
     const s = deckReducer(INITIAL, { type: 'BOOT_DONE' })
-    expect(s).toEqual({ phase: 'open', open: 1 })
-    expect(columnWidths(s)).toEqual([7, 72, 7, 7, 7])
+    expect(s).toEqual({ phase: 'open', open: 2 })
+    expect(columnWidths(s)).toEqual([7, 7, 72, 7, 7])
   })
 
   it('widths follow the open index', () => {
@@ -27,7 +27,7 @@ describe('deckState', () => {
   })
 
   it('OPEN during boot wins over the opening', () => {
-    expect(deckReducer(INITIAL, { type: 'OPEN', index: 2 })).toEqual({ phase: 'open', open: 2 })
+    expect(deckReducer(INITIAL, { type: 'OPEN', index: 4 })).toEqual({ phase: 'open', open: 4 })
   })
 
   it('NEXT and PREV clamp at the ends', () => {
@@ -39,7 +39,7 @@ describe('deckState', () => {
     expect(deckReducer(last, { type: 'PREV' })).toEqual({ phase: 'open', open: 3 })
   })
 
-  it('REPLAY returns to boot with studio0', () => {
-    expect(deckReducer({ phase: 'open', open: 3 }, { type: 'REPLAY' })).toEqual({ phase: 'boot', open: 1 })
+  it('REPLAY returns to boot with the Token Suite', () => {
+    expect(deckReducer({ phase: 'open', open: 3 }, { type: 'REPLAY' })).toEqual({ phase: 'boot', open: 2 })
   })
 })

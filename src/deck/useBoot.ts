@@ -42,7 +42,7 @@ function markSeen() {
 
 /**
  * Lazy `useReducer` initializer: decides before the first render whether the opening plays.
- * Seen this session or reduced motion means the deck starts open on STUDIO/0, with no 33/33/33 frame.
+ * Seen this session or reduced motion means the deck starts open on The Token Suite, with no 33/33/33 frame.
  */
 export function initialDeckState(): DeckState {
   return shouldSkipBoot({ seenThisSession: readSeen(), reducedMotion: prefersReducedMotion() })

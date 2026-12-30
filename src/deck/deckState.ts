@@ -9,7 +9,7 @@ export type DeckAction =
   | { type: 'PREV' }
   | { type: 'REPLAY' }
 
-export const INITIAL: DeckState = { phase: 'boot', open: 1 }
+export const INITIAL: DeckState = { phase: 'boot', open: 2 }
 
 /** Row widths (%): each closed strip takes CLOSED_WIDTH, the open panel the rest. Boot splits evenly. */
 export const CLOSED_WIDTH = 7

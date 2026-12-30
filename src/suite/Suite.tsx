@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { SUITE } from '../data/projects'
 import { Deck } from '../deck/Deck'
-import { columnWidths, INITIAL, reducerFor, type PanelIndex } from '../deck/deckState'
+import { columnWidths, reducerFor, type DeckState, type PanelIndex } from '../deck/deckState'
 import { suiteMotion } from '../deck/motion'
 import { PanelCover } from '../deck/PanelCover'
 import { TokenbuildNotes, TokenshareNotes, TokensolveNotes, TokensolvePitch } from '../demos/PitchNotes'
@@ -32,6 +32,8 @@ const BODIES: PanelBodyProps[] = [
 ]
 
 const reducer = reducerFor(SUITE.length)
+/** This deck opens on the middle app, TokenSolve. */
+const START: DeckState = { phase: 'boot', open: 1 }
 /** Lets the first deck finish its own opening before this one gets ready. */
 const SETTLE_MS = 2500
 /** How much of the screen it fills before it opens. */
@@ -42,7 +44,7 @@ const ARRIVED = 0.6
  * scroll down to them, and then open by themselves the way the first five did.
  */
 export function Suite({ awake }: { awake: boolean }) {
-  const [state, dispatch] = useReducer(reducer, INITIAL)
+  const [state, dispatch] = useReducer(reducer, START)
   const root = useRef<HTMLElement>(null)
   const [warm, setWarm] = useState(false)
   const [arrived, setArrived] = useState(false)

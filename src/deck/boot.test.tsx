@@ -47,7 +47,7 @@ describe('useBoot with Deck', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('reaches open [7,72,7,7,7] by the hard cap even if preload never resolves, ignoring resize', () => {
+  it('reaches open [7,7,72,7,7] by the hard cap even if preload never resolves, ignoring resize', () => {
     render(<Harness preload={() => new Promise<void>(() => {})} />)
     expect(col(0).closest('.deck')).toHaveAttribute('data-phase', 'boot')
     act(() => {
@@ -55,17 +55,17 @@ describe('useBoot with Deck', () => {
       vi.advanceTimersByTime(BOOT_CAP_MS)
     })
     expect(col(0).closest('.deck')).toHaveAttribute('data-phase', 'open')
-    expect([0, 1, 2, 3, 4].map((i) => parseFloat(col(i).style.flexBasis))).toEqual([7, 72, 7, 7, 7])
+    expect([0, 1, 2, 3, 4].map((i) => parseFloat(col(i).style.flexBasis))).toEqual([7, 7, 72, 7, 7])
     expect(sessionStorage.getItem('nnn.booted')).toBe('1')
   })
 
-  it('skips the opening when already seen this session: open on STUDIO/0 from the first render, still preloading', () => {
+  it('skips the opening when already seen this session: open on the Token Suite from the first render, still preloading', () => {
     sessionStorage.setItem('nnn.booted', '1')
     const preload = vi.fn(() => Promise.resolve())
     const seen: DeckState[] = []
     render(<Harness preload={preload} seen={seen} />)
     expect(seen.length).toBeGreaterThan(0)
-    for (const s of seen) expect(s).toEqual({ phase: 'open', open: 1 })
+    for (const s of seen) expect(s).toEqual({ phase: 'open', open: 2 })
     expect(preload).toHaveBeenCalledTimes(1)
   })
 
@@ -75,7 +75,7 @@ describe('useBoot with Deck', () => {
     const preload = vi.fn(() => Promise.resolve())
     const seen: DeckState[] = []
     render(<Harness preload={preload} seen={seen} />)
-    expect(seen[0]).toEqual({ phase: 'boot', open: 1 })
+    expect(seen[0]).toEqual({ phase: 'boot', open: 2 })
     expect(preload).toHaveBeenCalledTimes(1)
     expect(sessionStorage.getItem('nnn.booted')).toBeNull()
     // @ts-expect-error restore jsdom default (no matchMedia)
@@ -83,7 +83,7 @@ describe('useBoot with Deck', () => {
   })
 
   it('a first visit starts in the boot phase', () => {
-    expect(initialDeckState()).toEqual({ phase: 'boot', open: 1 })
+    expect(initialDeckState()).toEqual({ phase: 'boot', open: 2 })
   })
 })
 
